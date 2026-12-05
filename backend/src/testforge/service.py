@@ -11,6 +11,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_core.errors import InvalidError, NotFoundError
+from testforge import progress
 from testforge.models import Project, Suite, TestCase, TestCaseStatus
 from testforge.schemas import (
     ProjectCreate,
@@ -56,6 +57,8 @@ async def create_project(
 ) -> Project:
     project = Project(workspace_id=workspace_id, created_by=user_id, **data.model_dump())
     db.add(project)
+    await db.flush()
+    await progress.project_created(db, project, user_id)
     await db.commit()
     return project
 
@@ -173,6 +176,8 @@ async def create_test_case(
         **values,
     )
     db.add(case)
+    await db.flush()
+    await progress.case_created(db, case, user_id)
     await db.commit()
     return case
 
@@ -205,7 +210,11 @@ async def get_test_case(
 
 
 async def update_test_case(
-    db: AsyncSession, workspace_id: uuid.UUID, test_case_id: uuid.UUID, data: TestCaseUpdate
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    test_case_id: uuid.UUID,
+    user_id: uuid.UUID,
+    data: TestCaseUpdate,
 ) -> TestCase:
     case = await get_test_case(db, workspace_id, test_case_id)
     changes = data.model_dump(exclude_unset=True, exclude={"steps"})
@@ -215,6 +224,7 @@ async def update_test_case(
     if data.steps is not None:
         changes["steps"] = _steps_json(data.steps)
     _apply(case, changes)
+    await progress.case_changed(db, case, user_id, edited=bool(changes))
     await db.commit()
     # updated_at is set by the database (onupdate=now()), so reload it instead of lazy-loading,
     # which async SQLAlchemy forbids.

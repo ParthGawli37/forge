@@ -6,6 +6,7 @@ import { ArticlePage, KnowledgePage } from './features/knowledge/KnowledgePage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
 import { RunPage, RunsPage } from './features/runs/RunsPage'
+import { ActivityPage } from './features/activity/ActivityPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
 import { AppLayout } from './features/workspaces/Layout'
@@ -30,6 +31,7 @@ export const routes: RouteObject[] = [
       { path: 'design', element: <TechniquesPage /> },
       { path: 'runs', element: <RunsPage /> },
       { path: 'runs/:runId', element: <RunPage /> },
+      { path: 'activity', element: <ActivityPage /> },
     ],
   },
   { path: '*', element: <p className="center">Page not found.</p> },

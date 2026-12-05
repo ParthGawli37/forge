@@ -243,6 +243,43 @@ export interface paths {
         patch: operations["rename_workspace_api_v1_w__workspace_id__patch"];
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Activity */
+        get: operations["list_activity_api_v1_w__workspace_id__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/activity/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Activity Summary
+         * @description Per local day; defaults to the last 7 days ending today in ``tz``.
+         */
+        get: operations["activity_summary_api_v1_w__workspace_id__activity_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/conversations": {
         parameters: {
             query?: never;
@@ -361,6 +398,23 @@ export interface paths {
         post?: never;
         /** Delete Preference */
         delete: operations["delete_preference_api_v1_w__workspace_id__preferences__key__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Progress */
+        get: operations["my_progress_api_v1_w__workspace_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -562,6 +616,58 @@ export interface paths {
         patch: operations["update_test_case_api_v1_w__workspace_id__test_cases__test_case_id__patch"];
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/time-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Time Entries */
+        get: operations["list_time_entries_api_v1_w__workspace_id__time_entries_get"];
+        put?: never;
+        /** Add Time Entry */
+        post: operations["add_time_entry_api_v1_w__workspace_id__time_entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/time-entries/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Time Categories */
+        get: operations["time_categories_api_v1_w__workspace_id__time_entries_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/time-entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Time Entry */
+        delete: operations["delete_time_entry_api_v1_w__workspace_id__time_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces": {
         parameters: {
             query?: never;
@@ -584,6 +690,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AchievementRead */
+        AchievementRead: {
+            /** Current */
+            current: number;
+            /** Detail */
+            detail: string;
+            /** Earned */
+            earned: boolean;
+            /** Id */
+            id: string;
+            /** Target */
+            target: number;
+            /** Title */
+            title: string;
+        };
         /** ApprovalRead */
         ApprovalRead: {
             /** Decided At */
@@ -678,10 +799,63 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DayRead */
+        DayRead: {
+            /** By Kind */
+            by_kind: {
+                [key: string]: number;
+            };
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Events */
+            events: number;
+            /** Minutes */
+            minutes: number;
+            /** Xp */
+            xp: number;
+        };
         /** DecisionTableIn */
         DecisionTableIn: {
             /** Conditions */
             conditions: string[];
+        };
+        /** EventRead */
+        EventRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Project Id */
+            project_id: string | null;
+            /** Seq */
+            seq: number;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Subject Type */
+            subject_type: string;
+            /** Title */
+            title: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Xp */
+            xp: number;
         };
         /** ExchangeRead */
         ExchangeRead: {
@@ -846,6 +1020,38 @@ export interface components {
          * @enum {string}
          */
         Priority: "low" | "medium" | "high" | "critical";
+        /** ProgressRead */
+        ProgressRead: {
+            /** Achievements */
+            achievements: components["schemas"]["AchievementRead"][];
+            /** Earned */
+            earned: string[];
+            /** Level */
+            level: number;
+            /**
+             * Level Xp
+             * @description XP at which the current level started
+             */
+            level_xp: number;
+            /**
+             * Next Level Xp
+             * @description XP needed for the next level
+             */
+            next_level_xp: number;
+            /** Rank */
+            rank: string;
+            /** Stats */
+            stats: {
+                [key: string]: number;
+            };
+            /**
+             * Streak
+             * @description Consecutive local days with activity
+             */
+            streak: number;
+            /** Xp */
+            xp: number;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -1083,6 +1289,29 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** SummaryRead */
+        SummaryRead: {
+            /** Days */
+            days: components["schemas"]["DayRead"][];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Time Zone */
+            time_zone: string;
+            /** Total Events */
+            total_events: number;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Total Xp */
+            total_xp: number;
+        };
         /** TaskRead */
         TaskRead: {
             /** Description */
@@ -1161,6 +1390,51 @@ export interface components {
             suite_id?: string | null;
             /** Title */
             title?: string | null;
+        };
+        /** TimeEntryCreate */
+        TimeEntryCreate: {
+            /** Category */
+            category: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Project Id */
+            project_id?: string | null;
+        };
+        /** TimeEntryRead */
+        TimeEntryRead: {
+            /** Category */
+            category: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Note */
+            note: string;
+            /** Project Id */
+            project_id: string | null;
         };
         /** UserRead */
         UserRead: {
@@ -1666,6 +1940,81 @@ export interface operations {
             };
         };
     };
+    list_activity_api_v1_w__workspace_id__activity_get: {
+        parameters: {
+            query?: {
+                user_id?: string | null;
+                project_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activity_summary_api_v1_w__workspace_id__activity_summary_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+                /** @description IANA time zone, e.g. Asia/Kolkata */
+                tz?: string;
+                user_id?: string | null;
+                project_id?: string | null;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_conversations_api_v1_w__workspace_id__conversations_get: {
         parameters: {
             query?: never;
@@ -2007,6 +2356,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_progress_api_v1_w__workspace_id__progress_get: {
+        parameters: {
+            query?: {
+                /** @description IANA time zone, e.g. Asia/Kolkata */
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressRead"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2672,6 +3055,135 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TestCaseRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_time_entries_api_v1_w__workspace_id__time_entries_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_time_entry_api_v1_w__workspace_id__time_entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    time_categories_api_v1_w__workspace_id__time_entries_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_time_entry_api_v1_w__workspace_id__time_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -197,3 +197,28 @@ test('the agent plans boundary test cases and saves them only after approval', a
   await expect(page.getByText('Age: 18 (the minimum) is accepted')).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('a tester sees their work on the activity timeline, earns XP and logs time', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Grace')
+  await page.getByLabel('Project name').fill('Checkout')
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Checkout' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Activity', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
+  await expect(page.getByText('20 XP', { exact: false }).first()).toBeVisible()
+  const timeline = page.getByRole('list', { name: 'Timeline' })
+  await expect(timeline).toContainText('Created project Checkout')
+  await expect(page.getByRole('list', { name: 'Achievements' })).toContainText('Earned')
+
+  await page.getByLabel(/Minutes/).fill('45')
+  await page.getByLabel('Note').fill('Explored the coupon field')
+  await page.getByRole('button', { name: 'Log time', exact: true }).click()
+  const log = page.getByRole('list', { name: 'Your time log' })
+  await expect(log).toContainText('45 min')
+  await expect(page.getByText('45 min logged', { exact: false })).toBeVisible()
+  await log.getByRole('button', { name: /Delete/ }).click()
+  await expect(page.getByText('No time logged yet.')).toBeVisible()
+  expect(problems).toEqual([])
+})

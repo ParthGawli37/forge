@@ -55,6 +55,13 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/runs/{{run_id}}", None),
     ("POST", f"{W}/runs/{{run_id}}/approve", None),
     ("POST", f"{W}/runs/{{run_id}}/reject", None),
+    ("GET", f"{W}/activity", None),
+    ("GET", f"{W}/activity/summary", None),
+    ("GET", f"{W}/progress", None),
+    ("GET", f"{W}/time-entries/categories", None),
+    ("GET", f"{W}/time-entries", None),
+    ("POST", f"{W}/time-entries", {"day": "2026-12-05", "minutes": 30, "category": "review"}),
+    ("DELETE", f"{W}/time-entries/{{entry_id}}", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -67,6 +74,11 @@ _WORKSPACE_ONLY = {
     f"{W}/preferences/{{pref_key}}",
     f"{W}/runs/tasks",
     f"{W}/runs",
+    f"{W}/activity",
+    f"{W}/activity/summary",
+    f"{W}/progress",
+    f"{W}/time-entries/categories",
+    f"{W}/time-entries",
 }
 
 
@@ -79,6 +91,7 @@ class World:
     test_case_id: str
     conversation_id: str
     run_id: str
+    entry_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -89,6 +102,7 @@ class World:
             "conversation_id": self.conversation_id,
             "pref_key": "name",
             "run_id": self.run_id,
+            "entry_id": self.entry_id,
         }
 
 
@@ -120,8 +134,20 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         },
     )
     assert run.json()["status"] == "awaiting_approval"
+    entry = await alice.client.post(
+        f"{ws}/time-entries",
+        json={"day": "2026-12-05", "minutes": 45, "category": "test design", "note": "Checkout"},
+    )
+    assert entry.status_code == 201, entry.text
     yield World(
-        alice, bob, project["id"], suite["id"], case["id"], conversation["id"], run.json()["id"]
+        alice,
+        bob,
+        project["id"],
+        suite["id"],
+        case["id"],
+        conversation["id"],
+        run.json()["id"],
+        entry.json()["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -147,6 +173,10 @@ async def _alice_data_unchanged(world: World) -> None:
     run = (await alice.client.get(f"{ws}/runs/{world.run_id}")).json()
     assert run["status"] == "awaiting_approval"
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
+    entries = (await alice.client.get(f"{ws}/time-entries")).json()
+    assert [e["id"] for e in entries] == [world.entry_id]
+    kinds = {e["kind"] for e in (await alice.client.get(f"{ws}/activity")).json()}
+    assert kinds == {"project.created", "case.created"}
 
 
 @pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)
@@ -181,6 +211,27 @@ async def test_outsider_lists_contain_none_of_the_victims_data(world: World) -> 
     projects = (await world.bob.client.get(f"{ws}/projects")).json()
 
     assert projects == {"items": [], "total": 0, "limit": 50, "offset": 0}
+
+
+async def test_outsider_cannot_see_victims_activity_or_log_time_on_victims_project(
+    world: World,
+) -> None:
+    ws = f"/api/v1/w/{world.bob.workspace_id}"
+    assert (await world.bob.client.get(f"{ws}/activity")).json() == []
+    assert (await world.bob.client.get(f"{ws}/time-entries")).json() == []
+    assert (await world.bob.client.get(f"{ws}/progress")).json()["xp"] == 0
+    logged = await world.bob.client.post(
+        f"{ws}/time-entries",
+        json={
+            "day": "2026-12-05",
+            "minutes": 5,
+            "category": "review",
+            "project_id": world.project_id,
+        },
+    )
+    assert logged.status_code == 404
+    filtered = await world.bob.client.get(f"{ws}/activity", params={"project_id": world.project_id})
+    assert filtered.json() == []
 
 
 async def test_unknown_workspace_id_is_404_not_500(world: World) -> None:
