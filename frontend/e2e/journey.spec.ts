@@ -160,3 +160,16 @@ test('the assistant answers QA questions from the knowledge base and cites it', 
   await expect(page.getByRole('heading', { name: 'Flaky tests', level: 1 })).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('a tester generates boundary values and pairwise combinations', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Margaret')
+  await page.getByRole('link', { name: 'Test design' }).click()
+  await page.getByLabel('Minimum').fill('18')
+  await page.getByLabel('Maximum').fill('65')
+  await page.getByRole('button', { name: 'Generate boundaries' }).click()
+  await expect(page.getByRole('list', { name: 'Boundary values' }).getByRole('listitem')).toHaveCount(6)
+  await page.getByRole('button', { name: 'Generate combinations' }).click()
+  await expect(page.getByText('6 rows cover every pair (all combinations: 12).')).toBeVisible()
+  expect(problems).toEqual([])
+})

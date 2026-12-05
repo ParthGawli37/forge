@@ -20,7 +20,8 @@ Each milestone is one pull request that leaves `main` green.
 | M9 | Conversation, memory, frame dialogue state, assistant page | Verified (PR #10) |
 | M10 | Understanding: entities, Naive Bayes, clarification, eval gate; first TESTFORGE skills | Verified (PR #11) |
 | M10b | Responsive layout on phone, tablet, laptop and large screens, checked in CI at each size (Parth, 5 Dec 2026) | Verified (PR #13) |
-| M11 | Knowledge base: 30 original QA articles, full-text search with aliases, assistant answers with citations, Knowledge page | In progress |
+| M11 | Knowledge base: 30 original QA articles, full-text search with aliases, assistant answers with citations, Knowledge page | Verified (PR #14) |
+| M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | In progress |
 
 ## Phase 3: walking skeleton
 
@@ -39,7 +40,7 @@ Each milestone is one pull request that leaves `main` green.
 | M9 | Conversation and memory: `core_` conversations, messages, preferences; frame-based dialogue state | FR-02, FR-04, AC 3 |
 | M10 | Understanding: normaliser, entity extraction, rule-first intent classifier plus hand-written Naive Bayes, confidence threshold and clarifying questions; labelled eval set gating CI at 90% | FR-02, AC 2 |
 | M11 | Knowledge: original QA articles (30 now, about 60 planned), chunking, Postgres full-text search with synonyms, citations | FR-02, AC 4 |
-| M12 | Reasoning and TESTFORGE pack tools: rule engine with explanation trace, decision policy; boundary values, equivalence classes, pairwise (IPOG), decision tables, risk scoring, defect triage | FR-02 |
+| M12 | Reasoning and TESTFORGE pack tools: boundary values, equivalence classes, pairwise (IPOG), decision tables, risk scoring (defect triage moves to M16; the rule-engine need is covered by the engine policy and M13 preconditions, ADR 0013) | FR-02 |
 | M13 | Planning and runtime: HTN-lite planner, tool registry with permission levels, runs, steps, approvals, audit, postcondition verification, response templates | FR-05, AC 6 |
 | M14 | Providers: OpenAI-compatible adapter (OpenAI, Groq, OpenRouter, NVIDIA NIM, Ollama, Gemini compatible endpoint) plus Anthropic; workspace keys encrypted, Owner-managed; connection test; usage log; routing native vs model | FR-03, AC 5 |
 

@@ -3,10 +3,12 @@
 from dataclasses import dataclass
 from decimal import Decimal
 
+from forge_core.errors import InvalidError
+
 MAX_SPAN_DIGITS = 18
 
 
-class TechniqueError(ValueError):
+class TechniqueError(InvalidError):
     """The input cannot be used by the technique; the message says why, in plain words."""
 
 
