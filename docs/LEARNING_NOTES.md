@@ -623,3 +623,49 @@ security tests for hostile origins and replayed tickets, manual verification on 
 **Common failures to expect.** Virtualization off in the BIOS; WHPX not enabled; a stale scrcpy
 server version; a viewer that joins mid-stream and waits for a key frame; a loopback server bound
 to 0.0.0.0; trusting `Host` or `Origin` without checking both.
+
+## M10d: HUD mode
+
+**What.** A holographic look for mission control: glassy panels with corner brackets and scan
+lines, a board that tilts towards your mouse, QA charts generated from your test cases that
+lead with the most urgent finding, and a radial launcher for quick actions. A toggle turns it off.
+
+**Why.** Parth wanted the interface to feel like a sci-fi heads-up display. It is our own style,
+limited to the dashboard so working screens stay plain and fast (ADR 0014).
+
+**How.**
+- `hud/hudMode.ts`: the on/off setting in `localStorage` exposed through `useSyncExternalStore`
+  (so every component sees changes at once); `isLiteDevice()`; `tiltFor()` maps the pointer to
+  ±3° of rotation.
+- The dashboard sets `--rx`/`--ry` on `.dash-stage` with `style.setProperty`; CSS applies
+  `perspective`, `rotateX/Y` and `preserve-3d`, so hovered panels can lift with `translateZ`.
+- `insights.ts` generates charts from data: each generator (risk matrix, suite coverage,
+  readiness, design quality, priority mix) returns rows, series, values, a written finding and a
+  severity; `generateInsights` sorts by severity so the dashboard leads with what needs
+  attention. `Bars3D` renders any spec. (A decorative globe was tried first; Parth wanted
+  charts that mean something in QA, so it was replaced.)
+- `RadialMenu.tsx` places items with `cos`/`sin` of angles from 90° to 180°, passed to CSS as
+  variables.
+
+**Concepts.** CSS 3D transforms (`perspective`, `transform-style`), the Fibonacci sphere,
+external stores in React, ARIA menu button pattern and focus management, progressive
+enhancement and graceful degradation (lite mode).
+
+**Testing.** Unit tests for tilt maths and for every insight generator (counts, written
+findings, ranking changes when the data changes). Component tests open the radial menu, check names and focus, close with Escape, run an
+action, and check that the toggle is remembered. Playwright opens the radial menu at every
+viewport and checks each item is on screen and big enough to tap.
+
+**Common failures.** `+(-0).toFixed(2)` is `-0`, which `toEqual(0)` rejects; labels around a
+radial menu overlap (solved with one readout instead); an element whose transform changes size
+breaks touch-target measurements.
+
+**Exercises.**
+1. Add a generator: cases per suite that were never marked ready ("stale suites").
+2. Add keyboard arrow navigation between radial items.
+3. Measure frame time for one second and enter lite mode when it is above 20 ms.
+
+**Interview questions.**
+- How do you add delight without hurting accessibility or performance?
+- What is the difference between graceful degradation and progressive enhancement?
+- Why derive insights with rules before reaching for a model, and how do you rank them?

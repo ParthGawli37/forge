@@ -23,6 +23,7 @@ Each milestone is one pull request that leaves `main` green.
 | M11 | Knowledge base: 30 original QA articles, full-text search with aliases, assistant answers with citations, Knowledge page | Verified (PR #14) |
 | M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | In progress |
 | M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | In progress |
+| M10d | HUD mode: holographic mission control with a coverage globe and radial quick actions (Parth, 5 Dec 2026) | In progress |
 
 ## Phase 3: walking skeleton
 

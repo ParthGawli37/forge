@@ -41,3 +41,18 @@ export function useCountUp(target: number, durationMs = 900): number {
   }, [target, durationMs, reduced])
   return reduced ? target : value
 }
+
+/** Types `text` out character by character (a console readout); instant under reduced motion. */
+export function useTyped(text: string, msPerChar = 18): string {
+  const reduced = useReducedMotion()
+  const [state, setState] = useState({ text, n: 0 })
+  if (state.text !== text) setState({ text, n: 0 }) // restart for new text (render-time reset)
+  useEffect(() => {
+    if (reduced || typeof window.setInterval !== 'function') return
+    const id = window.setInterval(() => {
+      setState((s) => (s.n >= s.text.length ? s : { ...s, n: s.n + 1 }))
+    }, msPerChar)
+    return () => window.clearInterval(id)
+  }, [text, msPerChar, reduced])
+  return reduced ? text : text.slice(0, state.n)
+}

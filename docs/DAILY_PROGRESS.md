@@ -53,3 +53,7 @@
   a rotatable 3D coverage chart, hero card, missions and XP, case-strength meter, confetti on
   ready, Ctrl+K command palette, and quick bug capture with annotation. Screenshots sent to
   Parth for feedback.
+- M10d (Parth asked for an interactive 3D holographic UI): HUD mode on mission control with
+  holographic panels, mouse tilt, generated QA insight charts (risk matrix, suite coverage, readiness, design quality, priority
+  mix) that lead with the most urgent finding, radial quick actions and a lite
+  mode for phones, low-power devices and reduced motion. Screenshots sent to Parth.

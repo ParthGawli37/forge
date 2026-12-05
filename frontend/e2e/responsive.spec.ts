@@ -116,3 +116,19 @@ test('login fits the screen', async ({ browser }, info) => {
   if (info.project.use.hasTouch) await expectTouchTargets(page)
   await context.close()
 })
+
+test('HUD quick actions fit the screen', async ({ page }, info) => {
+  await page.goto(`/w/${data().ws}`)
+  await page.getByRole('button', { name: 'Open quick actions' }).click()
+  const items = page.getByRole('menuitem')
+  await expect(items).toHaveCount(5)
+  const outside = await items.evaluateAll((els) =>
+    els
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.left < 0 || r.top < 0 || r.right > window.innerWidth || r.bottom > window.innerHeight).length,
+  )
+  expect(outside, 'radial items outside the viewport').toBe(0)
+  if (info.project.use.hasTouch) await expectTouchTargets(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toBeHidden()
+})

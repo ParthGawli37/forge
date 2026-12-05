@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { json, me, mockApi, PROJECT, renderAt, route, WS } from '../../test/utils'
 
 const project = { id: PROJECT, name: 'Checkout', description: 'Payments', created_at: '', updated_at: '' }
-const tc = (id: string, status: string, priority = 'medium') => ({
-  id, project_id: PROJECT, suite_id: null, title: `Case ${id}`, preconditions: '', priority, status,
-  steps: [{ action: 'Do', expected: 'Done' }], created_at: '', updated_at: '',
+const tc = (id: string, status: string, priority = 'medium', suite: string | null = 's1', steps = [{ action: 'Do', expected: 'Done' }]) => ({
+  id, project_id: PROJECT, suite_id: suite, title: `Case ${id}`, preconditions: '', priority, status,
+  steps, created_at: '', updated_at: '',
 })
 
 function api() {
@@ -14,8 +14,9 @@ function api() {
     route('GET', '/api/v1/auth/me', () => json(me)),
     route('GET', `/api/v1/w/${WS}/projects`, () => json({ items: [project], total: 1, limit: 50, offset: 0 })),
     route('GET', `/api/v1/w/${WS}/projects/${PROJECT}/test-cases`, () =>
-      json({ items: [tc('a', 'ready', 'high'), tc('b', 'ready'), tc('c', 'draft')], total: 3, limit: 50, offset: 0 }),
+      json({ items: [tc('a', 'ready', 'high'), tc('b', 'ready'), tc('c', 'draft', 'low', null, [])], total: 3, limit: 50, offset: 0 }),
     ),
+    route('GET', `/api/v1/w/${WS}/projects/${PROJECT}/suites`, () => json([{ id: 's1', project_id: PROJECT, name: 'Smoke', description: '' }])),
   )
 }
 
@@ -31,9 +32,13 @@ describe('mission control', () => {
     expect(within(tiles).getByText('2', { selector: '.visually-hidden' })).toBeDefined()
     expect(screen.getByRole('progressbar', { name: 'All high-risk cases ready' }).getAttribute('aria-valuenow')).toBe('100')
     expect(screen.getByRole('link', { name: 'Checkout' })).toBeDefined()
-    // the 3D chart has a text alternative
-    const table = screen.getByRole('table', { name: 'Test cases by project and status' })
+    // charts are generated from the data, most urgent first, each with a text alternative
+    expect(screen.getByRole('heading', { name: 'Test design quality' })).toBeDefined()
+    expect(screen.getByText('1 case has no steps.', { selector: '.visually-hidden' })).toBeDefined()
+    const table = screen.getByRole('table', { name: 'Test design quality' })
     expect(within(table).getByText('Checkout')).toBeDefined()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Risk matrix' }))
+    expect(screen.getByText('Every high and critical case is ready to run.', { selector: '.visually-hidden' })).toBeDefined()
   })
 
   it('opens the command palette with Ctrl+K and jumps to a new test case', async () => {
@@ -57,6 +62,39 @@ describe('mission control', () => {
     expect(await screen.findByRole('heading', { name: 'Bug capture' })).toBeDefined()
     expect(screen.getByText('Paste a screenshot (Ctrl+V), or pick an image.')).toBeDefined()
     expect((screen.getByRole('button', { name: 'Copy bug report' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('offers HUD quick actions in a radial menu that Escape closes', async () => {
+    localStorage.removeItem('forge:hud')
+    api()
+    const { router } = renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await screen.findByRole('link', { name: 'Checkout' })
+    await user.click(screen.getByRole('button', { name: 'Open quick actions' }))
+    const menu = screen.getByRole('menu', { name: 'Quick actions' })
+    expect(within(menu).getAllByRole('menuitem').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'New case in Checkout', 'Capture a bug', 'Ask the assistant', 'All projects', 'Search everything',
+    ])
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('New case in Checkout')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Open quick actions' }))
+    await user.click(screen.getByRole('menuitem', { name: 'All projects' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/w/${WS}/projects`))
+  })
+
+  it('remembers when HUD mode is turned off', async () => {
+    localStorage.removeItem('forge:hud')
+    api()
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    const toggle = await screen.findByRole('button', { name: /HUD mode on/ })
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    await user.click(toggle)
+    expect(screen.getByRole('button', { name: /HUD mode off/ }).getAttribute('aria-pressed')).toBe('false')
+    expect(localStorage.getItem('forge:hud')).toBe('off')
+    expect(screen.queryByRole('button', { name: 'Open quick actions' })).toBeNull()
+    localStorage.removeItem('forge:hud')
   })
 
   it('keeps a projects-only page for the Projects link', async () => {

@@ -1,29 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useReducedMotion } from '../../components/fx/motion'
 import { boxFaces, contains, project, type Camera, type Face } from './projection'
-import type { ProjectStats, Status } from './stats'
-
-const SERIES: { key: Status; label: string; color: [number, number, number] }[] = [
-  { key: 'ready', label: 'Ready', color: [163, 230, 53] },
-  { key: 'draft', label: 'Draft', color: [251, 191, 36] },
-  { key: 'deprecated', label: 'Deprecated', color: [100, 116, 139] },
-]
-const MAX_PROJECTS = 8
+import type { ChartSpec } from './insights'
 
 type Hit = { face: Face; label: string }
 
 /**
- * Rotatable 3D bar chart (projects × status) drawn on a 2D canvas with a tiny projection, so it
+ * Rotatable 3D bar chart for any generated chart spec (rows × series) drawn on a 2D canvas with a tiny projection, so it
  * costs a few KB instead of a WebGL library. Drag or use the arrow keys to rotate; it turns slowly
  * on its own unless the user prefers reduced motion. The same numbers are in a table for screen
  * readers (rendered by the caller).
  */
-export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; describedBy: string }) {
+export default function Bars3D({ spec, describedBy, label }: { spec: Pick<ChartSpec, 'rows' | 'series' | 'values'>; describedBy: string; label: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reduced = useReducedMotion()
   const view = useRef({ yaw: -0.65, pitch: 0.5, grow: reduced ? 1 : 0, drag: null as null | { x: number; y: number }, hover: null as null | { x: number; y: number } })
   const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null)
-  const rows = data.slice(0, MAX_PROJECTS)
+  const sig = JSON.stringify(spec)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- recompute only when the chart changes
+  const chart = useMemo(() => spec, [sig])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -31,7 +26,9 @@ export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; de
     if (!canvas || !ctx) return
     let frame = 0
     let last = performance.now()
-    const max = Math.max(1, ...rows.flatMap((r) => SERIES.map((s) => r[s.key])))
+    const { rows, series, values } = chart
+    view.current.grow = reduced ? 1 : 0 // a new chart grows in
+    const max = Math.max(1, ...values.flat())
 
     const draw = (now: number) => {
       const dt = Math.min(64, now - last)
@@ -47,7 +44,7 @@ export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; de
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w, h)
-      const nx = Math.max(rows.length, 1), nz = SERIES.length
+      const nx = Math.max(rows.length, 1), nz = Math.max(series.length, 1)
       const span = Math.max(nx, nz)
       const cam: Camera = { yaw: v.yaw, pitch: v.pitch, distance: span * 3, scale: Math.min(w / (span * 1.5), h / 4.4), cx: w / 2, cy: h * 0.7 }
       const ox = -nx / 2, oz = -nz / 2
@@ -67,12 +64,12 @@ export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; de
       const faces: (Face & { rgb: [number, number, number]; label: string })[] = []
       const ease = 1 - Math.pow(1 - v.grow, 3)
       rows.forEach((r, i) => {
-        SERIES.forEach((s, j) => {
-          const value = r[s.key]
+        series.forEach((s, j) => {
+          const value = values[i]?.[j] ?? 0
           const height = Math.max(0.04, (value / max) * 2.6 * ease)
           const x = ox + i + 0.18, z = oz + j + 0.18
           for (const f of boxFaces([x, 0, z], [x + 0.64, height, z + 0.64], cam)) {
-            faces.push({ ...f, rgb: s.color, label: `${r.name}: ${value} ${s.label.toLowerCase()}` })
+            faces.push({ ...f, rgb: s.color, label: `${r} · ${s.label}: ${value}` })
           }
         })
       })
@@ -112,7 +109,7 @@ export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; de
         const a = project([ox + i + 0.5, 0, oz - 0.45], cam)
         const b = project([ox + i + 0.5, 0, oz + nz + 0.45], cam)
         const pt = a.depth < b.depth ? a : b // the edge nearest the viewer
-        ctx.fillText(r.name.length > 12 ? `${r.name.slice(0, 11)}…` : r.name, pt.x, pt.y + 14)
+        ctx.fillText(r.length > 12 ? `${r.slice(0, 11)}…` : r, pt.x, pt.y + 14)
       })
 
       const animating = !reduced || v.grow < 1 || v.drag
@@ -128,7 +125,7 @@ export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; de
       cancelAnimationFrame(frame)
       canvas.removeEventListener('forge:redraw', redraw)
     }
-  }, [rows, reduced])
+  }, [chart, reduced])
 
   const redraw = () => canvasRef.current?.dispatchEvent(new Event('forge:redraw'))
   const point = (e: React.PointerEvent) => {
@@ -142,7 +139,7 @@ export default function Bars3D({ data, describedBy }: { data: ProjectStats[]; de
         ref={canvasRef}
         tabIndex={0}
         role="img"
-        aria-label="3D bar chart of test cases by project and status. Use the arrow keys to rotate."
+        aria-label={`${label}, 3D bar chart. Use the arrow keys to rotate.`}
         aria-describedby={describedBy}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture?.(e.pointerId)
