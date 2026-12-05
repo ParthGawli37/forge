@@ -155,7 +155,7 @@ async def get_test_case(test_case_id: uuid.UUID, ctx: WorkspaceCtx, db: DbSessio
 async def update_test_case(
     test_case_id: uuid.UUID, body: TestCaseUpdate, ctx: WorkspaceCtx, db: DbSession
 ) -> TestCaseRead:
-    case = await service.update_test_case(db, ctx.workspace_id, test_case_id, body)
+    case = await service.update_test_case(db, ctx.workspace_id, test_case_id, ctx.user.id, body)
     return TestCaseRead.model_validate(case)
 
 

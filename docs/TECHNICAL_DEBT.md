@@ -51,3 +51,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Runs execute inside the HTTP request | Milliseconds today | A tool takes seconds: move execution to a worker queue | M13 |
 | No cancel endpoint for a run waiting for approval (reject covers it) | Reject has the same effect | Users ask to cancel without "rejecting" | M13 |
 | Chat can start only boundary-case runs; pairwise needs the Runs API or page | Parameter syntax is awkward in chat | Add a guided multi-turn form for pairwise | M13 |
+| Achievement stats load every case row of a workspace to check step completeness | Simple and exact for thousands of cases | Workspaces reach tens of thousands of cases: keep counters or a generated "complete" column | M13b |
+| No XP backfill for work done before M13b | Pre-release; few existing workspaces | Real users upgrade with history | M13b |
+| Activity events are never pruned | Small rows | Table growth: summarise older days and prune | M13b |
+| Dashboard still computes its own XP in the browser | Owned by the redesign thread | Switch it to `GET /w/{id}/progress` | M13b |

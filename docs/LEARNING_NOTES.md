@@ -715,3 +715,44 @@ mocks in tests.
 - What belongs in an audit log, and why should it be append-only?
 - How do you make an "approve" button safe against double clicks?
 - When would you move work from the request to a background queue?
+
+## M13b: QA activity tracking and server-side XP
+
+**What.** FORGE now keeps a timeline of your QA work: projects, test cases, cases made ready,
+agent runs and approvals. Each earns XP. You can log extra time (exploratory testing, review,
+learning), see a 7-day summary, keep a streak and collect achievements on the Activity page.
+
+**Why.** Parth asked for activity tracking, and the UX principle asks for XP, levels and streaks
+that are honest. Counting on the server makes XP the same on every device and impossible to
+fake from the browser (ADR 0019).
+
+**How.** `forge_core/activity` stores events and time entries and does the level and streak
+maths. `testforge/progress.py` decides what earns XP and computes achievements. The services
+that create projects and cases call `record(...)` before they commit, so work and its event
+are saved together. `forge_app/activity.py` serves `/activity`, `/activity/summary`,
+`/time-entries` and `/progress`.
+
+**Concepts.** Idempotency keys (`dedupe_key` + unique constraint + `ON CONFLICT DO NOTHING`);
+writing an event in the same transaction as the change (no lost or phantom events); time zones
+(a "day" depends on where the person is: `timezone(tz, occurred_at)` in Postgres, IANA names
+validated with `zoneinfo`); gamification design that rewards finished work, not volume.
+
+**Testing.** Integration tests flip a case draft → ready → draft → ready and check the ready XP
+is paid once; check run and approval XP; check time-entry validation and that only the author
+can delete; check that a time entry yesterday keeps the streak. The isolation matrix covers
+all seven new routes. Unit tests pin the level, rank, streak and achievement rules.
+
+**Common failures.** Awarding XP on every save (farmable); computing "today" in UTC for a user
+in India (streaks break at 05:30); naive datetimes in filters (rejected with 422); committing
+the event separately from the work.
+
+**Exercises.**
+1. Add an XP rule for "defect created" (M16) and a test that it pays once.
+2. Change the summary to group by ISO week and test the week boundary on a Sunday night.
+3. Find the query that would get slow at 100,000 cases and design a counter for it.
+
+**Interview questions.**
+- How do you make a reward or payment idempotent?
+- Why record an event in the same transaction as the change it describes?
+- How do you compute "per day" correctly for users in different time zones?
+- What makes a productivity metric honest rather than gameable?

@@ -23,6 +23,15 @@ export const queryKeys = {
   preferences: (workspaceId: string) => ['w', workspaceId, 'preferences'] as const,
   runs: (workspaceId: string) => ['w', workspaceId, 'runs'] as const,
   run: (workspaceId: string, runId: string) => ['w', workspaceId, 'runs', runId] as const,
+  /** Prefix of every activity query (timeline, summaries, progress, time entries). */
+  activityAll: (workspaceId: string) => ['w', workspaceId, 'activity'] as const,
+  activity: (workspaceId: string, userId: string, projectId: string) =>
+    ['w', workspaceId, 'activity', 'events', userId, projectId] as const,
+  activitySummary: (workspaceId: string, userId: string, projectId: string, tz: string) =>
+    ['w', workspaceId, 'activity', 'summary', userId, projectId, tz] as const,
+  progress: (workspaceId: string, tz: string) => ['w', workspaceId, 'activity', 'progress', tz] as const,
+  timeEntries: (workspaceId: string) => ['w', workspaceId, 'activity', 'time-entries'] as const,
+  timeCategories: (workspaceId: string) => ['w', workspaceId, 'activity', 'categories'] as const,
   // The knowledge base is global reference content, the same for every workspace.
   knowledgeArticles: ['knowledge', 'articles'] as const,
   knowledgeArticle: (slug: string) => ['knowledge', 'articles', slug] as const,

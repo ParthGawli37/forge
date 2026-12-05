@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from forge_core import activity
 from forge_core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, AuditEvent
 from forge_core.runtime.planner import Planner, resolve
@@ -150,6 +151,17 @@ async def _advance(
         )
     run.status = "succeeded"
     audit(db, env.workspace_id, env.user_id, "run.succeeded", SUBJECT_RUN, run.id)
+    await activity.record(
+        db,
+        workspace_id=env.workspace_id,
+        user_id=run.created_by,
+        kind="run.succeeded",
+        title=f"Agent run finished: {run.title}",
+        subject_type=SUBJECT_RUN,
+        subject_id=run.id,
+        xp=activity.XP_RUN_SUCCEEDED,
+        dedupe_key=f"run:{run.id}",
+    )
 
 
 def _fail(db: AsyncSession, env: ToolEnv, run: AgentRun, step: AgentStep, message: str) -> None:
@@ -276,6 +288,17 @@ async def decide(
         {"step": step_no, "approval_id": str(approval.id)},
     )
     if approve:
+        await activity.record(
+            db,
+            workspace_id=env.workspace_id,
+            user_id=env.user_id,
+            kind="approval.approved",
+            title=f"Approved a step of: {run.title}",
+            subject_type=SUBJECT_RUN,
+            subject_id=run.id,
+            xp=activity.XP_APPROVAL_APPROVED,
+            dedupe_key=f"approval:{approval.id}",
+        )
         run.status = "running"
         await _advance(db, planner, env, run, approved=step_no)
     else:

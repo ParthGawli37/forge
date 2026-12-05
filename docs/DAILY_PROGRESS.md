@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- M13b: QA activity tracking (Parth's request). Every project, test case, ready case, agent run
+  and approval lands on a timeline with server-side XP; one-off rewards are idempotent. Manual
+  time log, 7-day summaries in the user's time zone, streaks, achievements and an Activity page.
+  `GET /w/{id}/progress` is ready for the dashboard. ADR 0019.
+- M13 merged (PR #19) with green CI: agent runtime is Verified.
 - Device lab design gains an experience section (section 4.4) following Parth's persistent UX
   principle: launcher, guided setup, missions and XP from real outcomes, live screen map,
   context-aware hints, learner and pro modes, accessibility.

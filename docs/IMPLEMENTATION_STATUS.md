@@ -51,9 +51,13 @@ Last updated: 2026-12-05
 | Test-design techniques: BVA (2/3-point, decimal steps), partitions, pairwise (IPOG, verified coverage), decision tables, risk | Verified | M12: 18 unit tests with exact outputs; pairwise coverage checked by `uncovered_pairs` |
 | Assistant test-design skills and `POST /api/v1/techniques/*` | Verified | M12: 8 engine tests, 3 API integration tests (auth, outputs, 422) |
 | Test design page (boundaries, pairwise, risk) | Verified | M12: Vitest, Playwright journey, five viewports |
-| Agent runtime: planner, runs, approval before writes, reject, generic approvals and audit with RLS | Tested | M13: planner unit tests, 5 runtime integration tests, isolation matrix (+6 routes), RLS meta-test |
-| Assistant starts runs (`tf_plan_boundary_cases`, `StartRun` effect) | Tested | M13: integration (run waits for approval; unknown project reported) |
-| Runs page (plan, review preview, approve or reject, audit trail) | Tested | M13: Vitest, Playwright journey (approve then cases exist), two pages x 5 viewports |
+| Agent runtime: planner, runs, approval before writes, reject, generic approvals and audit with RLS | Verified (PR #19) | M13: planner unit tests, 5 runtime integration tests, isolation matrix (+6 routes), RLS meta-test |
+| Assistant starts runs (`tf_plan_boundary_cases`, `StartRun` effect) | Verified (PR #19) | M13: integration (run waits for approval; unknown project reported) |
+| Runs page (plan, review preview, approve or reject, audit trail) | Verified (PR #19) | M13: Vitest, Playwright journey (approve then cases exist), two pages x 5 viewports |
+| QA activity timeline (automatic events, filters by person and project) with RLS | Tested | M13b: 6 integration tests, isolation matrix (+7 routes), RLS meta-test |
+| Server-side XP, levels, ranks, streaks, achievements (`GET /w/{id}/progress`) | Tested | M13b: unit tests for the maths and rules, integration (one-off XP paid once, run and approval XP) |
+| Manual time log and 7-day summaries in the user's time zone | Tested | M13b: integration (validation, own-only delete, project filter, streak from a time entry) |
+| Activity page | Tested | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
 
@@ -77,7 +81,7 @@ Last updated: 2026-12-05
 | 3 | Conversational context | Verified (M9 merged; M10 adds references to the project in focus) | M9, M10 |
 | 4 | Retrieve relevant QA knowledge | Verified (M11 merged with green CI; search API, assistant skill with citations, Knowledge page; retrieval gate in CI) | M11 |
 | 5 | Connect an external AI provider | In progress (contract only) | M14 |
-| 6 | Agent plans and executes an approved task | Tested (M13: boundary and pairwise test-case tasks; stops before writing; approve or reject; audited) | M13, M17 |
+| 6 | Agent plans and executes an approved task | Verified (PR #19; M13: boundary and pairwise test-case tasks; stops before writing; approve or reject; audited) | M13, M17 |
 | 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |
 | 8 | Record and verify defects | Not started | M16 |
 | 9 | Import Playwright results | Not started (design agreed) | M17 |

@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M13b | 256 passed (5 progress unit; 6 activity integration; isolation +7 routes, new cross-workspace activity test); forge-core 63 passed | 60 passed after rebasing on M10d (2 new: activity page, helpers) | Playwright 84 passed (new: activity journey; activity page x 5 viewports) | Local |
 | 2026-12-05 | M10d | not changed | 58 passed (new: tilt maths, 8 insight generator tests, 3 achievement tests, radial menu, HUD toggle persistence, generated chart on the dashboard); lint, types ok | Playwright 78 passed after merging M12, DL0 and M13 (new: radial quick actions fit and close at 5 viewports) | Local |
 | 2026-12-05 | DL0 follow-up (design only) | not changed | not changed | Documentation only | CI |
 | 2026-12-05 | DL0 (design only) | not changed | not changed | Documentation only; no code, no tests added or run beyond CI | CI |

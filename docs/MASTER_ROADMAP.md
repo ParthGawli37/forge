@@ -26,7 +26,9 @@ Each milestone is one pull request that leaves `main` green.
 | M10d | HUD mode: holographic mission control, generated QA insights, achievements and radial quick actions (Parth, 5 Dec 2026) | In progress |
 | M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | Verified (PR #16) |
 | M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | Verified (PR #15) |
-| M13 | Agent runtime: HTN-lite planner, runs, approval before writes, audit log, chat-started runs, Runs page | In progress |
+| M13 | Agent runtime: HTN-lite planner, runs, approval before writes, audit log, chat-started runs, Runs page | Verified (PR #19) |
+| M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | In progress |
+| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026) | Not started |
 
 ## Phase 3: walking skeleton
 
