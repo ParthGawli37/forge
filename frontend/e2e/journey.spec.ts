@@ -361,6 +361,16 @@ test('a tester imports a Playwright report and approves one draft defect and rej
   await page.getByRole('link', { name: '← Defects' }).click()
   await expect(page.locator('table tbody tr')).toHaveCount(1)
   await expect(page.locator('table tbody tr')).toContainText('DEF-1')
+
+  // The report reflects the import: one run, the approved defect, and the flaky test.
+  await page.goto(page.url().replace(/\/defects$/, '/report'))
+  await expect(page.getByRole('heading', { level: 1, name: 'Report: Checkout' })).toBeVisible()
+  const trend = page.getByRole('region', { name: 'Pass rate in the latest completed runs' })
+  await expect(trend.getByRole('row', { name: /Nightly/ })).toContainText('67%')
+  await expect(page.getByRole('region', { name: 'Findings' })).toContainText('was flaky 2 time(s) in imported runs')
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'PDF' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^Checkout-report-\d{4}-\d{2}-\d{2}\.pdf$/)
   expect(problems).toEqual([])
 })
 

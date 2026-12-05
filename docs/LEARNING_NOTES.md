@@ -1051,3 +1051,45 @@ mission, reads the feedback, passes it and sees the XP and the skill count chang
 - How would you test a grading function you wrote?
 - What makes a bug report actionable?
 - Explain the difference between severity and priority with an example.
+
+## M19: Reports
+
+**What.** Each project has a Report page with findings, headline numbers, the run trend, the
+latest result per case, defect flow per week, and flaky tests. You can download it as Excel,
+PDF or Word. Project cards show active and critical defects and the last pass rate.
+
+**Why.** FR-06 asks for reports and analytics. A fresher needs to answer "are we ready to
+release?" with evidence, not a feeling (ADR 0026).
+
+**How.** `testforge/report_service.py` runs a few grouped queries (including Postgres
+`DISTINCT ON` for "latest result per case") and passes plain rows to pure functions in
+`testforge/reports/metrics.py`. `reports/export.py` turns the report into sections and renders
+them in three formats. `forge_app/api/reports.py` serves the report, the export and the
+workspace overview.
+
+**Concepts.** QA metrics and their traps: pass rate excludes skipped tests, readiness, defect
+leakage, reopen rate, median rather than mean for skewed durations, flaky tests. Time-zone
+correct weekly buckets. Rules that state their evidence. Separating data loading from
+calculation so the maths can be unit-tested.
+
+**Testing.** Unit tests use numbers worked out by hand, including a defect created late on
+Sunday in UTC that falls on Monday in India. An integration test builds real data (a
+Playwright import, two manual runs, a defect) and checks every figure. Exports are opened
+and read back.
+
+**Common failures.**
+- Counting skipped tests as failures, or as passes.
+- Including draft or rejected defects in "open".
+- Bucketing weeks in UTC, so a user's Monday work lands in last week.
+- Mean time to close dominated by one old defect.
+- A "trend" built from runs that were still in progress.
+
+**Exercises.**
+1. Add defect leakage: defects found after a run was completed for the same build.
+2. Add an SVG line chart for the pass rate with a table alternative.
+3. Cache the report for 60 seconds and invalidate it when a result is recorded.
+
+**Interview questions.**
+- Which metrics would you show to decide whether to release?
+- Why can a high pass rate still hide risk?
+- How would you spot flaky tests, and what would you do about them?

@@ -12,6 +12,7 @@ import { ProvidersPage } from './features/providers/ProvidersPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { DefectPage, DefectsPage, DraftReviewPage, NewDefectPage } from './features/defects/DefectPages'
 import { LearningPage, MissionPage } from './features/learning/LearningPages'
+import { ReportPage } from './features/reports/ReportPage'
 import { TestRunPage, TestRunsPage } from './features/test-runs/TestRunPages'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
 import { AppLayout } from './features/workspaces/Layout'
@@ -29,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: 'projects/:projectId', element: <ProjectPage /> },
       { path: 'projects/:projectId/cases/new', element: <TestCaseEditorPage /> },
       { path: 'projects/:projectId/transfer', element: <TransferPage /> },
+      { path: 'projects/:projectId/report', element: <ReportPage /> },
       { path: 'projects/:projectId/defects', element: <DefectsPage /> },
       { path: 'projects/:projectId/defects/new', element: <NewDefectPage /> },
       { path: 'projects/:projectId/defects/drafts', element: <DraftReviewPage /> },

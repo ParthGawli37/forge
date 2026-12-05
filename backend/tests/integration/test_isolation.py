@@ -102,6 +102,9 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/learning/missions/{{mission_id}}", None),
     ("POST", f"{W}/learning/missions/{{mission_id}}/attempts", {"answers": {"kind": "timeout"}}),
     ("GET", f"{W}/learning/progress", None),
+    ("GET", f"{W}/projects/{{project_id}}/report", None),
+    ("GET", f"{W}/projects/{{project_id}}/report/export", None),
+    ("GET", f"{W}/reports/overview", None),
     (
         "POST",
         f"{W}/projects/{{project_id}}/defects/drafts/decision",
@@ -131,6 +134,7 @@ _WORKSPACE_ONLY = {
     f"{W}/learning/missions/{{mission_id}}",
     f"{W}/learning/missions/{{mission_id}}/attempts",
     f"{W}/learning/progress",
+    f"{W}/reports/overview",
 }
 
 
@@ -323,6 +327,7 @@ async def test_outsider_lists_contain_none_of_the_victims_data(world: World) -> 
     projects = (await world.bob.client.get(f"{ws}/projects")).json()
 
     assert projects == {"items": [], "total": 0, "limit": 50, "offset": 0}
+    assert (await world.bob.client.get(f"{ws}/reports/overview")).json() == []
 
 
 async def test_outsider_cannot_see_victims_activity_or_log_time_on_victims_project(

@@ -118,6 +118,7 @@ const PAGES = [
     path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/test-runs/${d.importedRunId}`,
     ready: heading('Nightly regression'),
   },
+  { name: 'report', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/report`, ready: heading('Report: Checkout with a deliberately long project name to test wrapping') },
   { name: 'learning lab', path: (d: Data) => `/w/${d.ws}/learn`, ready: heading('Learning Lab') },
   { name: 'mission', path: (d: Data) => `/w/${d.ws}/learn/decision-table-shipping`, ready: heading('Build a decision table for shipping') },
   { name: 'models', path: (d: Data) => `/w/${d.ws}/models`, ready: heading('Models') },

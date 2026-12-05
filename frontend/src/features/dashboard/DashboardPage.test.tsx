@@ -18,6 +18,9 @@ function api() {
     ),
     route('GET', `/api/v1/w/${WS}/projects/${PROJECT}/suites`, () => json([{ id: 's1', project_id: PROJECT, name: 'Smoke', description: '' }])),
     route('GET', `/api/v1/w/${WS}/progress`, () => json(progress)),
+    route('GET', `/api/v1/w/${WS}/reports/overview`, () =>
+      json([{ project_id: PROJECT, name: 'Checkout', active_cases: 3, ready_cases: 2, active_defects: 2, critical_defects: 1, last_pass_rate: 0.75, last_run_at: '2026-12-05T10:00:00Z' }]),
+    ),
   )
 }
 
@@ -126,5 +129,6 @@ describe('mission control', () => {
     api()
     renderAt(`/w/${WS}/projects`)
     expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeDefined()
+    expect(await screen.findByText('2 active defect(s), 1 critical · last run 75% passed')).toBeDefined()
   })
 })
