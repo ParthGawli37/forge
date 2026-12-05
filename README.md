@@ -49,11 +49,11 @@ match CI.
 
 ```bash
 cp .env.example .env              # local-only credentials, git-ignored
-docker compose up -d db           # Postgres 18 on localhost:5432
+docker compose up -d db           # Postgres 18 on localhost:5432 (creates the forge_app role)
 
 cd backend
 uv sync                           # creates .venv with both packages installed
-uv run alembic upgrade head       # apply database migrations
+uv run alembic upgrade head       # apply migrations (runs as the owner role)
 uv run pytest                     # tests (integration tests need the database running)
 uv run uvicorn forge_app.main:create_app --factory --reload
                                   # API on http://localhost:8000, docs at /api/docs

@@ -12,7 +12,8 @@ Each milestone is one pull request that leaves `main` green.
 | M1 | Repository, tooling, CI | Verified (PR #1) |
 | M2 | Backend core: FastAPI, Postgres, Alembic, errors, logging, health | Verified (PR #2) |
 | M3 | Package layout (forge_core, testforge, forge_app), provider contract, enforced boundaries, project docs | Verified (PR #4) |
-| M4 | Auth: users, cookie sessions, Argon2id, rate limits, CSRF header | In progress |
+| M4 | Auth: users, cookie sessions, Argon2id, rate limits, CSRF header | Verified (PR #5) |
+| M5 | Workspaces, Owner/Member, workspace context, RLS plumbing, isolation harness | In progress |
 
 ## Phase 3: walking skeleton
 

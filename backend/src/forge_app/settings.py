@@ -20,7 +20,10 @@ class Settings(BaseSettings):
     )
 
     environment: Literal["local", "test", "production"] = "local"
+    # The API's runtime role: owns no tables, so row-level security applies (MVP ADR-003).
     database_url: str = Field(description="postgresql+asyncpg://user:password@host:port/db")
+    # The owner role used by Alembic. Falls back to database_url for single-role setups.
+    migration_database_url: str | None = None
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     sql_echo: bool = False
     health_db_timeout_seconds: float = 2.0
@@ -31,12 +34,16 @@ class Settings(BaseSettings):
     # Secure cookies are only sent over HTTPS. Turn off only for plain-http local development.
     session_cookie_secure: bool = True
 
-    @field_validator("database_url")
+    @field_validator("database_url", "migration_database_url")
     @classmethod
-    def _require_asyncpg(cls, value: str) -> str:
-        if not value.startswith("postgresql+asyncpg://"):
+    def _require_asyncpg(cls, value: str | None) -> str | None:
+        if value is not None and not value.startswith("postgresql+asyncpg://"):
             raise ValueError("DATABASE_URL must use the postgresql+asyncpg:// driver")
         return value
+
+    @property
+    def effective_migration_url(self) -> str:
+        return self.migration_database_url or self.database_url
 
 
 @lru_cache

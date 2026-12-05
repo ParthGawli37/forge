@@ -18,6 +18,7 @@ from forge_app.platform.auth.security import (
     verify_password,
 )
 from forge_app.platform.errors import AppError, ConflictError
+from forge_app.platform.workspaces import service as workspaces
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +78,10 @@ async def register(
     except IntegrityError as exc:
         await db.rollback()
         raise ConflictError("An account with this email already exists.") from exc
+    # Every account starts with a personal workspace (MVP ADR-003: a solo user is a team of one).
+    await workspaces.create_workspace(
+        db, owner=user, name=workspaces.personal_workspace_name(display_name)
+    )
     issued = await _issue_session(db, user, ttl, user_agent)
     await db.commit()
     logger.info("user_registered", extra={"user_id": str(user.id)})

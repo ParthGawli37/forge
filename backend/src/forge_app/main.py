@@ -16,6 +16,7 @@ from forge_app.platform.csrf import CsrfHeaderMiddleware
 from forge_app.platform.db import create_engine, create_sessionmaker
 from forge_app.platform.errors import register_error_handlers
 from forge_app.platform.observability import RequestContextMiddleware, configure_logging
+from forge_app.platform.workspaces.router import router as workspaces_router
 from forge_app.settings import Settings, get_settings
 
 API_PREFIX = "/api/v1"
@@ -54,4 +55,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(auth_router, prefix=API_PREFIX)
+    app.include_router(workspaces_router, prefix=API_PREFIX)
     return app

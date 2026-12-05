@@ -11,7 +11,8 @@ the frontend with Vite.
 
 | Variable | Required | Example | Notes |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | Yes | `postgresql+asyncpg://user:pass@host:5432/forge` | Must use the asyncpg driver |
+| `DATABASE_URL` | Yes | `postgresql+asyncpg://forge_app:pass@host:5432/forge` | The API's runtime role: must not own tables and must not have BYPASSRLS. Create it with `backend/scripts/db/create_app_role.sql` |
+| `MIGRATION_DATABASE_URL` | Recommended | `postgresql+asyncpg://forge:pass@host:5432/forge` | The owner role Alembic uses; defaults to `DATABASE_URL` |
 | `ENVIRONMENT` | No | `local`, `test`, `production` | `production` hides the interactive API docs |
 | `LOG_LEVEL` | No | `INFO` | |
 | `SESSION_COOKIE_SECURE` | No | `true` | Must stay `true` in production (HTTPS). `false` only for plain-http local development |

@@ -4,8 +4,10 @@ from fastapi import APIRouter, Request, Response, status
 
 from forge_app.platform.auth import service
 from forge_app.platform.auth.dependencies import CurrentUser, DbSession
-from forge_app.platform.auth.schemas import LoginRequest, RegisterRequest, UserRead
+from forge_app.platform.auth.schemas import LoginRequest, MeRead, RegisterRequest, UserRead
 from forge_app.platform.ratelimit import RateLimiter
+from forge_app.platform.workspaces import repository as workspaces
+from forge_app.platform.workspaces.schemas import WorkspaceRead
 from forge_app.settings import Settings
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -93,6 +95,12 @@ async def logout(request: Request, response: Response, db: DbSession) -> None:
     )
 
 
-@router.get("/me", response_model=UserRead)
-async def me(user: CurrentUser) -> UserRead:
-    return UserRead.model_validate(user)
+@router.get("/me", response_model=MeRead)
+async def me(user: CurrentUser, db: DbSession) -> MeRead:
+    rows = await workspaces.list_workspaces_for_user(db, user.id)
+    return MeRead(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        workspaces=[WorkspaceRead(id=ws.id, name=ws.name, role=role) for ws, role in rows],
+    )

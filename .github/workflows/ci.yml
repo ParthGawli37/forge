@@ -34,7 +34,8 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     env:
-      DATABASE_URL: postgresql+asyncpg://forge:forge-ci-only@localhost:5432/forge
+      DATABASE_URL: postgresql+asyncpg://forge_app:forge-app-ci-only@localhost:5432/forge
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://forge:forge-ci-only@localhost:5432/forge
       ENVIRONMENT: test
     steps:
       - uses: actions/checkout@v7
@@ -50,6 +51,11 @@ jobs:
         run: uv run mypy
       - name: Architecture boundaries
         run: uv run lint-imports
+      - name: Create the non-owner runtime role
+        run: >-
+          psql "postgresql://forge:forge-ci-only@localhost:5432/forge"
+          -v app_user=forge_app -v app_password=forge-app-ci-only
+          -f scripts/db/create_app_role.sql
       - name: Migrations apply from an empty database
         run: uv run alembic upgrade head
       - name: Migrations roll back and re-apply
