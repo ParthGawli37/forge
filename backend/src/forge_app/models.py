@@ -4,7 +4,7 @@ Each feature module's models must be imported here. If a model is missing, autog
 would propose dropping its table, and CI's `alembic check` would fail.
 """
 
-from forge_app.platform.db import Base
+from forge_core.db import Base
 
 metadata = Base.metadata
 

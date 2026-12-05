@@ -6,10 +6,12 @@ The PRD and System Architecture Document are the source of truth; departures are
 
 ## Rules
 
-- `forge_core` never imports `forge_app` or a web/database framework. `forge_app.platform`
-  never imports `forge_app.testforge`. import-linter enforces both; never weaken a contract.
-- Every tenant table has `workspace_id`; every tenant query is scoped through the workspace
-  context. Cross-tenant access returns 404.
+- Dependencies point one way: `forge_app` → `testforge` → `forge_core`. `forge_core` and
+  `testforge` never import a web framework. import-linter enforces this; never weaken a contract.
+- MVP scope ADRs (native engine, modular monolith, tenancy) govern; see
+  `docs/ARCHITECTURE_DECISIONS.md`. Tables are prefixed `core_`, `tf_`, `app_`.
+- Every workspace-owned table has `workspace_id`; queries are scoped by the repository layer and
+  by Postgres RLS. Cross-workspace access returns 404.
 - Secrets only from environment variables. Never log passwords, tokens, API keys or emails.
 - Services commit explicitly. Routers never run queries.
 - New models must be imported in `backend/src/forge_app/models.py`; every schema change ships

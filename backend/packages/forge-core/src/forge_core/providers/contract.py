@@ -4,7 +4,7 @@ FORGE CORE talks to models only through ``ModelProvider``. Each provider (Anthro
 OpenAI-compatible, Ollama, ...) is an adapter that turns these provider-neutral types into
 its own API calls and back. Nothing above this layer knows which provider answered.
 
-Adapters live outside this module and arrive in a later milestone. This module has no
+Adapters live next to this module and arrive in a later milestone. This module has no
 third-party dependencies on purpose.
 """
 

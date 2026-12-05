@@ -10,11 +10,10 @@ pipeline come first, features second. The plan lives in the project's
 ## Repository layout
 
 ```text
-backend/                     Python, managed by uv (a workspace with two packages)
-  src/forge_app/             the deployable app
-    platform/                auth, workspaces, database: shared by every product
-    testforge/               the QA product
-  packages/forge-core/       FORGE CORE, a separate package with no app dependencies
+backend/                     Python, managed by uv (a workspace with two distributions)
+  src/forge_app/             application layer: settings, auth, workspaces, HTTP routers
+  src/testforge/             the QA product and FORGE CORE domain pack (no web code)
+  packages/forge-core/       FORGE CORE, a separate package (no app, product or web imports)
   tests/
   .importlinter              boundary rules checked in CI
 frontend/                    React + Vite + TypeScript, managed by pnpm
@@ -22,11 +21,15 @@ docs/adr/                    architecture decision records
 docker-compose.yml           local Postgres
 ```
 
-Two rules are enforced by [import-linter](https://import-linter.readthedocs.io/) on every commit
+Three rules are enforced by [import-linter](https://import-linter.readthedocs.io/) on every commit
 and in CI:
 
-1. `forge_core` never imports `forge_app` (and so never imports TESTFORGE).
-2. `forge_app.platform` never imports `forge_app.testforge`.
+1. Dependencies point one way: `forge_app` → `testforge` → `forge_core`. FORGE CORE never imports
+   TESTFORGE or the app, and TESTFORGE never imports the app.
+2. `forge_core` never imports a web framework (FastAPI, Starlette, uvicorn) or app settings.
+3. `testforge` never imports a web framework: the app layer owns HTTP.
+
+Tables are prefixed by owner: `core_` (FORGE CORE), `tf_` (TESTFORGE), `app_` (application layer).
 
 ## Prerequisites
 

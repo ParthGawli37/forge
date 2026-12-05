@@ -1,36 +1,37 @@
+# Dependency direction (MVP scope ADR-002): forge_app -> testforge -> forge_core.
 [importlinter]
 root_packages =
     forge_core
+    testforge
     forge_app
-# Needed so contracts can name third-party packages (fastapi, sqlalchemy, ...).
+# Needed so contracts can name third-party packages (fastapi, starlette, ...).
 include_external_packages = True
 
-[importlinter:contract:core-independent]
-name = FORGE CORE never imports the application or TESTFORGE
-type = forbidden
-source_modules =
-    forge_core
-forbidden_modules =
+[importlinter:contract:layers]
+name = Dependencies point one way: app, then TESTFORGE, then FORGE CORE
+type = layers
+layers =
     forge_app
+    testforge
+    forge_core
 
-[importlinter:contract:core-framework-free]
-name = FORGE CORE never imports a web or database framework
+[importlinter:contract:core-web-free]
+name = FORGE CORE never imports a web framework or app settings
 type = forbidden
 source_modules =
     forge_core
 forbidden_modules =
     fastapi
     starlette
-    sqlalchemy
-    alembic
-    asyncpg
-    pydantic_settings
     uvicorn
+    pydantic_settings
 
-[importlinter:contract:platform-product-agnostic]
-name = Platform never imports a product
+[importlinter:contract:testforge-web-free]
+name = TESTFORGE never imports a web framework (the app layer owns HTTP)
 type = forbidden
 source_modules =
-    forge_app.platform
+    testforge
 forbidden_modules =
-    forge_app.testforge
+    fastapi
+    starlette
+    uvicorn

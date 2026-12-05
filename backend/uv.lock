@@ -208,6 +208,12 @@ dev = [
 name = "forge-core"
 version = "0.1.0"
 source = { editable = "packages/forge-core" }
+dependencies = [
+    { name = "sqlalchemy" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sqlalchemy", specifier = ">=2.1.10" }]
 
 [[package]]
 name = "greenlet"

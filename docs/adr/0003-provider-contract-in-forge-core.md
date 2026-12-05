@@ -20,9 +20,9 @@ Groq, OpenRouter and Ollama.
 3. Adapters raise only `ProviderError` subclasses: `ProviderUnavailableError`,
    `ProviderAuthError`, `ProviderRateLimitError`. Callers fall back to the native engine on
    `ProviderError`.
-4. FORGE CORE has no third-party dependencies for this contract. A new import-linter contract
-   forbids web and database frameworks (FastAPI, Starlette, SQLAlchemy, Alembic, asyncpg,
-   pydantic-settings, uvicorn) inside `forge_core`.
+4. The contract has no third-party dependencies. An import-linter contract forbids web
+   frameworks (FastAPI, Starlette, uvicorn) and app settings inside `forge_core`. SQLAlchemy is
+   allowed in the package because FORGE CORE owns tables (MVP-002), but not in this module.
 5. `forge_core.testing.FakeProvider` gives every product an offline provider for tests.
 6. Credential storage (encrypted BYOK keys) belongs to the application, not FORGE CORE: the
    app decrypts a key and passes it to an adapter's constructor.

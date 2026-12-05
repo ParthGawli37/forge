@@ -80,8 +80,10 @@ was not imported in `forge_app/models.py`; leaking exception text in 500 respons
 
 **What.** `forge_core.providers` defines the provider-neutral types (`Message`,
 `CompletionRequest`, `CompletionResult`, `Usage`, `ModelInfo`), an error hierarchy, and the
-`ModelProvider` protocol. `forge_core.testing.FakeProvider` is an offline test double. A new
-import contract keeps web and database frameworks out of FORGE CORE.
+`ModelProvider` protocol. `forge_core.testing.FakeProvider` is an offline test double. The code
+is now three top-level packages, `forge_app` → `testforge` → `forge_core`, held in that order by
+an import-linter *layers* contract, with web frameworks kept out of the lower two. The shared
+SQLAlchemy `Base` moved into `forge_core.db`, because FORGE CORE owns tables of its own.
 
 **Why.** Every external model (Anthropic, OpenAI-compatible, Gemini, Ollama, ...) must fit one
 contract so FORGE CORE never depends on a vendor, and the native engine can take over when a
@@ -94,7 +96,8 @@ catch: `ProviderAuthError` means the user must fix their key, `ProviderUnavailab
 try later or fall back.
 
 **Concepts.** Structural typing (protocols) vs nominal typing (abstract base classes); the
-adapter pattern; frozen dataclasses for immutable value objects; test doubles (fakes vs mocks).
+adapter pattern; frozen dataclasses for immutable value objects; test doubles (fakes vs mocks);
+layered architecture and why a domain package should not know about HTTP.
 
 **Testing.** Unit tests for the fake provider's behaviour, the error hierarchy, request
 validation and immutability. A draft PR with a deliberate forbidden import showed CI failing.
@@ -106,8 +109,10 @@ exist, not their signatures; leaking vendor-specific fields into shared types; c
 **Exercises.**
 1. Write a `ReversingProvider` that returns the last message reversed and type it as `ModelProvider`.
 2. Remove `complete` from `FakeProvider` and see what mypy and the runtime check each report.
+3. Add `import fastapi` inside `src/testforge/__init__.py`, run `uv run lint-imports`, read which contract breaks, revert.
 
 **Interview questions.**
 - Protocol or abstract base class: when would you choose each?
 - How would you design a fallback when an LLM provider is down or rate limited?
 - Why should provider errors be normalised into your own exception types?
+- What is the difference between a *forbidden* and a *layers* import contract?

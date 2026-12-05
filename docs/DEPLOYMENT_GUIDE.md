@@ -17,7 +17,7 @@ the frontend with Vite.
 
 Secrets come only from the environment. Nothing secret is committed or sent to the frontend.
 
-## Production (to be written in M22)
+## Production (to be written in M21)
 
 Planned shape from the SAD: hosted frontend, hosted backend, managed PostgreSQL, optional local
 model (Ollama). Hosting options and costs will be compared before anything is provisioned.

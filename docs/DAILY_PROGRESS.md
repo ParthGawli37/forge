@@ -8,5 +8,8 @@
 - M3 (PR #3): FORGE CORE provider contract and test double, stricter boundary contracts, project
   documents and learning notes, CLAUDE.md project instructions.
 - Received the autonomous engineering mandate; roadmap extended through FORGE CORE and TESTFORGE.
-- Aligned with the Playwright import design: workspace roles owner/editor/viewer; FORGE CORE
-  runtime will own agent_runs, agent_steps, approval_requests, audit_events.
+- Adopted the accepted MVP scope ADRs: three top-level packages (`forge_core`, `testforge`,
+  `forge_app`) with a layers contract; Owner/Member roles; RLS in M5; roadmap Phase 4 rebuilt
+  around the native pipeline. The Playwright import design's runtime tables (agent runs, steps,
+  approval requests, audit events) land in M13 as `core_` tables.
+- Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.
