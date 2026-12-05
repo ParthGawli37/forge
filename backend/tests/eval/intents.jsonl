@@ -1,0 +1,80 @@
+{"text": "hello there", "intent": "greet"}
+{"text": "hi forge", "intent": "greet"}
+{"text": "hey", "intent": "greet"}
+{"text": "good afternoon", "intent": "greet"}
+{"text": "morning", "intent": "greet"}
+{"text": "hiya", "intent": "greet"}
+{"text": "hello again", "intent": "greet"}
+{"text": "hey forge how are you doing", "intent": "greet"}
+{"text": "thanks forge", "intent": "thanks"}
+{"text": "thank you very much", "intent": "thanks"}
+{"text": "ty that was useful", "intent": "thanks"}
+{"text": "many thanks", "intent": "thanks"}
+{"text": "awesome thank you", "intent": "thanks"}
+{"text": "appreciate it", "intent": "thanks"}
+{"text": "perfect thanks", "intent": "thanks"}
+{"text": "what can i do here", "intent": "help"}
+{"text": "how can you help me", "intent": "help"}
+{"text": "list your capabilities", "intent": "help"}
+{"text": "i'm stuck, help", "intent": "help"}
+{"text": "what do you support", "intent": "help"}
+{"text": "give me some examples of what to ask", "intent": "help"}
+{"text": "what questions can you answer", "intent": "help"}
+{"text": "remember that our sprint is two weeks", "intent": "remember"}
+{"text": "please note i use cypress at work", "intent": "remember"}
+{"text": "my name is Priya", "intent": "remember"}
+{"text": "keep in mind i test android apps", "intent": "remember"}
+{"text": "save that i prefer short answers", "intent": "remember"}
+{"text": "remember this for me", "intent": "remember"}
+{"text": "note something down", "intent": "remember"}
+{"text": "I like risk based testing, remember that", "intent": "remember"}
+{"text": "what is my favourite tool", "intent": "recall"}
+{"text": "tell me my name", "intent": "recall"}
+{"text": "what do you have saved about me", "intent": "recall"}
+{"text": "show my preferences", "intent": "recall"}
+{"text": "what have you saved", "intent": "recall"}
+{"text": "do you know my name", "intent": "recall"}
+{"text": "remind me what i told you", "intent": "recall"}
+{"text": "forget about my favourite tool", "intent": "forget"}
+{"text": "wipe everything you know about me", "intent": "forget"}
+{"text": "delete my name", "intent": "forget"}
+{"text": "clear my preferences", "intent": "forget"}
+{"text": "please forget my team size", "intent": "forget"}
+{"text": "erase everything", "intent": "forget"}
+{"text": "remove what you remember about me", "intent": "forget"}
+{"text": "show my projects", "intent": "tf_list_projects"}
+{"text": "which projects are in this workspace", "intent": "tf_list_projects"}
+{"text": "list projects", "intent": "tf_list_projects"}
+{"text": "what projects are there", "intent": "tf_list_projects"}
+{"text": "give me the list of projects", "intent": "tf_list_projects"}
+{"text": "show me every project", "intent": "tf_list_projects"}
+{"text": "what projects exist here", "intent": "tf_list_projects"}
+{"text": "how many test cases does Checkout have", "intent": "tf_count_cases"}
+{"text": "how many ready cases in Mobile App", "intent": "tf_count_cases"}
+{"text": "count draft tests in Payments API", "intent": "tf_count_cases"}
+{"text": "what's the number of test cases in Checkout", "intent": "tf_count_cases"}
+{"text": "how many deprecated test cases are in Mobile App", "intent": "tf_count_cases"}
+{"text": "total test cases for Payments API", "intent": "tf_count_cases"}
+{"text": "how many tests are ready in Checkout", "intent": "tf_count_cases"}
+{"text": "how many test cases are there", "intent": "tf_count_cases"}
+{"text": "list the test cases in Checkout", "intent": "tf_list_cases"}
+{"text": "show draft tests for Mobile App", "intent": "tf_list_cases"}
+{"text": "what are the ready test cases in Payments API", "intent": "tf_list_cases"}
+{"text": "show me all test cases for Checkout", "intent": "tf_list_cases"}
+{"text": "list deprecated cases in Mobile App", "intent": "tf_list_cases"}
+{"text": "which test cases does Payments API have", "intent": "tf_list_cases"}
+{"text": "display tests in Checkout", "intent": "tf_list_cases"}
+{"text": "give me a summary of Checkout", "intent": "tf_project_summary"}
+{"text": "how is Mobile App going", "intent": "tf_project_summary"}
+{"text": "overview of Payments API", "intent": "tf_project_summary"}
+{"text": "tell me about the Checkout project", "intent": "tf_project_summary"}
+{"text": "summarize Mobile App", "intent": "tf_project_summary"}
+{"text": "what's the state of Payments API", "intent": "tf_project_summary"}
+{"text": "describe Checkout", "intent": "tf_project_summary"}
+{"text": "what's the weather in paris", "intent": "unknown"}
+{"text": "order a pizza", "intent": "unknown"}
+{"text": "play some music", "intent": "unknown"}
+{"text": "who won the football", "intent": "unknown"}
+{"text": "translate this into french", "intent": "unknown"}
+{"text": "book a flight to delhi", "intent": "unknown"}
+{"text": "what is the meaning of life", "intent": "unknown"}

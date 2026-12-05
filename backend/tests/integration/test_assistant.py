@@ -108,3 +108,52 @@ async def test_deleting_a_conversation_removes_its_messages(app: FastAPI) -> Non
     assert (await ada.client.get(f"{ws}/conversations/{cid}")).status_code == 404
     assert (await ada.client.get(f"{ws}/conversations")).json() == []
     await ada.client.aclose()
+
+
+async def test_qa_questions_use_entities_slot_filling_and_references(app: FastAPI) -> None:
+    ada = await register_actor(app, "Ada")
+    ws = f"/api/v1/w/{ada.workspace_id}"
+    project = (await ada.client.post(f"{ws}/projects", json={"name": "Checkout"})).json()
+    for title, status in [("Pay by card", "ready"), ("Refund", "draft"), ("Coupon", "draft")]:
+        created = await ada.client.post(
+            f"{ws}/projects/{project['id']}/test-cases", json={"title": title, "status": status}
+        )
+        assert created.status_code == 201
+    cid = await _conversation(ada)
+
+    counted = await _say(ada, cid, "How many test cases does checkout have?")
+    assert counted["intent"] == "tf_count_cases"
+    assert counted["content"] == "Checkout has 3 test case(s): 2 draft, 1 ready, 0 deprecated."
+
+    # "it" refers to the project in focus from the previous turn.
+    listed = await _say(ada, cid, "show me the draft test cases in it")
+    assert listed["intent"] == "tf_list_cases"
+    assert listed["content"] == (
+        "Draft test cases in Checkout (up to 10):\n"
+        "- Coupon (draft, medium)\n- Refund (draft, medium)"
+    )
+
+    # Missing project: FORGE asks, and the next message fills the slot.
+    second = await _conversation(ada)
+    asked = await _say(ada, second, "how many ready test cases are there")
+    assert asked["content"] == "Which project?"
+    answered = await _say(ada, second, "Checkout")
+    assert answered["content"] == "Checkout has 1 ready test case(s)."
+
+    projects = await _say(ada, second, "list my projects")
+    assert projects["content"] == "This workspace has 1 project(s):\n- Checkout"
+    await ada.client.aclose()
+
+
+async def test_qa_skills_never_see_another_workspaces_projects(app: FastAPI) -> None:
+    alice = await register_actor(app, "Alice")
+    bob = await register_actor(app, "Bob")
+    await alice.client.post(f"/api/v1/w/{alice.workspace_id}/projects", json={"name": "Secret"})
+    cid = await _conversation(bob)
+
+    reply = await _say(bob, cid, "list my projects")
+    assert "Secret" not in str(reply["content"])
+    summary = await _say(bob, cid, "tell me about Secret")
+    assert "Secret" not in str(summary["content"]) or "can't find" in str(summary["content"])
+    await alice.client.aclose()
+    await bob.client.aclose()

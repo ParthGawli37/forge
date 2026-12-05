@@ -16,8 +16,9 @@ class Understanding:
     intent: str
     confidence: float
     slots: Mapping[str, str] = field(default_factory=dict)
-    method: str = "rule"  # rule | slot_fill | fallback (M10 adds naive_bayes)
+    method: str = "rule"  # rule | naive_bayes | slot_fill | clarify | fallback
     evidence: str = ""
+    alternatives: Sequence[tuple[str, float]] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,8 +36,17 @@ type Effect = SetPreference | DeletePreference
 
 
 @dataclass(frozen=True, slots=True)
+class TurnEnv:
+    """Per-request things the host provides: read-only services for packs and vocabularies
+    (e.g. the workspace's project names) used to recognise entities."""
+
+    services: Mapping[str, object] = field(default_factory=dict)
+    vocabularies: Mapping[str, Sequence[str]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
 class TurnContext:
-    """Everything a skill may read. Skills never touch the database: they return effects."""
+    """Everything a skill may read. Skills never write: they return effects."""
 
     workspace_id: uuid.UUID
     user_id: uuid.UUID
@@ -44,6 +54,13 @@ class TurnContext:
     preferences: Mapping[str, str]
     state: DialogueState
     skills: Sequence["Skill"]
+    env: TurnEnv = field(default_factory=TurnEnv)
+
+    def service(self, name: str) -> object:
+        try:
+            return self.env.services[name]
+        except KeyError:
+            raise LookupError(f"The host did not provide the {name!r} service") from None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,10 +86,19 @@ class Skill(Protocol):
     def patterns(self) -> Sequence[re.Pattern[str]]: ...
     @property
     def required_slots(self) -> Sequence[str]: ...
+    @property
+    def training(self) -> Sequence[str]:
+        """Example messages for the classifier; entities written as ``{type}``."""
+        ...
+
+    @property
+    def vocabulary(self) -> Mapping[str, Sequence[str]]:
+        """Fixed entity terms this skill needs recognised, e.g. {"status": ["draft", ...]}."""
+        ...
 
     def prompt_for(self, slot: str) -> str: ...
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult: ...
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult: ...
 
 
 @runtime_checkable

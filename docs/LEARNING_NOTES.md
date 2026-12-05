@@ -383,3 +383,45 @@ the user's capitalisation; Playwright typing into the old input while React remo
 - Why return effects from the engine instead of letting skills write to the database?
 - How do you stop two concurrent requests from corrupting conversation state?
 - How would you keep users' memories private inside a shared workspace?
+
+## M10: Understanding without a model
+
+**What.** FORGE now understands paraphrases, not just fixed commands: it finds entities
+(project names, statuses, numbers, quoted text), classifies intent with a hand-written Naive
+Bayes classifier, asks "did you mean 1 or 2?" when unsure, resolves "it" to the project being
+discussed, and answers QA questions about your projects. CI fails if accuracy on held-out
+sentences drops below 90% (95% today).
+
+**Why.** PRD criterion 2 and MVP-001: real native intelligence that can be inspected, tested
+and explained, with honest limits (ADR 0010).
+
+**How.** `Engine.understand`: `extract()` entities → anchored rules → replace entities with
+`{project}`-style placeholders → `NaiveBayes.rank()` → policy (coverage, ACCEPT 0.5, MARGIN 2×,
+CLARIFY 0.3). The TESTFORGE pack's skills read data through `TestforgeReader`, given to them per
+turn by the app in `build_env()`, together with the workspace's project names as a vocabulary.
+
+**Concepts.** Bayes' rule; multinomial Naive Bayes and the independence assumption; Laplace
+smoothing; log-sum-exp; stemming; bigrams; delexicalisation; gazetteers; precision/recall
+trade-off of a confidence threshold; held-out evaluation and data leakage; out-of-scope
+detection.
+
+**Testing.** Unit tests for tokens, posteriors summing to 1, entity overlap rules, clarification
+round trip and out-of-scope. Integration tests ask real questions over HTTP, including slot
+filling ("Which project?" → "Checkout") and a reference ("in it"), and check another workspace's
+project names never appear. The eval gate runs in CI with a per-intent report.
+
+**Common failures.** A naive stemmer that turns "cases" into "cas"; a threshold that is too high
+when there are many intents (probability spreads out); tuning on the eval set until it stops
+measuring anything; vocabulary terms overlapping ("Checkout" inside "Checkout v2").
+
+**Exercises.**
+1. Run `uv run python scripts/eval_intents.py`, pick a miss, and fix it by adding a training
+   sentence that is *not* the eval sentence. Did anything else break?
+2. Set `MARGIN = 1.0` and rerun the eval. Which errors appear?
+3. Add 10 new eval sentences you have never shown the engine and measure honestly.
+
+**Interview questions.**
+- Why does Naive Bayes work well on short texts despite its independence assumption?
+- What is Laplace smoothing and what happens without it?
+- How would you detect that a message is out of scope?
+- What is data leakage in evaluation, and how does this repo guard against it?
