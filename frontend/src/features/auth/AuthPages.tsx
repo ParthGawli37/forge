@@ -44,6 +44,10 @@ export function LoginPage() {
 
   return (
     <main className="auth">
+      <span className="brand">
+        <span className="brand-mark" aria-hidden="true" />
+        FORGE
+      </span>
       <h1>Log in to FORGE</h1>
       <form onSubmit={submit}>
         <label>
@@ -82,6 +86,10 @@ export function RegisterPage() {
 
   return (
     <main className="auth">
+      <span className="brand">
+        <span className="brand-mark" aria-hidden="true" />
+        FORGE
+      </span>
       <h1>Create your FORGE account</h1>
       <form onSubmit={submit}>
         <label>

@@ -548,3 +548,53 @@ word ("pairwise") pulling a request into the knowledge skill.
 - When is pairwise testing not enough?
 - How many rules does a decision table with 5 conditions have, and how do you reduce them?
 - How do you prioritise testing when time is short?
+
+## M10c: A control center that makes QA feel like progress
+
+**What.** A dark control-center look; mission control as the home page (stat tiles, a 3D bar
+chart you can rotate, a readiness ring, missions, a hero card with level and rank); live
+feedback while writing a case; a Ctrl+K command palette; and a Capture button that grabs a
+screenshot, lets you mark it up and copies a ready-made bug report.
+
+**Why.** Parth found the UI boring. Testing is repetitive work; visible progress and quick
+feedback keep people engaged, as long as every number is real and nothing blocks the work
+(ADR 0013).
+
+**How.**
+- `features/dashboard/stats.ts`: pure functions turn test cases into totals, readiness, XP,
+  level (level n needs 50·n² XP), missions and case strength.
+- `projection.ts` + `Bars3D.tsx`: rotate each 3D point around Y then X, divide by depth for
+  perspective, draw box faces far-to-near (painter's algorithm), pick the hovered face with a
+  point-in-polygon test. Lazy-loaded with `React.lazy`.
+- `palette/`: a `<dialog>` with a combobox and listbox; `fuzzyScore` ranks subsequence matches.
+- `capture/`: `getDisplayMedia` → `<video>` → one frame on a canvas → data URL; annotations are
+  a list of shapes repainted on every change; export with `toBlob` / `toDataURL`.
+- `components/fx/`: toasts in an `aria-live` region, confetti on a fixed canvas,
+  `useReducedMotion` built on `useSyncExternalStore`.
+
+**Concepts.** Perspective projection and painter's algorithm; hit testing; derived state vs
+stored state; `useSyncExternalStore` for browser APIs; `prefers-reduced-motion`; CSP and why
+React's `style` prop is allowed (CSSOM) while inline `style=""` in HTML is not; ARIA combobox
+pattern; why animations that scale elements break size measurements.
+
+**Testing.** Unit tests for the maths and pure logic; component tests render the real routes
+with a mocked API (dashboard numbers, palette navigation, capture fallback, celebration toast);
+Playwright checks every page at five widths with the real backend. The count-up shows animated
+digits but exposes the final value to assistive tech, which is also what tests read.
+
+**Common failures.** A Playwright route glob `**/api/**` also caught Vite's `/src/api/*.ts`
+modules and left a blank page; a visually hidden `<table>` still widened the page (tables ignore
+`width: 1px`, so wrap them); an entry animation with `scale(0.98)` made 44px controls measure
+43px mid-animation; SVG icons without a size render huge.
+
+**Exercises.**
+1. Add a "Defects found" mission once M16 lands, with a unit test first.
+2. Make the 3D chart show suites instead of status when there is one project.
+3. Add a Playwright test for capture using a fake media stream
+   (`--use-fake-device-for-media-stream`).
+
+**Interview questions.**
+- How would you draw a 3D chart without WebGL? What are the limits of the painter's algorithm?
+- When should gamification be stored on the server and when can it be derived?
+- How do you keep animation accessible?
+- Why might a strict CSP block `blob:` images, and how did this feature work around it?

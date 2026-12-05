@@ -1,26 +1,30 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { useFx } from '../../components/fx/fxContext'
+import { useWorkspaceStats } from '../dashboard/useWorkspaceStats'
 
-/** Lists the workspace's projects and creates new ones. */
+/** The projects page: the same panel as on the dashboard, as the page's main heading. */
 export function ProjectsPage() {
+  return (
+    <section>
+      <ProjectsPanel heading="h1" />
+    </section>
+  )
+}
+
+/** Lists the workspace's projects as cards with their readiness, and creates new ones. */
+export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
   const { workspaceId = '' } = useParams()
   const queryClient = useQueryClient()
+  const fx = useFx()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-
-  const projects = useQuery({
-    queryKey: queryKeys.projects(workspaceId),
-    queryFn: async () =>
-      unwrap(
-        await api.GET('/api/v1/w/{workspace_id}/projects', {
-          params: { path: { workspace_id: workspaceId } },
-        }),
-      ),
-  })
+  const { projects, stats } = useWorkspaceStats(workspaceId)
+  const perProject = new Map(stats.perProject.map((p) => [p.id, p]))
 
   const create = useMutation({
     mutationFn: async () =>
@@ -30,9 +34,10 @@ export function ProjectsPage() {
           body: { name: name.trim(), description: description.trim() },
         }),
       ),
-    onSuccess: async () => {
+    onSuccess: async (created) => {
       setName('')
       setDescription('')
+      fx.toast(`+20 XP · Project “${created.name}” is live`)
       await queryClient.invalidateQueries({ queryKey: queryKeys.projects(workspaceId) })
     },
   })
@@ -43,9 +48,9 @@ export function ProjectsPage() {
   }
 
   return (
-    <section>
-      <h1>Projects</h1>
-      <form className="card inline-form" onSubmit={submit} aria-label="New project">
+    <>
+      <Heading>Projects</Heading>
+      <form className="panel inline-form" onSubmit={submit} aria-label="New project">
         <input
           aria-label="Project name"
           placeholder="Project name"
@@ -71,14 +76,34 @@ export function ProjectsPage() {
       {projects.data && projects.data.items.length === 0 && (
         <p className="empty">No projects yet. Create the first one above.</p>
       )}
-      <ul className="list">
-        {projects.data?.items.map((p) => (
-          <li key={p.id} className="card">
-            <Link to={`/w/${workspaceId}/projects/${p.id}`}>{p.name}</Link>
-            {p.description && <p className="muted">{p.description}</p>}
-          </li>
-        ))}
+      <ul className="project-grid stagger">
+        {projects.data?.items.map((p) => {
+          const s = perProject.get(p.id)
+          const live = s ? s.total - s.deprecated : 0
+          const readiness = s && live ? s.ready / live : 0
+          return (
+            <li key={p.id} className="panel project-card">
+              <Link to={`/w/${workspaceId}/projects/${p.id}`}>{p.name}</Link>
+              {p.description && <p className="muted">{p.description}</p>}
+              <div
+                className={readiness >= 0.8 ? 'meter good' : 'meter'}
+                role="progressbar"
+                aria-label={`${p.name} readiness`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(readiness * 100)}
+              >
+                <i style={{ '--p': readiness } as CSSProperties} />
+              </div>
+              <div className="project-stats">
+                <span>{s?.total ?? 0} cases</span>
+                <span className="badge ready">{s?.ready ?? 0} ready</span>
+                <span className="badge draft">{s?.draft ?? 0} draft</span>
+              </div>
+            </li>
+          )
+        })}
       </ul>
-    </section>
+    </>
   )
 }

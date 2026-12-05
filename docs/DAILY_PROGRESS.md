@@ -43,3 +43,7 @@
   partitions, IPOG pairwise with a coverage check, decision tables, risk), five assistant
   skills, a stateless techniques API and a Test design page. Defect triage moved to M16.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.
+- M10c (UI redesign, Parth's request): dark control-center theme, mission control dashboard with
+  a rotatable 3D coverage chart, hero card, missions and XP, case-strength meter, confetti on
+  ready, Ctrl+K command palette, and quick bug capture with annotation. Screenshots sent to
+  Parth for feedback.

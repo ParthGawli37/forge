@@ -12,6 +12,7 @@ the PRD and System Architecture Document (SAD).
 | [0005](adr/0005-workspace-context-and-database-roles.md) | Workspace context, Owner/Member, RLS setting per transaction, non-owner runtime role | Accepted |
 | [0004](adr/0004-cookie-sessions-not-jwt.md) | Argon2id passwords, server-side sessions in an httpOnly cookie, CSRF header, rate limits | Accepted |
 | [0011](adr/0011-responsive-layout-and-viewport-checks.md) | Responsive layout (phone, tablet, laptop, large) with viewport checks in CI | Accepted |
+| [0013](adr/0013-control-center-ui-gamification-and-bug-capture.md) | Control-center UI, derived XP and missions, canvas 3D chart, command palette, quick bug capture | Accepted |
 | [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
 | [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |
