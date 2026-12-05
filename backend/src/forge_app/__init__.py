@@ -1,8 +1,7 @@
-"""FORGE application: shared platform services and the TESTFORGE product.
+"""FORGE application layer: settings, auth, workspaces and HTTP routers.
 
-Layout (filled in by later milestones):
-    platform/   auth, workspaces, database: shared by every product
-    testforge/  the QA product
+Wires FORGE CORE and TESTFORGE together (ADR-002 of the MVP scope calls this layer ``app``).
+    platform/   cross-cutting services: database sessions, errors, logging, health, auth
     main.py     composition root that builds the FastAPI app
 """
 

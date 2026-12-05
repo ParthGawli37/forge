@@ -5,7 +5,10 @@ description = "FORGE CORE: product-independent intelligence and agent harness"
 requires-python = ">=3.13,<3.14"
 license = "LicenseRef-Proprietary"
 # FORGE CORE must stay independent: no dependency on forge-app, TESTFORGE or any web framework.
-dependencies = []
+# SQLAlchemy is allowed: core owns its own tables (memory, knowledge, runtime).
+dependencies = [
+    "sqlalchemy>=2.1.10",
+]
 
 [build-system]
 requires = ["hatchling"]

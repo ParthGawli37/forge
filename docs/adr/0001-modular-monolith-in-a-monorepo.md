@@ -23,6 +23,10 @@ before there is any load that justifies them.
    convention:
    - `forge_core` must not import `forge_app`.
    - `forge_app.platform` must not import `forge_app.testforge`.
+
+   Update (M3): the MVP scope ADR-002 split TESTFORGE into its own top-level package. The
+   contracts are now a layers rule (`forge_app` → `testforge` → `forge_core`) plus bans on web
+   frameworks in the lower two. See `backend/.importlinter`.
 4. Keep backend, frontend and docs in **one repository**, so a change to the API and the UI that
    uses it lands in one pull request and one CI run.
 5. Use **uv workspaces** for Python and **pnpm** for the frontend.

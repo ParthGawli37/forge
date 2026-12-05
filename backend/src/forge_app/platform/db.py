@@ -1,30 +1,16 @@
-"""Database engine, sessions and the declarative base every model inherits from."""
+"""Database engine and per-request sessions. The declarative base lives in forge_core.db."""
 
 from collections.abc import AsyncIterator
 
 from fastapi import Request
-from sqlalchemy import MetaData
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
 
-# Deterministic constraint names. Without them Postgres invents names, and Alembic
-# cannot reliably find a constraint again to alter or drop it in a later migration.
-NAMING_CONVENTION = {
-    "ix": "ix_%(column_0_label)s",
-    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
-    "ck": "ck_%(table_name)s_%(constraint_name)s",
-    "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
-    "pk": "pk_%(table_name)s",
-}
-
-
-class Base(DeclarativeBase):
-    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+from forge_core.db import Base
 
 
 def create_engine(database_url: str, *, echo: bool = False) -> AsyncEngine:
@@ -50,3 +36,6 @@ async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
     sessionmaker: async_sessionmaker[AsyncSession] = request.app.state.sessionmaker
     async with sessionmaker() as session:
         yield session
+
+
+__all__ = ["Base", "create_engine", "create_sessionmaker", "get_session"]

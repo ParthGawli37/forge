@@ -1,0 +1,36 @@
+# Architecture decisions
+
+Full records live in [`adr/`](adr/). This page is the index and the log of departures from
+the PRD and System Architecture Document (SAD).
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](adr/0001-modular-monolith-in-a-monorepo.md) | Modular monolith in a monorepo; boundaries enforced by import-linter | Accepted |
+| [0002](adr/0002-async-sqlalchemy-and-explicit-commits.md) | Async SQLAlchemy, Alembic, explicit commits | Accepted |
+| [0003](adr/0003-provider-contract-in-forge-core.md) | Provider-neutral ModelProvider contract inside FORGE CORE | Accepted |
+
+## MVP scope decisions
+
+The [MVP scope and architecture decisions](https://claude.ai/artifact/RnmgmBRUcBYgx5hF7fqvVm) doc
+(accepted 5 Dec 2026 under the engineering mandate) holds three ADRs that govern this repository:
+
+| ADR | Decision |
+| --- | --- |
+| MVP-001 Native intelligence | FORGE CORE is a deterministic, QA-scoped engine that runs with no model: entity extraction, rule-first intent classification plus hand-written Naive Bayes with a confidence threshold, frame dialogue state in Postgres, full-text retrieval with citations, rule engine and decision policy, HTN-lite planner, runtime with approval gates, verification by tool postconditions, template responses. Models (Ollama, BYOK) are optional and call the engine as tools. A labelled intent eval runs in CI (90% to start). No claim of LLM equivalence. |
+| MVP-002 Modular monolith | One FastAPI app and one Postgres. `forge_core` (knowledge, memory, conversation, runtime, providers, packs) never imports `testforge` or the app. `testforge` is the QA domain pack. The app (`forge_app` here) holds routers, auth and settings. Tables prefixed `core_` and `tf_` (`app_` for the app layer). |
+| MVP-003 Tenancy | User, Workspace, Membership (Owner or Member). `workspace_id` on every owned row; routes `/w/{id}/...`; repository layer filters by workspace; Postgres RLS via `SET LOCAL app.workspace_id` with a non-owner database role; cross-workspace tests for every table. Provider keys encrypted per workspace, managed by Owners. |
+
+Scope: QA teams of 2 to 10; providers are one OpenAI-compatible adapter plus Anthropic; Playwright
+JSON import creates draft defects needing approval; Postgres only; Learning Lab after the 10 PRD
+criteria; hosting under about $25 a month, nothing paid without approval.
+
+## Departures from the source documents
+
+| Source says | We do | Why | Recorded in |
+| --- | --- | --- | --- |
+| SAD: service-oriented | One backend with enforced modules | Cost and simplicity; extraction stays cheap | ADR 0001 |
+| SAD: SQLite development fallback | Postgres everywhere | Dialect drift hides bugs | ADR 0001 |
+| PRD: enterprise multi-tenancy out of scope | Simple workspace tenancy from day one, with RLS | Retrofitting tenant ids is costly | MVP-003 |
+| PRD FR-02: independent conversation engine | Domain-scoped conversation; open-ended chat only with a model | Honest capability; no pretend chatbot | MVP-001 |
+| Playwright import design D1: owner/editor/viewer | Owner/Member per MVP-003 | The scope ADR governs; the import design adapts in M17 | This page |
+| PRD: role-based access control | Two workspace roles (Owner, Member) | Enough for teams of 2 to 10; custom roles later | MVP-003 |

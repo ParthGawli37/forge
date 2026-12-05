@@ -1,0 +1,15 @@
+# Daily progress
+
+## 2026-12-05
+
+- Wrote the walking skeleton implementation plan.
+- M1 merged (PR #1): repository layout, tooling, CI.
+- M2 merged (PR #2): FastAPI, async database, Alembic, errors, request ids, health.
+- M3 (PR #3): FORGE CORE provider contract and test double, stricter boundary contracts, project
+  documents and learning notes, CLAUDE.md project instructions.
+- Received the autonomous engineering mandate; roadmap extended through FORGE CORE and TESTFORGE.
+- Adopted the accepted MVP scope ADRs: three top-level packages (`forge_core`, `testforge`,
+  `forge_app`) with a layers contract; Owner/Member roles; RLS in M5; roadmap Phase 4 rebuilt
+  around the native pipeline. The Playwright import design's runtime tables (agent runs, steps,
+  approval requests, audit events) land in M13 as `core_` tables.
+- Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.
