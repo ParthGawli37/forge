@@ -52,6 +52,17 @@ Last updated: 2026-12-05
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
 
+## Device lab (post-MVP, ADR 0017)
+
+| Feature | Status | Evidence |
+| --- | --- | --- |
+| Device lab design (in-app browser, Android emulator and USB phone, exploration capture, local agent security) | Implemented (design doc; no code) | docs/design/device-lab.md |
+| Local agent (pairing, tickets, preflight) | Not started | DL1 |
+| In-app browser | Not started | DL2 |
+| Android phone and emulator viewer | Not started | DL3 to DL5 |
+| Exploration recorder | Not started | DL6 |
+| iOS | Not started (needs a Mac or a paid cloud; decision with Parth) | DL7 |
+
 ## PRD acceptance criteria
 
 | # | Criterion | Status | Milestone |
