@@ -2,6 +2,8 @@
 root_packages =
     forge_core
     forge_app
+# Needed so contracts can name third-party packages (fastapi, sqlalchemy, ...).
+include_external_packages = True
 
 [importlinter:contract:core-independent]
 name = FORGE CORE never imports the application or TESTFORGE
@@ -10,6 +12,20 @@ source_modules =
     forge_core
 forbidden_modules =
     forge_app
+
+[importlinter:contract:core-framework-free]
+name = FORGE CORE never imports a web or database framework
+type = forbidden
+source_modules =
+    forge_core
+forbidden_modules =
+    fastapi
+    starlette
+    sqlalchemy
+    alembic
+    asyncpg
+    pydantic_settings
+    uvicorn
 
 [importlinter:contract:platform-product-agnostic]
 name = Platform never imports a product

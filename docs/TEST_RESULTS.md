@@ -1,0 +1,10 @@
+# Test results
+
+The latest results per milestone, newest first. CI on GitHub is the authority; local runs are
+noted as such.
+
+| Date | Milestone | Backend | Frontend | Other | Where |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M3 | 22 passed; mypy clean; 3 import contracts kept | 1 passed; build ok | Boundary violation makes CI fail (shown) | Local, then CI on PR #3 |
+| 2026-12-05 | M2 | 14 passed; migrations upgrade/downgrade/check | 1 passed | uvicorn + curl /health 200 | CI on PR #2 |
+| 2026-12-05 | M1 | 2 passed; 2 contracts kept | 1 passed | compose config valid | CI on PR #1 |

@@ -82,6 +82,10 @@ pre-commit install
 | Frontend tests | `pnpm test` |
 | Frontend build | `pnpm build` |
 
+## Project documents
+
+[Roadmap](docs/MASTER_ROADMAP.md) · [Status](docs/IMPLEMENTATION_STATUS.md) · [Decisions](docs/ARCHITECTURE_DECISIONS.md) · [Tech debt](docs/TECHNICAL_DEBT.md) · [Test results](docs/TEST_RESULTS.md) · [Progress](docs/DAILY_PROGRESS.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md) · [Learning notes](docs/LEARNING_NOTES.md)
+
 ## Decisions
 
 Each significant decision is recorded in [`docs/adr/`](docs/adr/). Start with
