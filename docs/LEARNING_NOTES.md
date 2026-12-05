@@ -756,3 +756,40 @@ the event separately from the work.
 - Why record an event in the same transaction as the change it describes?
 - How do you compute "per day" correctly for users in different time zones?
 - What makes a productivity metric honest rather than gameable?
+
+## M10e: One source of truth for XP
+
+**What.** Mission control and the Activity page now show the same XP, level, streak and
+achievements, all computed by the server from recorded work. The Activity page got the control
+center look: a progress panel with "3 of 5" badge progress, a 7-day pulse chart and a colour-coded
+timeline.
+
+**Why.** Two calculations of the same number drift apart. The browser estimate counted the
+current state of your cases and the streak counted visits; the server counts real actions once
+(ADR 0019). Credibility beats convenience.
+
+**How.** `features/activity/useProgress.ts` is the one query for `/progress`, shared by both
+pages through the same query key. `achievements.ts` shrank to icons, the "3 of 5" text and the
+"seen" check used to celebrate a badge once. The query uses `staleTime: 0` and
+`refetchOnMount: 'always'` because any write can change XP.
+
+**Concepts.** Single source of truth; server state versus client state; cache invalidation and
+staleness; deleting code as a feature; accessible charts (a decorative chart plus a real table).
+
+**Testing.** A component test mocks `/progress` and checks the dashboard shows exactly those
+numbers and remembers celebrated badges. The Playwright activity journey creates a project and
+expects XP on the Activity page; it failed at first because the dashboard had cached `/progress`
+before the project existed, which is how the refetch rule was found.
+
+**Common failures.** Caching a value that every write changes; keeping an old client formula as a
+"fallback" that shows different numbers; charts with no text alternative.
+
+**Exercises.**
+1. Invalidate the progress query in the test-case mutations and compare with refetch-on-mount.
+2. Add a "best day this week" line under the pulse chart from the summary data.
+3. Show a toast with the XP earned after saving a case, read from the next `/progress` response.
+
+**Interview questions.**
+- Why should a gamification score be computed on the server?
+- When is `staleTime: 0` the right choice, and what does it cost?
+- How do you make a chart accessible to screen reader users?

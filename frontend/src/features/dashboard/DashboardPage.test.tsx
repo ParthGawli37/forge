@@ -17,7 +17,19 @@ function api() {
       json({ items: [tc('a', 'ready', 'high'), tc('b', 'ready'), tc('c', 'draft', 'low', null, [])], total: 3, limit: 50, offset: 0 }),
     ),
     route('GET', `/api/v1/w/${WS}/projects/${PROJECT}/suites`, () => json([{ id: 's1', project_id: PROJECT, name: 'Smoke', description: '' }])),
+    route('GET', `/api/v1/w/${WS}/progress`, () => json(progress)),
   )
+}
+
+// server-computed progress (GET /progress): the dashboard shows it as is, never its own estimate
+const progress = {
+  xp: 85, level: 2, rank: 'Bug Spotter', level_xp: 50, next_level_xp: 200, streak: 4, earned: ['launch', 'first-case'],
+  achievements: [
+    { id: 'launch', title: 'Mission launched', detail: 'Create your first project.', earned: true, current: 1, target: 1 },
+    { id: 'first-case', title: 'First test written', detail: 'Write your first test case.', earned: true, current: 1, target: 1 },
+    { id: 'ready-5', title: 'Ready for launch', detail: 'Get 5 test cases ready to run.', earned: false, current: 2, target: 5 },
+  ],
+  stats: {},
 }
 
 describe('mission control', () => {
@@ -95,6 +107,19 @@ describe('mission control', () => {
     expect(localStorage.getItem('forge:hud')).toBe('off')
     expect(screen.queryByRole('button', { name: 'Open quick actions' })).toBeNull()
     localStorage.removeItem('forge:hud')
+  })
+
+  it('shows XP, level, streak and badge progress from the server and celebrates new badges once', async () => {
+    localStorage.removeItem(`forge:achievements:${me.id}`)
+    api()
+    renderAt(`/w/${WS}`)
+    expect(await screen.findByText('Level 2 · 85 XP')).toBeDefined()
+    expect(screen.getByText('4-day streak', { exact: false })).toBeDefined()
+    expect(screen.getByText('115 XP to level 3', { exact: false })).toBeDefined()
+    expect(screen.getByRole('progressbar', { name: 'Progress to next level' }).getAttribute('aria-valuenow')).toBe('23')
+    expect(screen.getByText('2 of 3')).toBeDefined()
+    expect(screen.getByText('2 of 5')).toBeDefined()
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(`forge:achievements:${me.id}`) ?? '[]')).toEqual(['launch', 'first-case']))
   })
 
   it('keeps a projects-only page for the Projects link', async () => {

@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- M10e: mission control now shows XP, level, streak and achievements from `GET /progress`, so
+  numbers match the Activity page and count real work only (the browser-side estimate and the
+  visit streak are gone). Activity restyled: progress panel with badge progress, 7-day pulse
+  chart, colour-coded timeline. Runs inline styles moved to CSS. Activity and Runs in Ctrl+K.
+- M10d merged (PR #20) with green CI: HUD mode is Verified.
 - M13b: QA activity tracking (Parth's request). Every project, test case, ready case, agent run
   and approval lands on a timeline with server-side XP; one-off rewards are idempotent. Manual
   time log, 7-day summaries in the user's time zone, streaks, achievements and an Activity page.
