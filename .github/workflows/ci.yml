@@ -14,11 +14,28 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (lint, types, boundaries, tests)
+    name: Backend (lint, types, boundaries, migrations, tests)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: forge
+          POSTGRES_PASSWORD: forge-ci-only
+          POSTGRES_DB: forge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U forge -d forge"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://forge:forge-ci-only@localhost:5432/forge
+      ENVIRONMENT: test
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -33,6 +50,12 @@ jobs:
         run: uv run mypy
       - name: Architecture boundaries
         run: uv run lint-imports
+      - name: Migrations apply from an empty database
+        run: uv run alembic upgrade head
+      - name: Migrations roll back and re-apply
+        run: uv run alembic downgrade base && uv run alembic upgrade head
+      - name: Models and migrations match
+        run: uv run alembic check
       - name: Tests
         run: uv run pytest
 

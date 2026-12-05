@@ -1,0 +1,39 @@
+"""Application settings, read from environment variables (and a local .env file in development).
+
+Nothing secret has a default: if DATABASE_URL is missing the app refuses to start,
+which is better than silently connecting to the wrong database.
+"""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        # Looked up relative to the working directory: backend/ (../.env) or the repo root (.env).
+        env_file=(".env", "../.env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    environment: Literal["local", "test", "production"] = "local"
+    database_url: str = Field(description="postgresql+asyncpg://user:password@host:port/db")
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    sql_echo: bool = False
+    health_db_timeout_seconds: float = 2.0
+
+    @field_validator("database_url")
+    @classmethod
+    def _require_asyncpg(cls, value: str) -> str:
+        if not value.startswith("postgresql+asyncpg://"):
+            raise ValueError("DATABASE_URL must use the postgresql+asyncpg:// driver")
+        return value
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Settings are read once per process."""
+    return Settings()  # type: ignore[call-arg]  # values come from the environment

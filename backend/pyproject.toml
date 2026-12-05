@@ -5,11 +5,19 @@ description = "FORGE application backend: platform services and the TESTFORGE pr
 requires-python = ">=3.13,<3.14"
 license = "LicenseRef-Proprietary"
 dependencies = [
+    "alembic>=1.20.1",
+    "asyncpg>=0.32.0",
+    "fastapi>=0.165.2",
     "forge-core",
+    "pydantic-settings>=2.16.4",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [dependency-groups]
 dev = [
+    "anyio>=4.16.0",
+    "httpx>=0.29.0",
     "import-linter>=2.1",
     "mypy>=1.13",
     "pytest>=8.3",
@@ -49,6 +57,7 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"]  # assert is how pytest works
+"migrations/versions/*" = ["F401"]  # the template imports op and sa for every revision
 
 # ---------- mypy ----------
 [tool.mypy]
@@ -61,3 +70,4 @@ mypy_path = ["src", "packages/forge-core/src"]
 [tool.pytest.ini_options]
 testpaths = ["tests", "packages/forge-core/tests"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
+markers = ["integration: needs a running Postgres (DATABASE_URL)"]

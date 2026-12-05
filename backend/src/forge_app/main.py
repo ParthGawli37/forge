@@ -1,0 +1,52 @@
+"""Composition root: the only module that wires platform, products and FORGE CORE together.
+
+Run locally with:
+    uv run uvicorn forge_app.main:create_app --factory --reload
+"""
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from forge_app import __version__
+from forge_app.platform import health
+from forge_app.platform.db import create_engine, create_sessionmaker
+from forge_app.platform.errors import register_error_handlers
+from forge_app.platform.observability import RequestContextMiddleware, configure_logging
+from forge_app.settings import Settings, get_settings
+
+API_PREFIX = "/api/v1"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # One engine (and connection pool) per process, created at startup, closed at shutdown.
+        engine = create_engine(settings.database_url, echo=settings.sql_echo)
+        app.state.engine = engine
+        app.state.sessionmaker = create_sessionmaker(engine)
+        try:
+            yield
+        finally:
+            await engine.dispose()
+
+    app = FastAPI(
+        title="FORGE API",
+        version=__version__,
+        lifespan=lifespan,
+        # Interactive docs only outside production; the schema itself stays available
+        # because the frontend's typed client is generated from it.
+        docs_url=None if settings.environment == "production" else "/api/docs",
+        redoc_url=None,
+        openapi_url=f"{API_PREFIX}/openapi.json",
+    )
+    app.state.settings = settings
+
+    app.add_middleware(RequestContextMiddleware)
+    register_error_handlers(app)
+    app.include_router(health.router, prefix=API_PREFIX)
+    return app
