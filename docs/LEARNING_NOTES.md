@@ -209,3 +209,48 @@ isolation case for a new route (the meta-test catches it); demoting the only Own
 - Why do table owners bypass row-level security, and how do you design around it?
 - Should a request for another tenant's resource return 403 or 404? Why?
 - How do you make sure every new endpoint is covered by authorisation tests?
+
+---
+
+## M6: Projects, suites and test cases
+
+**What.** TESTFORGE's first data: projects, suites and test cases with ordered steps, priority
+and status; filters, pagination; Postgres row-level security on all three tables; domain errors
+in FORGE CORE; and an isolation matrix that attacks all 20 workspace routes two ways.
+
+**Why.** PRD criterion 7. Placing services in `testforge` (no web code) and routers in
+`forge_app` keeps the QA product reusable and testable without HTTP (ADR 0006).
+
+**How.** A request hits a router in `forge_app/api/testforge.py`, which gets `WorkspaceCtx`
+(membership check plus the RLS setting) and calls `testforge.service`. The service filters by
+workspace id, checks domain rules (a case's suite must be in the same project) and commits.
+Underneath, composite foreign keys and RLS policies refuse anything that slips through.
+`forge_core.errors` exceptions become 404, 409 or 422 in the app's error handler.
+
+**Concepts.** Defence in depth; composite foreign keys; `ON DELETE CASCADE` vs `SET NULL (col)`;
+RLS `USING` vs `WITH CHECK`; why `current_setting(..., true)` can return `''`; PEP 695 generics;
+expired attributes and `refresh()` in async SQLAlchemy; offset vs keyset pagination.
+
+**Testing.** CRUD and rule tests through HTTP. The isolation matrix sends every route as an
+outsider using Alice's workspace URL, then using Bob's own workspace URL with Alice's ids, and
+checks nothing of Alice's changed. RLS tests run SQL with no `WHERE` clause as the API's role and
+prove only the current workspace's rows are visible, nothing is visible without a setting, and
+inserting into another workspace is refused.
+
+**Common failures.** `MissingGreenlet` when returning an object whose `updated_at` was set by
+the database (this happened while building M6; fixed with `refresh`); `''::uuid` errors in RLS
+policies without `NULLIF`; forgetting `WITH CHECK`, which lets rows be written into another
+tenant; a migration that imports code which later changes.
+
+**Exercises.**
+1. Remove `await db.refresh(project)` from `update_project` and run the tests. Read the error.
+2. Drop the `WITH CHECK` clause in a scratch migration and see which RLS test fails.
+3. Add a `GET /w/{workspace_id}/projects/{project_id}/stats` route and follow the meta-test's
+   instructions until it passes.
+
+**Interview questions.**
+- How would you guarantee at the database level that a child row belongs to the same tenant as
+  its parent?
+- What is the difference between RLS `USING` and `WITH CHECK`?
+- Where should domain errors be defined so that a domain package stays framework-free?
+- When does offset pagination become a problem, and what replaces it?

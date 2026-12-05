@@ -1,10 +1,15 @@
-"""Cross-workspace isolation: a non-member gets 404 on every workspace route.
+"""Cross-workspace isolation: an outsider can never read or change another workspace's data.
 
 ISOLATION_CASES must list every route under /w/{workspace_id}. A route added without a case
 here fails test_every_workspace_route_has_an_isolation_case, so isolation cannot be forgotten.
+
+Two attacks are checked for every route:
+1. Bob calls Alice's workspace URL directly (he is not a member).
+2. Bob calls his own workspace URL but with the ids of Alice's project, suite or test case.
 """
 
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 
 import pytest
 from fastapi import FastAPI
@@ -14,45 +19,122 @@ from tests.integration.helpers import Actor, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
-WS = "{workspace_id}"
+W = "/api/v1/w/{workspace_id}"
+CASE_BODY = {"title": "Stolen", "steps": [{"action": "x"}]}
 ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
-    ("GET", f"/api/v1/w/{WS}", None),
-    ("PATCH", f"/api/v1/w/{WS}", {"name": "taken over"}),
-    ("GET", f"/api/v1/w/{WS}/members", None),
-    ("POST", f"/api/v1/w/{WS}/members", {"email": "bob@example.com"}),
-    ("PATCH", f"/api/v1/w/{WS}/members/{{owner_id}}", {"role": "member"}),
-    ("DELETE", f"/api/v1/w/{WS}/members/{{owner_id}}", None),
+    ("GET", W, None),
+    ("PATCH", W, {"name": "taken over"}),
+    ("GET", f"{W}/members", None),
+    ("POST", f"{W}/members", {"email": "bob@example.com"}),
+    ("PATCH", f"{W}/members/{{owner_id}}", {"role": "member"}),
+    ("DELETE", f"{W}/members/{{owner_id}}", None),
+    ("GET", f"{W}/projects", None),
+    ("POST", f"{W}/projects", {"name": "Stolen"}),
+    ("GET", f"{W}/projects/{{project_id}}", None),
+    ("PATCH", f"{W}/projects/{{project_id}}", {"name": "Stolen"}),
+    ("DELETE", f"{W}/projects/{{project_id}}", None),
+    ("GET", f"{W}/projects/{{project_id}}/suites", None),
+    ("POST", f"{W}/projects/{{project_id}}/suites", {"name": "Stolen"}),
+    ("PATCH", f"{W}/suites/{{suite_id}}", {"name": "Stolen"}),
+    ("DELETE", f"{W}/suites/{{suite_id}}", None),
+    ("GET", f"{W}/projects/{{project_id}}/test-cases", None),
+    ("POST", f"{W}/projects/{{project_id}}/test-cases", CASE_BODY),
+    ("GET", f"{W}/test-cases/{{test_case_id}}", None),
+    ("PATCH", f"{W}/test-cases/{{test_case_id}}", {"title": "Stolen"}),
+    ("DELETE", f"{W}/test-cases/{{test_case_id}}", None),
 ]
+# Routes that only make sense inside Alice's own workspace URL (no child resource id).
+_WORKSPACE_ONLY = {W, f"{W}/members", f"{W}/members/{{owner_id}}", f"{W}/projects"}
+
+
+@dataclass
+class World:
+    alice: Actor
+    bob: Actor
+    project_id: str
+    suite_id: str
+    test_case_id: str
+
+    def ids(self) -> dict[str, str]:
+        return {
+            "owner_id": self.alice.user_id,
+            "project_id": self.project_id,
+            "suite_id": self.suite_id,
+            "test_case_id": self.test_case_id,
+        }
 
 
 @pytest.fixture
-async def actors(app: FastAPI) -> AsyncIterator[tuple[Actor, Actor]]:
+async def world(app: FastAPI) -> AsyncIterator[World]:
     alice = await register_actor(app, "Alice")
     bob = await register_actor(app, "Bob")
-    yield alice, bob
+    ws = f"/api/v1/w/{alice.workspace_id}"
+    project = (await alice.client.post(f"{ws}/projects", json={"name": "Checkout"})).json()
+    suite = (
+        await alice.client.post(f"{ws}/projects/{project['id']}/suites", json={"name": "Smoke"})
+    ).json()
+    case = (
+        await alice.client.post(
+            f"{ws}/projects/{project['id']}/test-cases",
+            json={"title": "Pay by card", "suite_id": suite["id"], "steps": [{"action": "Pay"}]},
+        )
+    ).json()
+    yield World(alice, bob, project["id"], suite["id"], case["id"])
     await alice.client.aclose()
     await bob.client.aclose()
 
 
-@pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)
-async def test_non_member_gets_404(
-    actors: tuple[Actor, Actor], method: str, template: str, body: dict[str, object] | None
-) -> None:
-    alice, bob = actors
-    path = template.format(workspace_id=alice.workspace_id, owner_id=alice.user_id)
+async def _alice_data_unchanged(world: World) -> None:
+    alice = world.alice
+    ws = f"/api/v1/w/{alice.workspace_id}"
+    members = (await alice.client.get(f"{ws}/members")).json()
+    assert [(m["email"], m["role"]) for m in members] == [("alice@example.com", "owner")]
+    project = (await alice.client.get(f"{ws}/projects/{world.project_id}")).json()
+    assert project["name"] == "Checkout"
+    suites = (await alice.client.get(f"{ws}/projects/{world.project_id}/suites")).json()
+    assert [s["name"] for s in suites] == ["Smoke"]
+    case = (await alice.client.get(f"{ws}/test-cases/{world.test_case_id}")).json()
+    assert case["title"] == "Pay by card"
+    projects = (await alice.client.get(f"{ws}/projects")).json()
+    assert projects["total"] == 1
 
-    response = await bob.client.request(method, path, json=body)
+
+@pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)
+async def test_outsider_using_the_victims_workspace_gets_404(
+    world: World, method: str, template: str, body: dict[str, object] | None
+) -> None:
+    path = template.format(workspace_id=world.alice.workspace_id, **world.ids())
+
+    response = await world.bob.client.request(method, path, json=body)
 
     assert response.status_code == 404, f"{method} {path} -> {response.status_code}"
-    # And nothing changed for Alice.
-    mine = (await alice.client.get(f"/api/v1/w/{alice.workspace_id}/members")).json()
-    assert [(m["email"], m["role"]) for m in mine] == [("alice@example.com", "owner")]
+    await _alice_data_unchanged(world)
 
 
-async def test_unknown_workspace_id_is_404_not_500(actors: tuple[Actor, Actor]) -> None:
-    alice, _ = actors
+@pytest.mark.parametrize(
+    ("method", "template", "body"),
+    [case for case in ISOLATION_CASES if case[1] not in _WORKSPACE_ONLY],
+)
+async def test_outsider_using_victims_ids_in_own_workspace_gets_404(
+    world: World, method: str, template: str, body: dict[str, object] | None
+) -> None:
+    path = template.format(workspace_id=world.bob.workspace_id, **world.ids())
 
-    response = await alice.client.get("/api/v1/w/00000000-0000-0000-0000-000000000000")
+    response = await world.bob.client.request(method, path, json=body)
+
+    assert response.status_code == 404, f"{method} {path} -> {response.status_code}"
+    await _alice_data_unchanged(world)
+
+
+async def test_outsider_lists_contain_none_of_the_victims_data(world: World) -> None:
+    ws = f"/api/v1/w/{world.bob.workspace_id}"
+    projects = (await world.bob.client.get(f"{ws}/projects")).json()
+
+    assert projects == {"items": [], "total": 0, "limit": 50, "offset": 0}
+
+
+async def test_unknown_workspace_id_is_404_not_500(world: World) -> None:
+    response = await world.alice.client.get("/api/v1/w/00000000-0000-0000-0000-000000000000")
 
     assert response.status_code == 404
 
@@ -62,8 +144,6 @@ def test_every_workspace_route_has_an_isolation_case(unit_app: FastAPI) -> None:
     missing = []
     for route in unit_app.routes:
         if isinstance(route, APIRoute) and "/w/{workspace_id}" in route.path:
-            for method in route.methods:
-                template = route.path.replace("{user_id}", "{owner_id}")
-                if (method, template) not in covered:
-                    missing.append(f"{method} {route.path}")
+            template = route.path.replace("{user_id}", "{owner_id}")
+            missing += [f"{m} {route.path}" for m in route.methods if (m, template) not in covered]
     assert not missing, f"Add isolation cases for: {missing}"

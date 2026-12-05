@@ -20,3 +20,29 @@ NAMING_CONVENTION = {
 
 class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+# Row-level security for workspace-owned tables (MVP ADR-003). FORGE CORE treats the workspace
+# id as an opaque tenant id read from a transaction-local setting.
+WORKSPACE_SETTING = "app.workspace_id"
+_CURRENT_WORKSPACE = f"NULLIF(current_setting('{WORKSPACE_SETTING}', true), '')::uuid"
+
+
+def enable_workspace_rls_sql(table: str) -> list[str]:
+    """SQL for a migration: rows are visible and writable only inside their own workspace.
+
+    With no workspace set, the setting is NULL and no row matches, so access fails closed.
+    """
+    return [
+        f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY",
+        f"CREATE POLICY workspace_isolation ON {table} "
+        f"USING (workspace_id = {_CURRENT_WORKSPACE}) "
+        f"WITH CHECK (workspace_id = {_CURRENT_WORKSPACE})",
+    ]
+
+
+def disable_workspace_rls_sql(table: str) -> list[str]:
+    return [
+        f"DROP POLICY IF EXISTS workspace_isolation ON {table}",
+        f"ALTER TABLE {table} DISABLE ROW LEVEL SECURITY",
+    ]
