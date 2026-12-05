@@ -567,6 +567,8 @@ scrcpy server and WebCodecs for Android, a headless emulator installed with comm
 simulators, hypervisors, H.264 and WebCodecs, CDP, back-pressure, DNS rebinding, Origin checks,
 pairing, signed tickets, command injection, pinned checksums, accessibility trees.
 
+**Experience.** Section 4.4 of the design applies the UX principle: simple surface with the detail one click away, progress from real outcomes only, accessible canvas with a text alternative, learner and pro modes over the same data.
+
 **Testing (planned).** Fake ADB in CI, protocol drift check, real Chromium streaming test in CI,
 security tests for hostile origins and replayed tickets, manual verification on a real PC.
 
