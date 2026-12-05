@@ -1144,3 +1144,55 @@ the answers with tests (ADR 0027).
 - How would you test authorization for 60 endpoints without writing 60 tests?
 - What is SSRF, and how would you defend a feature that calls user-supplied URLs?
 - Why shouldn't the application's database user own its tables?
+
+## M21: Production packaging
+
+**What.**
+- Docker images for the API and the web app.
+- A production compose file with a migration job.
+- A smoke test in CI.
+- A deployment guide with backups and a hosting comparison.
+
+Nothing is hosted.
+
+**Why.** "It works on my machine" isn't a deployment. The same containers that CI tests
+should run on the server (ADR 0028).
+
+**How.**
+- `backend/Dockerfile` builds a virtualenv from `uv.lock` in a build stage and copies it into
+  a slim, non-root runtime image.
+- `frontend/Dockerfile` builds the PWA and serves it with Caddy (`frontend/Caddyfile`).
+- `compose.prod.yml` wires `db` → `migrate` → `api` → `web`.
+- `scripts/smoke-prod.sh` checks the running stack from outside.
+
+**Concepts.**
+- Multi-stage builds and layer caching (dependencies before code).
+- Non-root containers.
+- Health checks and `depends_on` conditions.
+- Migrations as a one-off job.
+- A reverse proxy on the same origin (cookies and CSP).
+- Automatic TLS.
+- Trusting `X-Forwarded-For` only from your own proxy.
+- Backups you have actually restored.
+
+**Testing.** The smoke test runs against a stack started from an empty database. It found
+that the image started uvicorn with `module:app` while the app is a factory
+(`create_app --factory`). Unit tests would never have caught that.
+
+**Common failures.**
+- Baking secrets or a proxy CA into an image.
+- Running migrations from every API replica at start-up.
+- Publishing the database port.
+- Trusting `X-Forwarded-For` from anyone, so login limits are useless.
+- Caching `sw.js`, so users are stuck on an old version.
+- Never testing a restore.
+
+**Exercises.**
+1. Add a backup container that runs `pg_dump` nightly to a mounted folder.
+2. Add a staging override file with a different `SITE_ADDRESS`.
+3. Run the Playwright journey against the production stack instead of `vite preview`.
+
+**Interview questions.**
+- Why run migrations as a separate job instead of in the API's start-up?
+- What does a reverse proxy add, and what new risk does it bring?
+- How would you roll back a bad release that included a migration?

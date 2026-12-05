@@ -2,6 +2,16 @@
 
 ## 2026-12-05
 
+- M21: production packaging.
+  - There are two images. The API runs as non-root and is health-checked. The web image is
+    Caddy with HTTPS, the CSP, and the API on the same origin.
+  - `compose.prod.yml` runs migrations as a separate job before the API starts.
+  - A smoke test runs in CI.
+  - Client IPs are trusted only from the proxy, which pays the M4 debt.
+  - The deployment guide covers backups and restore, plus a hosting comparison. The
+    recommendation is a VPS at about $12 to $24 a month.
+
+  Nothing is hosted. ADR 0028. M20 merged (PR #30).
 - M20: security pass.
   - A role matrix test now checks every route with a Member's session.
   - Fixed an SSRF gap: provider URLs in 100.64.0.0/10, such as Alibaba Cloud's metadata

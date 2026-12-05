@@ -6,7 +6,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | --- | --- | --- | --- |
 | Uvicorn startup logs are plain text, app logs JSON | Minor | Choosing hosting / log shipping (M21) | M2 |
 | Rate limiting is in-process and resets on restart | One backend instance | A second instance is deployed | M4 |
-| Client IP is the direct peer; no trusted-proxy handling | No proxy yet | Choosing hosting (M21): read X-Forwarded-For from trusted proxies only | M4 |
 | Registration reveals whether an email exists (409) | Usability; rate limited | Before public launch, consider email verification flow | M4 |
 | No password reset or email verification yet | Needs an email provider (approval) | M20 or when an email service is approved | M4 |
 | Members are added by email only if they already have an account | No email provider yet (needs approval) | Email invitations when a provider is approved | M5 |
@@ -81,3 +80,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Provider DNS answer can change between the guard's check and httpx's connect (rebinding window) | Checked on every use; only Owners set URLs | Untrusted users can set URLs: pin the checked IP in a custom httpx transport | M20 |
 | pnpm overrides pin `glob` and `minimatch` for `workbox-build` | Fixes build-time advisories without waiting for upstream | Remove once `vite-plugin-pwa` ships patched versions | M20 |
 | Cost limits (model calls, uploads, exports) are in-process | One backend process | Several instances: shared limiter (Redis or Postgres) | M20 |
+| One-machine deployment; no high availability | Fits a pilot and the budget (ADR 0028) | Users need uptime guarantees: managed Postgres plus two API instances with shared limiters |
+| Backups are a documented cron, not automated in the stack | Depends on where backups go | Hosting is approved: add a backup container or use the provider's snapshots |
+| OpenAPI JSON stays reachable in production (docs UI is hidden) | Harmless schema, useful for clients | Policy requires hiding it |

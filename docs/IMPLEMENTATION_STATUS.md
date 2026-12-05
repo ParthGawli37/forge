@@ -82,11 +82,15 @@ Last updated: 2026-12-05
 | Report metrics: readiness, latest result per case, run trend, defect flow per week (user's time zone), median time to close, reopen rate, flaky tests, rule-based findings | Verified (PR #29) | M19: 6 unit tests with hand-worked numbers (time-zone week boundary, drafts and deprecated cases left out, thresholds) |
 | Project report and workspace overview API, Excel/PDF/Word report export | Verified (PR #29) | M19: 2 integration tests (real import plus manual runs and a defect; exports carry the same numbers; formula guard), isolation matrix (+3 routes) |
 | Report page and project-card health line | Verified (PR #29) | M19: Vitest (report page, project cards), Playwright (report after an import, PDF download), report page x 5 viewports |
-| Role matrix: Member gets 403 on owner-only and author-or-owner routes, never on others | Tested | M20: 79 integration cases (every workspace route) plus a classification check |
-| SSRF guard treats every non-global address as private (100.64.0.0/10, unique-local, mapped IPv4) | Tested | M20: 8 new forge-core tests incl. 100.100.100.200 and metadata in IPv6 forms |
-| Per-user limits on assistant messages, provider check/try, uploads and exports (429 with Retry-After) | Tested | M20: 2 integration tests (shared export budget, other users unaffected; assistant limit) |
-| Runtime role cannot change `alembic_version` | Tested | M20: integration test on the role's privileges after migrations |
-| Dependency audits (pip-audit, pnpm audit) | Tested | M20: both clean locally after pnpm overrides; CI steps added |
+| Role matrix: Member gets 403 on owner-only and author-or-owner routes, never on others | Verified (PR #30) | M20: 79 integration cases (every workspace route) plus a classification check |
+| SSRF guard treats every non-global address as private (100.64.0.0/10, unique-local, mapped IPv4) | Verified (PR #30) | M20: 8 new forge-core tests incl. 100.100.100.200 and metadata in IPv6 forms |
+| Per-user limits on assistant messages, provider check/try, uploads and exports (429 with Retry-After) | Verified (PR #30) | M20: 2 integration tests (shared export budget, other users unaffected; assistant limit) |
+| Runtime role cannot change `alembic_version` | Verified (PR #30) | M20: integration test on the role's privileges after migrations |
+| Dependency audits (pip-audit, pnpm audit) | Verified (PR #30) | M20: both clean locally after pnpm overrides; CI steps added |
+| Production images (API non-root with health check; web on Caddy with CSP and same-origin API) | Tested | M21: built locally and in CI; image runs as uid 10001; 30 knowledge articles packaged |
+| `compose.prod.yml` with migration job and trusted-proxy client IPs | Tested | M21: started from an empty database; `scripts/smoke-prod.sh` passes locally; CI job added; two clients behind Caddy get separate login limits |
+| Caddyfile headers match the SPA policy | Tested | M21: Vitest drift check (`frontend/deploy.test.ts`) |
+| Public hosting | Not started | Needs Parth's approval (spend and public deploy); options compared in DEPLOYMENT_GUIDE |
 | Activity page | Verified (PR #21) | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |

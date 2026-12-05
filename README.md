@@ -71,6 +71,12 @@ uv tool install pre-commit
 pre-commit install
 ```
 
+## Production-shaped run
+
+`compose.prod.yml` builds the API and web images and runs Postgres, migrations, the API and
+Caddy (HTTPS) on one machine. See [the deployment guide](docs/DEPLOYMENT_GUIDE.md). Nothing is
+hosted; `scripts/smoke-prod.sh` checks a running stack.
+
 ## Checks (the same ones CI runs)
 
 | Area | Command (from `backend/` or `frontend/`) |
