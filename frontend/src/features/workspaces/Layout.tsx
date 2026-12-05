@@ -63,6 +63,7 @@ export function AppLayout() {
         </NavLink>
         <NavLink to={`/w/${current.id}/assistant`}>Assistant</NavLink>
         <NavLink to={`/w/${current.id}/knowledge`}>Knowledge</NavLink>
+        <NavLink to={`/w/${current.id}/design`}>Test design</NavLink>
         <span className="who">
           {me.data.display_name} · {current.role === 'owner' ? 'Owner' : 'Member'}
         </span>

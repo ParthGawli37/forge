@@ -510,6 +510,45 @@ reused by Playwright making new tests fail.
 - When would you choose embeddings over lexical search, and what do they cost?
 - Why must a startup task be idempotent when several instances start at once?
 
+## M12: Test-design techniques
+
+**What.** FORGE generates boundary values, equivalence partitions, pairwise combinations,
+decision tables and risk scores, from the assistant ("boundary values between 18 and 65"),
+from the API, and on the Test design page.
+
+**Why.** These techniques are core QA skills and the heart of FORGE's own intelligence: exact,
+explainable answers with no model involved (ADR 0015).
+
+**How.** `testforge/techniques/` holds pure functions. `assistant/design.py` wraps them as
+skills (an anchored regex for exact phrasing, classifier training for the rest).
+`forge_app/api/techniques.py` exposes them with bounded Pydantic inputs.
+
+**Concepts.** Two- vs three-point BVA; why the step depends on precision; partitions and
+representatives; combinatorial explosion; all-pairs coverage and why most defects involve one
+or two factors; IPOG (grow by columns, then add rows for missing pairs); decision tables and
+2^n rules; risk = likelihood x impact; `Decimal` vs float; validating input size to bound work.
+
+**Testing.** Exact expected values for BVA and partitions, including decimal steps and a
+one-value range. Pairwise is checked by an independent verifier (`uncovered_pairs`), not by
+comparing to a stored answer, plus a size bound against the known optimum. API tests check
+auth, outputs and 422 messages; Playwright drives the page.
+
+**Common failures.** Float steps (0.1 + 0.2 != 0.3); duplicate values when min == max; a
+greedy algorithm that changes output with dict order (fixed tie-breaks prevent it); a topic
+word ("pairwise") pulling a request into the knowledge skill.
+
+**Exercises.**
+1. Ask "boundary values between 0.50 and 9.99" and explain each value.
+2. Run pairwise for 5 parameters with 3 values each; compare rows to 3^5.
+3. Write a test that proves a decision table has no duplicate rules.
+4. Add a post-pass that removes pairwise rows whose pairs are all covered elsewhere.
+
+**Interview questions.**
+- Why test min-1, min, max, max+1 rather than random values?
+- When is pairwise testing not enough?
+- How many rules does a decision table with 5 conditions have, and how do you reduce them?
+- How do you prioritise testing when time is short?
+
 ---
 
 ## DL0: Device lab design

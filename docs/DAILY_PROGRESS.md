@@ -45,4 +45,7 @@
   citations, a search API and a Knowledge page. The retrieval eval found four content gaps
   (SQL injection, capacity, prioritising under time pressure, "without the code"); fixed in
   the articles. A UI redesign runs in a separate thread; new pages stay structural.
+- M11 merged (PR #14). M12 built: pure test-design techniques (BVA with decimal steps,
+  partitions, IPOG pairwise with a coverage check, decision tables, risk), five assistant
+  skills, a stateless techniques API and a Test design page. Defect triage moved to M16.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

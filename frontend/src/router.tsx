@@ -4,6 +4,7 @@ import { LoginPage, RegisterPage } from './features/auth/AuthPages'
 import { ArticlePage, KnowledgePage } from './features/knowledge/KnowledgePage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
+import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
 import { AppLayout } from './features/workspaces/Layout'
 
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: 'assistant/:conversationId', element: <AssistantPage /> },
       { path: 'knowledge', element: <KnowledgePage /> },
       { path: 'knowledge/:slug', element: <ArticlePage /> },
+      { path: 'design', element: <TechniquesPage /> },
     ],
   },
   { path: '*', element: <p className="center">Page not found.</p> },
