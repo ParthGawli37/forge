@@ -49,10 +49,12 @@ setup('seed an account with sample data', async ({ page, baseURL }) => {
     params: { project: project.name, field: 'Quantity', min: 1, max: 10 },
   })
 
+  const testRun = await post(`/projects/${project.id}/test-runs`, { name: 'Release 1.4 regression', environment: 'staging' })
+
   mkdirSync('e2e/.auth', { recursive: true })
   writeFileSync(
     DATA,
-    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id }),
+    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id, testRunId: testRun.id }),
   )
   await page.context().storageState({ path: STORAGE })
 })

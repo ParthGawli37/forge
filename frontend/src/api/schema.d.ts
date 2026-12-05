@@ -550,6 +550,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/test-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Test Runs */
+        get: operations["list_test_runs_api_v1_w__workspace_id__projects__project_id__test_runs_get"];
+        put?: never;
+        /** Create Test Run */
+        post: operations["create_test_run_api_v1_w__workspace_id__projects__project_id__test_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/providers": {
         parameters: {
             query?: never;
@@ -782,6 +800,76 @@ export interface paths {
         head?: never;
         /** Update Test Case */
         patch: operations["update_test_case_api_v1_w__workspace_id__test_cases__test_case_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Test Run */
+        get: operations["get_test_run_api_v1_w__workspace_id__test_runs__test_run_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Test Run */
+        delete: operations["delete_test_run_api_v1_w__workspace_id__test_runs__test_run_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Test Run */
+        patch: operations["update_test_run_api_v1_w__workspace_id__test_runs__test_run_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Test Run */
+        post: operations["complete_test_run_api_v1_w__workspace_id__test_runs__test_run_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Test Run */
+        post: operations["reopen_test_run_api_v1_w__workspace_id__test_runs__test_run_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}/results/{result_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Record Result */
+        patch: operations["record_result_api_v1_w__workspace_id__test_runs__test_run_id__results__result_id__patch"];
         trace?: never;
     };
     "/api/v1/w/{workspace_id}/time-entries": {
@@ -1068,6 +1156,25 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** CountsRead */
+        CountsRead: {
+            /** Blocked */
+            blocked: number;
+            /** Executed */
+            executed: number;
+            /** Failed */
+            failed: number;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /** Passed */
+            passed: number;
+            /** Skipped */
+            skipped: number;
+            /** Total */
+            total: number;
+            /** Untested */
+            untested: number;
         };
         /** DayRead */
         DayRead: {
@@ -1489,6 +1596,21 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * ResultStatus
+         * @enum {string}
+         */
+        ResultStatus: "untested" | "passed" | "failed" | "blocked" | "skipped";
+        /** ResultUpdate */
+        ResultUpdate: {
+            /** Note */
+            note?: string | null;
+            status: components["schemas"]["ResultStatus"];
+            /** Step Results */
+            step_results?: {
+                [key: string]: string;
+            } | null;
+        };
         /** RiskIn */
         RiskIn: {
             /** Impact */
@@ -1544,7 +1666,7 @@ export interface components {
             /** Status */
             status: string;
             /** Steps */
-            steps: components["schemas"]["StepRead"][];
+            steps: components["schemas"]["forge_app__runtime__StepRead"][];
             /** Task */
             task: string;
             /** Title */
@@ -1608,21 +1730,6 @@ export interface components {
              * Format: uuid
              */
             id?: string;
-        };
-        /** StepRead */
-        StepRead: {
-            /** Ordinal */
-            ordinal: number;
-            /** Status */
-            status: string;
-            /** Summary */
-            summary: string | null;
-            /** Tool */
-            tool: string;
-            /** Why */
-            why: string;
-            /** Writes */
-            writes: boolean;
         };
         /** SuiteCreate */
         SuiteCreate: {
@@ -1760,6 +1867,129 @@ export interface components {
             /** Title */
             title?: string | null;
         };
+        /** TestResultRead */
+        TestResultRead: {
+            /** Executed At */
+            executed_at: string | null;
+            /** Executed By */
+            executed_by: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+            /** Position */
+            position: number;
+            /** Preconditions */
+            preconditions: string;
+            priority: components["schemas"]["Priority"];
+            status: components["schemas"]["ResultStatus"];
+            /** Step Results */
+            step_results: {
+                [key: string]: string;
+            };
+            /** Steps */
+            steps: components["schemas"]["forge_app__api__test_runs__StepRead"][];
+            /** Suite Name */
+            suite_name: string;
+            /** Test Case Id */
+            test_case_id: string | null;
+            /** Title */
+            title: string;
+        };
+        /** TestRunCreate */
+        TestRunCreate: {
+            /** Case Ids */
+            case_ids?: string[] | null;
+            /**
+             * Environment
+             * @default
+             */
+            environment: string;
+            /** Name */
+            name: string;
+            /**
+             * Statuses
+             * @default [
+             *       "ready"
+             *     ]
+             */
+            statuses: components["schemas"]["TestCaseStatus"][];
+            /** Suite Id */
+            suite_id?: string | null;
+        };
+        /** TestRunDetailRead */
+        TestRunDetailRead: {
+            /** Completed At */
+            completed_at: string | null;
+            counts: components["schemas"]["CountsRead"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Environment */
+            environment: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Results */
+            results: components["schemas"]["TestResultRead"][];
+            status: components["schemas"]["TestRunStatus"];
+        };
+        /**
+         * TestRunStatus
+         * @enum {string}
+         */
+        TestRunStatus: "open" | "completed";
+        /** TestRunSummaryRead */
+        TestRunSummaryRead: {
+            /** Completed At */
+            completed_at: string | null;
+            counts: components["schemas"]["CountsRead"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Environment */
+            environment: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            status: components["schemas"]["TestRunStatus"];
+        };
+        /** TestRunUpdate */
+        TestRunUpdate: {
+            /** Environment */
+            environment?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** TimeEntryCreate */
         TimeEntryCreate: {
             /** Category */
@@ -1892,6 +2122,30 @@ export interface components {
         WorkspaceUpdate: {
             /** Name */
             name: string;
+        };
+        /** StepRead */
+        forge_app__api__test_runs__StepRead: {
+            /** Action */
+            action: string;
+            /** Expected */
+            expected: string;
+            /** Id */
+            id: string;
+        };
+        /** StepRead */
+        forge_app__runtime__StepRead: {
+            /** Ordinal */
+            ordinal: number;
+            /** Status */
+            status: string;
+            /** Summary */
+            summary: string | null;
+            /** Tool */
+            tool: string;
+            /** Why */
+            why: string;
+            /** Writes */
+            writes: boolean;
         };
     };
     responses: never;
@@ -3220,6 +3474,74 @@ export interface operations {
             };
         };
     };
+    list_test_runs_api_v1_w__workspace_id__projects__project_id__test_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunSummaryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_test_run_api_v1_w__workspace_id__projects__project_id__test_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestRunCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_connections_api_v1_w__workspace_id__providers_get: {
         parameters: {
             query?: never;
@@ -3826,6 +4148,205 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestCaseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_test_run_api_v1_w__workspace_id__test_runs__test_run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_test_run_api_v1_w__workspace_id__test_runs__test_run_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_test_run_api_v1_w__workspace_id__test_runs__test_run_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestRunUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_test_run_api_v1_w__workspace_id__test_runs__test_run_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_test_run_api_v1_w__workspace_id__test_runs__test_run_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_run_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestRunDetailRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_result_api_v1_w__workspace_id__test_runs__test_run_id__results__result_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                test_run_id: string;
+                result_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestResultRead"];
                 };
             };
             /** @description Validation Error */

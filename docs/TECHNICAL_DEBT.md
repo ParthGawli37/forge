@@ -62,3 +62,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Keys are per workspace, not per user | One owner configures for the team | Users want their own personal keys | M14 |
 | No command to re-encrypt keys after rotating the encryption key | Rotation keeps old keys readable | First real rotation | M14 |
 | No cost estimate per call (tokens only) | Prices change often | Users ask what a month costs | M14 |
+| Test runs can't assign cases to testers or plan across builds | One tester (Parth) first | Teams split a run between people | M15 |
+| Executing tests earns no XP | Agreed XP rules don't cover it; clicks are easy to farm | A fair rule is agreed (for example per completed run) | M15 |
+| A run's snapshot copies step JSON per result | Simple and exact history | Runs with thousands of long cases: store snapshots once per case version | M15 |

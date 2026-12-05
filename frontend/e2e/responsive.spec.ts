@@ -14,6 +14,7 @@ const data = () =>
     caseId: string
     conversationId: string
     runId: string
+    testRunId: string
   }
 
 const PHONE_MAX = 639 // matches the phone breakpoint in src/index.css
@@ -96,6 +97,12 @@ const PAGES = [
   { name: 'run approval', path: (d: Data) => `/w/${d.ws}/runs/${d.runId}`, ready: heading('Approval needed') },
   { name: 'activity', path: (d: Data) => `/w/${d.ws}/activity`, ready: heading('Activity') },
   { name: 'import and export', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/transfer`, ready: heading('Import and export') },
+  { name: 'test runs', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/test-runs`, ready: heading('Test runs') },
+  {
+    name: 'test run',
+    path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/test-runs/${d.testRunId}`,
+    ready: heading('Release 1.4 regression'),
+  },
   { name: 'models', path: (d: Data) => `/w/${d.ws}/models`, ready: heading('Models') },
 ]
 

@@ -30,7 +30,8 @@ Each milestone is one pull request that leaves `main` green.
 | M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | Verified (PR #21) |
 | M10e | Mission control and Activity use server-computed XP, streaks and achievements; Activity and Runs restyled | Verified (PR #23) |
 | M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | Verified (PR #22) |
-| M14 | Bring-your-own-key models: OpenAI-compatible and Anthropic adapters, encrypted keys, Owner-managed connections, check and try, assistant falls back to the model, usage log, Models page (ADR 0021) | In progress |
+| M14 | Bring-your-own-key models: OpenAI-compatible and Anthropic adapters, encrypted keys, Owner-managed connections, check and try, assistant falls back to the model, usage log, Models page (ADR 0021) | Verified (PR #24) |
+| M15 | Test runs: start from ready cases with a snapshot, record pass, fail, blocked or skipped with notes and step outcomes, complete or reopen, pass rate, run pages with keyboard shortcuts (ADR 0022) | In progress |
 
 ## Phase 3: walking skeleton
 

@@ -62,10 +62,12 @@ Last updated: 2026-12-05
 | Test-case import from .xlsx/.csv: safe reading (macros, zip bombs, limits), mapping guess, preview, all-or-nothing commit, new suites | Verified (PR #22) | M13c: 15 unit tests (incl. renamed macro workbook, zip bomb), 4 API integration tests, isolation matrix (+3 routes with real uploads) |
 | Test-case export to Excel, CSV, PDF and Word with formula-injection protection | Verified (PR #22) | M13c: unit (round trip through import, apostrophe on formulas), integration (all four formats, status filter, headers) |
 | Import and export page | Verified (PR #22) | M13c: Vitest (preview, remap, multipart with CSRF header), Playwright journey (import CSV, download .xlsx), five viewports |
-| Model provider adapters (OpenAI-compatible: OpenAI, Gemini, Groq, OpenRouter, NVIDIA NIM, Ollama, custom; Anthropic) | Tested | M14: 11 unit tests with a fake HTTP transport (payloads, headers, error mapping, no key in errors) |
-| Encrypted workspace provider keys, Owner-managed connections, network guard, usage log | Tested | M14: secret box and network unit tests, 5 integration tests, isolation matrix (+8 routes) |
-| Assistant asks the connected model only when FORGE has no answer, labelled | Tested | M14: integration (history, attribution, failure fallback), Playwright journey |
-| Models page | Tested | M14: Vitest (connect, hint only, try, member view), Playwright journey, five viewports |
+| Model provider adapters (OpenAI-compatible: OpenAI, Gemini, Groq, OpenRouter, NVIDIA NIM, Ollama, custom; Anthropic) | Verified (PR #24) | M14: 11 unit tests with a fake HTTP transport (payloads, headers, error mapping, no key in errors) |
+| Encrypted workspace provider keys, Owner-managed connections, network guard, usage log | Verified (PR #24) | M14: secret box and network unit tests, 5 integration tests, isolation matrix (+8 routes) |
+| Assistant asks the connected model only when FORGE has no answer, labelled | Verified (PR #24) | M14: integration (history, attribution, failure fallback), Playwright journey |
+| Models page | Verified (PR #24) | M14: Vitest (connect, hint only, try, member view), Playwright journey, five viewports |
+| Test runs with case snapshots, results, step outcomes, complete and reopen, RLS | Tested | M15: 7 integration tests, isolation matrix (+8 routes), RLS meta-test, 4 unit tests for counts |
+| Test run pages (start, execute with P/F/B/S keys, progress, pass rate) | Tested | M15: Vitest (start, record with note and step outcome, keyboard, completed view), Playwright journey, two pages x 5 viewports |
 | Activity page | Verified (PR #21) | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
@@ -89,7 +91,7 @@ Last updated: 2026-12-05
 | 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | In progress (understanding tested in M10 at 95%; retrieval verified in M11; test-design reasoning tested in M12; planning in M13) | M10–M13 |
 | 3 | Conversational context | Verified (M9 merged; M10 adds references to the project in focus) | M9, M10 |
 | 4 | Retrieve relevant QA knowledge | Verified (M11 merged with green CI; search API, assistant skill with citations, Knowledge page; retrieval gate in CI) | M11 |
-| 5 | Connect an external AI provider | Tested (M14: OpenAI-compatible and Anthropic adapters, encrypted keys, check, try, assistant fallback, usage; Playwright against a fake compatible server) | M14 |
+| 5 | Connect an external AI provider | Verified (PR #24; M14: OpenAI-compatible and Anthropic adapters, encrypted keys, check, try, assistant fallback, usage; Playwright against a fake compatible server) | M14 |
 | 6 | Agent plans and executes an approved task | Verified (PR #19; M13: boundary and pairwise test-case tasks; stops before writing; approve or reject; audited) | M13, M17 |
 | 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |
 | 8 | Record and verify defects | Not started | M16 |
