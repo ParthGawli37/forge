@@ -301,3 +301,44 @@ filtered lists after a write leaves stale tables.
 - What does an httpOnly cookie protect against, and what does it not?
 - How do you stop a cache from showing one tenant's data to another in a SPA?
 - What is the difference between precaching and runtime caching in a service worker?
+
+## M8: End-to-end test, security headers, architecture map
+
+**What.** Security headers on every API response, a strict Content Security Policy for the SPA,
+a Playwright journey that runs in CI against the real stack, and `docs/ARCHITECTURE.md`.
+
+**Why.** Unit and integration tests prove parts; only a browser test proves the built app, the
+API, cookies, CSP and Postgres work together. Headers are cheap defence against clickjacking,
+MIME sniffing, private data in caches, and script injection (ADR 0008).
+
+**How.** `SecurityHeadersMiddleware` wraps `send` and adds headers on `http.response.start`, so
+even CSRF rejections and error responses carry them. `vite.config.ts` exports one `CSP` used by
+`vite preview`. `playwright.config.ts` starts uvicorn and the preview server, then
+`e2e/journey.spec.ts` drives Chromium. The CI job creates the runtime role, migrates, and runs it.
+
+**Concepts.** Pure ASGI middleware and why it beats `BaseHTTPMiddleware` here; CSP directives
+(`default-src`, `script-src`, `frame-ancestors`, `connect-src`); HSTS and why only over TLS;
+`Cache-Control: no-store` for private JSON; COOP and CORP; Playwright web servers, browser
+contexts as separate users, `expect.poll`.
+
+**Testing.** Unit tests check headers on a 200, a 404 and a CSRF 403, HSTS only in production, and
+the docs exception. The e2e journey fails on any page error or console error, which is how a CSP
+violation shows up. The isolation test opens Alice's project URL as Bob and checks the API says 404.
+
+**Common failures.** Setting headers in a `BaseHTTPMiddleware` misses responses produced by an
+outer middleware; a CSP that blocks Swagger UI's CDN; `getByLabel('Password')` matching two
+fields; e2e tests that depend on data from an earlier run (use unique emails).
+
+**Exercises.**
+1. Add `<script>console.log(1)</script>` to `index.html`, build, and run `pnpm e2e`. Read the
+   CSP error that fails the test.
+2. Move `SecurityHeadersMiddleware` inside `CsrfHeaderMiddleware` and see which unit test fails.
+3. Write an e2e test for deleting a project and checking it disappears from the list.
+
+**Interview questions.**
+- Why is a CSP without `'unsafe-inline'` a strong defence against XSS, and what breaks when you
+  adopt one?
+- What does `frame-ancestors 'none'` protect against, and how does it relate to
+  `X-Frame-Options`?
+- Why should HSTS not be sent over plain HTTP in development?
+- What belongs in an end-to-end test, and what should stay in integration tests?

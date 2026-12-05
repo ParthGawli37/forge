@@ -30,9 +30,12 @@ Last updated: 2026-12-05
 | RLS policies on `tf_projects`, `tf_suites`, `tf_test_cases` | Verified | M6 merged with green CI |
 | Projects, suites, test cases API | Verified | M6 merged; exercised through the M7 UI |
 | Domain errors in FORGE CORE mapped to HTTP by the app | Verified | M6 |
-| Web UI: login, register, workspace switcher, projects, suites, test-case list and editor | Tested | M7: 10 Vitest tests; full flow driven in Chromium against the real API |
-| Generated API types with CI drift check | Tested | M7 |
-| PWA manifest, icons, service worker (app shell only) | Tested | M7: build output checked; service worker registered in Chromium |
+| Web UI: login, register, workspace switcher, projects, suites, test-case list and editor | Verified | M7 merged with green CI; M8 Playwright journey |
+| API security headers (CSP, nosniff, no-frame, no-store; HSTS in production) | Tested | M8 unit tests and e2e |
+| SPA CSP and headers (enforced in `vite preview`) | Tested | M8 e2e, fails on any CSP violation |
+| Browser end-to-end journey in CI | Tested | M8: 3 Playwright tests locally |
+| Generated API types with CI drift check | Verified | M7 CI |
+| PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
 
 ## PRD acceptance criteria
 
@@ -44,7 +47,7 @@ Last updated: 2026-12-05
 | 4 | Retrieve relevant QA knowledge | Not started | M11 |
 | 5 | Connect an external AI provider | In progress (contract only) | M14 |
 | 6 | Agent plans and executes an approved task | Not started | M13, M17 |
-| 7 | Create QA projects and test cases | Tested (API verified in M6; UI tested in M7 and driven end to end in a browser) | M6, M7 |
+| 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |
 | 8 | Record and verify defects | Not started | M16 |
 | 9 | Import Playwright results | Not started (design agreed) | M17 |
-| 10 | Installable PWA | Tested (manifest with 192/512/maskable icons, service worker registers; install prompt not yet checked on a device) | M7 |
+| 10 | Installable PWA | Verified in CI and Chromium (manifest with 192/512/maskable icons, service worker registers; install prompt not yet checked on a device) | M7 |

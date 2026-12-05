@@ -21,4 +21,7 @@
 - M6 merged (PR #7). M7 built: React PWA with login, workspace switcher, projects, suites,
   test-case editor; typed client generated from OpenAPI with a CI drift check; app-shell-only
   service worker; 10 frontend tests; full flow driven in Chromium against the real backend.
+- M7 merged (PR #8). M8 built: API security headers, strict SPA CSP, Playwright journey in CI
+  against the real stack, `docs/ARCHITECTURE.md`. Parth asked to complete the rest of the MVP;
+  continuing with M9 onward, prioritising the remaining PRD criteria.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

@@ -17,6 +17,7 @@ from forge_app.platform.csrf import CsrfHeaderMiddleware
 from forge_app.platform.db import create_engine, create_sessionmaker
 from forge_app.platform.errors import register_error_handlers
 from forge_app.platform.observability import RequestContextMiddleware, configure_logging
+from forge_app.platform.security_headers import SecurityHeadersMiddleware
 from forge_app.platform.workspaces.router import router as workspaces_router
 from forge_app.settings import Settings, get_settings
 
@@ -50,8 +51,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
 
-    # Added last runs first: the request id wraps everything, including CSRF rejections.
+    # Added last runs first: the request id wraps everything, and security headers are added to
+    # every response, including CSRF rejections and errors.
     app.add_middleware(CsrfHeaderMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router, prefix=API_PREFIX)

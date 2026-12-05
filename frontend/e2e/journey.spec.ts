@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const PASSWORD = 'correct horse battery staple'
+const uniqueEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
+
+async function register(page: Page, name: string) {
+  await page.goto('/register')
+  await page.getByLabel('Name').fill(name)
+  await page.getByLabel('Email').fill(uniqueEmail(name.toLowerCase()))
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.getByRole('button', { name: /create account/i }).click()
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
+}
+
+/** Fails the test on any uncaught error or CSP violation logged by the page. */
+function watchForErrors(page: Page) {
+  const problems: string[] = []
+  page.on('pageerror', (e) => problems.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !/status of 40[134]/.test(m.text())) problems.push(m.text())
+  })
+  return problems
+}
+
+test('a QA lead signs up, builds a project with test cases, and signs out', async ({ page }) => {
+  const problems = watchForErrors(page)
+
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/login$/)
+  await register(page, 'Ada')
+
+  await page.getByLabel('Project name').fill('Checkout')
+  await page.getByLabel('Description').fill('Web store payments')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+
+  await page.getByLabel('Suite name').fill('Smoke')
+  await page.getByRole('button', { name: 'Add suite' }).click()
+  await expect(page.locator('.chips li', { hasText: 'Smoke' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'New test case' }).click()
+  await page.getByLabel('Title').fill('Pay with card')
+  await page.getByLabel('Suite').selectOption({ label: 'Smoke' })
+  await page.getByLabel('Status').selectOption('ready')
+  await page.getByLabel('Step 1 action').fill('Add an item to the cart')
+  await page.getByLabel('Step 1 expected result').fill('Cart shows 1 item')
+  await page.getByRole('button', { name: 'Add step' }).click()
+  await page.getByLabel('Step 2 action').fill('Pay with a test card')
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  const row = page.locator('table.cases tbody tr', { hasText: 'Pay with card' })
+  await expect(row).toContainText('Smoke')
+  await expect(row).toContainText('ready')
+
+  await page.getByLabel('Status').selectOption('draft')
+  await expect(page.getByText('No test cases match.')).toBeVisible()
+  await page.getByLabel('Status').selectOption('all')
+
+  await page.getByRole('link', { name: 'Pay with card' }).click()
+  await expect(page.getByLabel('Step 2 action')).toHaveValue('Pay with a test card')
+  await page.getByLabel('Title').fill('Pay with a saved card')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('link', { name: 'Pay with a saved card' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page).toHaveURL(/\/login$/)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/login$/)
+
+  expect(problems).toEqual([])
+})
+
+test("one user cannot open another user's project", async ({ browser }) => {
+  const alice = await browser.newPage()
+  await register(alice, 'Alice')
+  await alice.getByLabel('Project name').fill('Secret roadmap')
+  await alice.getByRole('button', { name: 'Create project' }).click()
+  await alice.getByRole('link', { name: 'Secret roadmap' }).click()
+  const aliceUrl = alice.url()
+
+  const bob = await browser.newPage() // separate context: separate cookies
+  await register(bob, 'Bob')
+  await bob.goto(aliceUrl)
+  // Bob is not a member of Alice's workspace: he lands in his own, and sees nothing of hers.
+  await expect(bob.getByRole('heading', { name: 'Projects' })).toBeVisible()
+  await expect(bob).not.toHaveURL(aliceUrl)
+  await expect(bob.getByText('Secret roadmap')).toHaveCount(0)
+
+  const apiStatus = await bob.evaluate(async (url) => {
+    const path = new URL(url).pathname
+    return (await fetch(`/api/v1${path}`)).status
+  }, aliceUrl)
+  expect(apiStatus).toBe(404)
+})
+
+test('the app is installable and served with a strict CSP', async ({ page }) => {
+  const response = await page.goto('/login')
+  const csp = response?.headers()['content-security-policy'] ?? ''
+  expect(csp).toContain("script-src 'self'")
+  expect(csp).toContain("frame-ancestors 'none'")
+
+  const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href')
+  const manifest = await (await page.request.get(manifestHref ?? '')).json()
+  expect(manifest.display).toBe('standalone')
+  expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(
+    expect.arrayContaining(['192x192', '512x512']),
+  )
+  await expect
+    .poll(() => page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration())))
+    .toBe(true)
+
+  const api = await page.request.get('/api/v1/health')
+  expect(api.headers()['cache-control']).toBe('no-store')
+  expect(api.headers()['x-content-type-options']).toBe('nosniff')
+})

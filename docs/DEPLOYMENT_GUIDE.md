@@ -20,6 +20,21 @@ the frontend with Vite.
 
 Secrets come only from the environment. Nothing secret is committed or sent to the frontend.
 
+## Headers the frontend host must send
+
+The API sets its own headers (`platform/security_headers.py`). Whatever serves the built SPA
+must send these, defined in `frontend/vite.config.ts` (`CSP`, `SPA_HEADERS`) and checked by the
+end-to-end test against `vite preview`:
+
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+- `Strict-Transport-Security: max-age=63072000; includeSubDomains` (HTTPS only)
+
+Serve `/api/` from the same origin (reverse proxy) so the session cookie stays first-party and
+`connect-src 'self'` holds. `sw.js` must be served with `Cache-Control: no-cache`.
+
 ## Production (to be written in M21)
 
 Planned shape from the SAD: hosted frontend, hosted backend, managed PostgreSQL, optional local
