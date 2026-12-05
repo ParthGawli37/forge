@@ -1,0 +1,20 @@
+[importlinter]
+root_packages =
+    forge_core
+    forge_app
+
+[importlinter:contract:core-independent]
+name = FORGE CORE never imports the application or TESTFORGE
+type = forbidden
+source_modules =
+    forge_core
+forbidden_modules =
+    forge_app
+
+[importlinter:contract:platform-product-agnostic]
+name = Platform never imports a product
+type = forbidden
+source_modules =
+    forge_app.platform
+forbidden_modules =
+    forge_app.testforge
