@@ -756,3 +756,39 @@ the event separately from the work.
 - Why record an event in the same transaction as the change it describes?
 - How do you compute "per day" correctly for users in different time zones?
 - What makes a productivity metric honest rather than gameable?
+
+## M13c: Import from spreadsheets, export to Excel, CSV, PDF and Word
+
+**What.** On a project, "Import or export" lets you upload an .xlsx or .csv of test cases, check
+which column is which, preview what will be created and confirm. You can also download the
+project's cases as Excel, CSV, PDF or Word.
+
+**Why.** Testers already keep cases in spreadsheets, and teams share documents (ADR 0020).
+
+**How.** `testforge/transfer/tables.py` reads files safely, `mapping.py` guesses columns and
+builds cases, `export.py` writes the four formats. `transfer_service.py` saves an import in one
+transaction. `forge_app/api/transfer.py` handles the multipart upload and the download.
+
+**Concepts.** Untrusted file handling (allow-lists, size limits, zip bombs, macros, XXE with
+defusedxml); CSV/formula injection; multipart/form-data; preview-then-commit flows; idempotent,
+all-or-nothing imports; `Content-Disposition` downloads; data mapping and normalisation
+(P1 → high, "Approved" → ready).
+
+**Testing.** Unit tests build hostile files in memory: a workbook with a VBA project renamed to
+.xlsx, a 60 MB zip that is tiny on the wire, a 51-column CSV, a title that is a formula. Exports
+are read back and imported again. Integration tests check the preview saves nothing, the
+commit creates cases and suites, a bad row blocks everything, and every format downloads.
+
+**Common failures.** Trusting the file extension; reading formulas instead of values; writing a
+user's "=HYPERLINK(...)" title into a spreadsheet as a live formula; importing half a file then
+failing; matching "Payments" and "payments" as two suites.
+
+**Exercises.**
+1. Import a sheet exported from another test tool and adjust `_SYNONYMS` so it maps itself.
+2. Add a "Tags" column to the import and export.
+3. Embed a Unicode font in the PDF export and test it with a Hindi title.
+
+**Interview questions.**
+- What can go wrong when a web app accepts Excel uploads?
+- What is CSV injection and how do you prevent it?
+- Why preview an import before saving, and how do you keep the commit all-or-nothing?

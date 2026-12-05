@@ -57,6 +57,9 @@ Last updated: 2026-12-05
 | QA activity timeline (automatic events, filters by person and project) with RLS | Tested | M13b: 6 integration tests, isolation matrix (+7 routes), RLS meta-test |
 | Server-side XP, levels, ranks, streaks, achievements (`GET /w/{id}/progress`) | Tested | M13b: unit tests for the maths and rules, integration (one-off XP paid once, run and approval XP) |
 | Manual time log and 7-day summaries in the user's time zone | Tested | M13b: integration (validation, own-only delete, project filter, streak from a time entry) |
+| Test-case import from .xlsx/.csv: safe reading (macros, zip bombs, limits), mapping guess, preview, all-or-nothing commit, new suites | Tested | M13c: 15 unit tests (incl. renamed macro workbook, zip bomb), 4 API integration tests, isolation matrix (+3 routes with real uploads) |
+| Test-case export to Excel, CSV, PDF and Word with formula-injection protection | Tested | M13c: unit (round trip through import, apostrophe on formulas), integration (all four formats, status filter, headers) |
+| Import and export page | Tested | M13c: Vitest (preview, remap, multipart with CSRF header), Playwright journey (import CSV, download .xlsx), five viewports |
 | Activity page | Tested | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
