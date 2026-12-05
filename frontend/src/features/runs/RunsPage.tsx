@@ -125,7 +125,8 @@ export function RunPage() {
       ),
     onSuccess: async (updated) => {
       queryClient.setQueryData(key, updated)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.runs(workspaceId) })
+      // An approved step may have written anything in the workspace (e.g. new test cases).
+      await queryClient.invalidateQueries({ queryKey: ['w', workspaceId] })
     },
   })
   const data = run.data
@@ -139,7 +140,7 @@ export function RunPage() {
       {data && (
         <>
           <h1>{data.title}</h1>
-          <p role="status">
+          <p role="status" aria-label="Run status">
             {STATUS[data.status] ?? data.status}
             {data.error && `: ${data.error}`}
           </p>

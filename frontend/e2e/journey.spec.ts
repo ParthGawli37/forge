@@ -189,7 +189,7 @@ test('the agent plans boundary test cases and saves them only after approval', a
   await expect(page.getByRole('heading', { name: 'Approval needed' })).toBeVisible()
   await expect(page.locator('pre.preview')).toContainText('Age: 17 (just below the minimum)')
   await page.getByRole('button', { name: 'Approve', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Done')
+  await expect(page.getByRole('status', { name: 'Run status' })).toHaveText('Done')
   await expect(page.getByText('Created 6 draft test cases')).toBeVisible()
 
   await page.getByRole('link', { name: 'Projects', exact: true }).click()
