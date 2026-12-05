@@ -61,9 +61,26 @@ Each milestone is one pull request that leaves `main` green.
 | M21 | Production Docker images, environment configuration, deployment guide, hosting options |
 | M22 | Final review: acceptance criteria check, MVP completion report, demo guide |
 
+## Phase 9: device lab (after the MVP core QA milestones)
+
+Parth's request (5 Dec 2026): test websites and Android apps inside FORGE without Android Studio.
+Design: [docs/design/device-lab.md](design/device-lab.md), ADR 0017. Needs M13 (runtime,
+approvals) and M16 (defects). It is the first toolset of the PRD's local agent (FR-09).
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| DL0 | Design, ADR 0017, roadmap entry | In progress |
+| DL1 | Agent skeleton, pairing, tickets, Host/Origin checks, preflight, Device lab page | Not started |
+| DL2 | In-app browser: screencast, input, device presets and frames, quick capture | Not started |
+| DL3 | Real Android phone over USB: viewer, taps, APK install, screenshot to draft defect | Not started |
+| DL4 | Emulator setup (consented, checksummed downloads) and headless lifecycle | Not started |
+| DL5 | Smooth video and control with the scrcpy server and WebCodecs | Not started |
+| DL6 | Exploration recorder: elements, locators, findings rules, draft test cases and defects | Not started |
+| DL7 | iOS: Mac agent or paid cloud adapter, decided with Parth | Not started |
+
 ## Deferred beyond the MVP (from PRD section 6 and review)
 
-Local agent (FR-09), Selenium, Appium, Postman and CI/CD integrations, five named agents, open-ended
+Local agent features beyond the device lab (FR-09 terminal operations and local test execution), Selenium, Appium, Postman and CI/CD integrations, five named agents, open-ended
 conversation without a model, notifications, custom roles, SSO, billing, enterprise multi-tenancy,
 mobile automation, recruitment marketplace (MVP scope doc). Each is recorded in [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
 or [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) when its decision is taken.

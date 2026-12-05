@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Device lab design (DL0): Parth asked for an in-app browser and Android/iPhone devices inside
+  FORGE without Android Studio. Checked current tool facts (WHPX only after AEHD ends 31 Dec 2026,
+  scrcpy 5.0, Chrome Local Network Access, Appetize pricing). Wrote docs/design/device-lab.md and
+  ADR 0017: the device lab is the PRD's local agent (FR-09) with a loopback stream plane;
+  roadmap Phase 9 (DL1 to DL7) after the MVP core QA milestones. Parth confirmed he wants both
+  automatic tool setup and element capture while exploring.
 - Wrote the walking skeleton implementation plan.
 - M1 merged (PR #1): repository layout, tooling, CI.
 - M2 merged (PR #2): FastAPI, async database, Alembic, errors, request ids, health.

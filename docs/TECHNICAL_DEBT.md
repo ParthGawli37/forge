@@ -37,3 +37,4 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Lexical search only: paraphrases without shared words or aliases are missed | No model needed | Optional embeddings when a provider or local model is configured | M11 |
 | Runtime DB role can write the global knowledge tables | Startup sync uses the app's connection | A second service shares the database: sync with the owner role instead | M11 |
 | "what is the meaning of life" is routed to the knowledge skill (which then says it found nothing) | Honest outcome, one eval miss | Add an out-of-domain check for knowledge questions | M11 |
+| Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |

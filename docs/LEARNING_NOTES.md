@@ -509,3 +509,28 @@ reused by Playwright making new tests fail.
 - How would you measure whether a search change made results better?
 - When would you choose embeddings over lexical search, and what do they cost?
 - Why must a startup task be idempotent when several instances start at once?
+
+---
+
+## DL0: Device lab design
+
+**What.** A design for testing websites and Android apps inside FORGE: a real browser and
+devices on the tester's PC, streamed into a FORGE page, with element capture and drafts.
+
+**Why.** Parth wants manual mobile testing on a PC without Android Studio. The PRD's local agent
+(FR-09) is the safe way for a web app to touch a computer.
+
+**How.** See [design/device-lab.md](design/device-lab.md): a local agent with a control plane
+through the backend and a stream plane on 127.0.0.1, CDP screencast for the browser, ADB plus the
+scrcpy server and WebCodecs for Android, a headless emulator installed with command-line tools.
+
+**Concepts, exercises and interview questions.** Section 12 of the design doc: ADB, emulators vs
+simulators, hypervisors, H.264 and WebCodecs, CDP, back-pressure, DNS rebinding, Origin checks,
+pairing, signed tickets, command injection, pinned checksums, accessibility trees.
+
+**Testing (planned).** Fake ADB in CI, protocol drift check, real Chromium streaming test in CI,
+security tests for hostile origins and replayed tickets, manual verification on a real PC.
+
+**Common failures to expect.** Virtualization off in the BIOS; WHPX not enabled; a stale scrcpy
+server version; a viewer that joins mid-stream and waits for a key frame; a loopback server bound
+to 0.0.0.0; trusting `Host` or `Origin` without checking both.
