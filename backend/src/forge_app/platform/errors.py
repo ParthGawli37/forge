@@ -13,6 +13,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ExceptionHandler
 
+from forge_core import errors as domain
+
 logger = logging.getLogger(__name__)
 
 
@@ -62,6 +64,21 @@ async def _app_error(_: Request, exc: AppError) -> JSONResponse:
     )
 
 
+_DOMAIN_STATUS = {
+    domain.NotFoundError: status.HTTP_404_NOT_FOUND,
+    domain.ConflictError: status.HTTP_409_CONFLICT,
+    domain.InvalidError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+}
+
+
+async def _domain_error(_: Request, exc: domain.DomainError) -> JSONResponse:
+    status_code = next(
+        (code for cls, code in _DOMAIN_STATUS.items() if isinstance(exc, cls)),
+        status.HTTP_400_BAD_REQUEST,
+    )
+    return JSONResponse(error_body(exc.code, exc.message), status_code=status_code)
+
+
 async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
     code = _HTTP_CODES.get(exc.status_code, "http_error")
     return JSONResponse(
@@ -94,6 +111,7 @@ def register_error_handlers(app: FastAPI) -> None:
     # Starlette types every handler as taking a plain Exception, although it only calls each
     # one with the class it was registered for. The casts record that guarantee for mypy.
     app.add_exception_handler(AppError, cast(ExceptionHandler, _app_error))
+    app.add_exception_handler(domain.DomainError, cast(ExceptionHandler, _domain_error))
     app.add_exception_handler(StarletteHTTPException, cast(ExceptionHandler, _http_error))
     app.add_exception_handler(RequestValidationError, cast(ExceptionHandler, _validation_error))
     app.add_exception_handler(Exception, _unhandled_error)

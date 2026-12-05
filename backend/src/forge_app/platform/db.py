@@ -14,10 +14,8 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import Session, SessionTransaction
 
-from forge_core.db import Base
+from forge_core.db import WORKSPACE_SETTING, Base
 
-# Postgres row-level security policies read this setting (MVP ADR-003).
-WORKSPACE_SETTING = "app.workspace_id"
 _SET_WORKSPACE_SQL = text("SELECT set_config(:name, :value, true)")  # true = transaction-local
 
 

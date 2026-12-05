@@ -12,6 +12,9 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Members are added by email only if they already have an account | No email provider yet (needs approval) | Email invitations when a provider is approved | M5 |
 | Test transactions share one `now()`, so creation-order assertions compare sets | Transaction-per-test design | If ordering tests matter, use `clock_timestamp()` defaults | M5 |
 | The runtime role can write `alembic_version` | Default privileges cover all tables | Revoke on `alembic_version` in M21 hardening | M5 |
+| Offset pagination, not keyset | Simple; lists are small | Lists reach thousands of rows | M6 |
+| Migrations import the RLS SQL helper from `forge_core.db` | Avoids copy-paste | If the helper must change, copy the old SQL into old migrations first | M6 |
+| Test steps in JSONB | Simple editing | Per-step querying or reporting needs a table | Plan |
 | Expired sessions are purged only on login | Simple | Add a scheduled cleanup with background jobs | M4 |
 | No license file (all rights reserved by default) | Open question for Parth | Before any external sharing | M1 |
 | Frontend uses oxlint, not ESLint | Vite template default | A needed rule is missing in oxlint | M1 |
