@@ -84,10 +84,11 @@ pre-commit install
 | Frontend types | `pnpm typecheck` |
 | Frontend tests | `pnpm test` |
 | Frontend build | `pnpm build` |
+| End to end (needs Postgres and the env vars above) | `pnpm exec playwright install chromium` once, then `pnpm e2e` |
 
 ## Project documents
 
-[Roadmap](docs/MASTER_ROADMAP.md) · [Status](docs/IMPLEMENTATION_STATUS.md) · [Decisions](docs/ARCHITECTURE_DECISIONS.md) · [Tech debt](docs/TECHNICAL_DEBT.md) · [Test results](docs/TEST_RESULTS.md) · [Progress](docs/DAILY_PROGRESS.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md) · [Learning notes](docs/LEARNING_NOTES.md)
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/MASTER_ROADMAP.md) · [Status](docs/IMPLEMENTATION_STATUS.md) · [Decisions](docs/ARCHITECTURE_DECISIONS.md) · [Tech debt](docs/TECHNICAL_DEBT.md) · [Test results](docs/TEST_RESULTS.md) · [Progress](docs/DAILY_PROGRESS.md) · [Deployment](docs/DEPLOYMENT_GUIDE.md) · [Learning notes](docs/LEARNING_NOTES.md)
 
 ## Decisions
 
@@ -96,7 +97,8 @@ Each significant decision is recorded in [`docs/adr/`](docs/adr/). Start with
 
 ## How a request flows (backend)
 
-1. `RequestContextMiddleware` assigns a request id and logs the request as one JSON line.
+1. `RequestContextMiddleware` assigns a request id and logs the request as one JSON line;
+   `SecurityHeadersMiddleware` and `CsrfHeaderMiddleware` run next.
 2. FastAPI routes it under `/api/v1` and validates the input with Pydantic.
 3. The handler gets a database session from `get_session` (one per request).
 4. Errors anywhere become `{"error": {"code", "message"}}` through one set of handlers.

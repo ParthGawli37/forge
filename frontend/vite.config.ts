@@ -2,6 +2,32 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+/**
+ * Content Security Policy for the SPA. `vite preview` sends it so the end-to-end tests run under
+ * the same policy production must use (docs/DEPLOYMENT_GUIDE.md). No inline scripts or styles,
+ * no third-party origins.
+ */
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ')
+
+const SPA_HEADERS = {
+  'Content-Security-Policy': CSP,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -38,7 +64,12 @@ export default defineConfig({
     // /api is proxied so the session cookie stays same-origin.
     proxy: { '/api': 'http://localhost:8000' },
   },
+  preview: {
+    headers: SPA_HEADERS,
+    proxy: { '/api': 'http://localhost:8000' },
+  },
   test: {
+    exclude: ['e2e/**', 'node_modules/**'],
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },

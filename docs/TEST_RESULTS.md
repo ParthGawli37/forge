@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M8 | 23 unit pass (5 new: security headers on success, 404, CSRF 403; HSTS only in production; docs without CSP) | 10 passed; lint, types, build ok | Playwright 3 passed against uvicorn + Postgres + built PWA: journey, cross-user isolation (UI and API 404), CSP + manifest + service worker | Local |
 | 2026-12-05 | M7 | 98 passed (not changed) | 10 passed (auth guard, login, editor, client CSRF and errors, query keys); lint, types, build ok | Chromium against uvicorn + Postgres: register, create project, suite, case with steps, filter, edit, logout; no page errors; service worker registered | Local |
 | 2026-12-05 | M6 | 98 passed (37 new: TESTFORGE CRUD, 2 x 20-route isolation matrix, RLS at the database level) | not changed | — | Local |
 | 2026-12-05 | M5 | 61 passed (18 new: workspaces, roles, isolation matrix, route meta-test, RLS setting, runtime role owns nothing); run 3 times | not changed | Migrations as owner, tests as `forge_app` | Local |
