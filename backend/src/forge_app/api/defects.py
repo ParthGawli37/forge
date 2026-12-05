@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, Query, Response, UploadFile, status
 from pydantic import BaseModel, ConfigDict, Field
 
+from forge_app import limits
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
 from testforge import defect_service
@@ -260,6 +261,7 @@ EvidenceFile = Annotated[UploadFile, File(description="PNG screenshot (5 MB) or 
 async def add_attachment(
     ctx: WorkspaceCtx, db: DbSession, defect_id: uuid.UUID, file: EvidenceFile
 ) -> AttachmentRead:
+    limits.uploads_by_user.hit(str(ctx.user.id))
     data = await file.read(evidence.MAX_IMAGE_BYTES + 1)
     attachment = await defect_service.add_attachment(
         db, ctx.workspace_id, defect_id, ctx.user.id, filename=file.filename or "", data=data

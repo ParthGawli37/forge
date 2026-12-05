@@ -4,6 +4,7 @@ import asyncio
 from logging.config import fileConfig
 
 from alembic import context
+from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from forge_app.models import metadata
@@ -30,10 +31,28 @@ def run_migrations_offline() -> None:
         context.run_migrations()
 
 
+# Default privileges give the runtime role write access to every new table, including Alembic's
+# own version table. Only the migration (owner) role should be able to move the schema version.
+_LOCK_VERSION_TABLE = """
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN SELECT DISTINCT grantee FROM information_schema.role_table_grants
+           WHERE table_schema = 'public' AND table_name = 'alembic_version'
+             AND grantee <> current_user
+             AND privilege_type IN ('INSERT', 'UPDATE', 'DELETE', 'TRUNCATE')
+  LOOP
+    EXECUTE format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON alembic_version FROM %I', r.grantee);
+  END LOOP;
+END $$;
+"""
+
+
 def do_run_migrations(connection: Connection) -> None:
     context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()
+        connection.execute(text(_LOCK_VERSION_TABLE))
 
 
 async def run_async_migrations() -> None:

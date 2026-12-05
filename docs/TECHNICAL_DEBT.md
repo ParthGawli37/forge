@@ -11,7 +11,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | No password reset or email verification yet | Needs an email provider (approval) | M20 or when an email service is approved | M4 |
 | Members are added by email only if they already have an account | No email provider yet (needs approval) | Email invitations when a provider is approved | M5 |
 | Test transactions share one `now()`, so creation-order assertions compare sets (lists now break ties by title) | Transaction-per-test design | If ordering tests matter, use `clock_timestamp()` defaults | M5 |
-| The runtime role can write `alembic_version` | Default privileges cover all tables | Revoke on `alembic_version` in M21 hardening | M5 |
 | Offset pagination, not keyset | Simple; lists are small | Lists reach thousands of rows | M6 |
 | Migrations import the RLS SQL helper from `forge_core.db` | Avoids copy-paste | If the helper must change, copy the old SQL into old migrations first | M6 |
 | Test steps in JSONB | Simple editing | Per-step querying or reporting needs a table | Plan |
@@ -79,3 +78,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Reports are computed on every request | Always current; about six grouped queries per project | Slow pages on large workspaces: nightly summary tables or a short cache |
 | No point-in-time or cross-project report | Current state per project covers the MVP | Managers want release sign-off snapshots or portfolio views |
 | Report page uses tables and meters, no charts | Accessible and structural; redesign can chart the same API | Users want visual trends |
+| Provider DNS answer can change between the guard's check and httpx's connect (rebinding window) | Checked on every use; only Owners set URLs | Untrusted users can set URLs: pin the checked IP in a custom httpx transport | M20 |
+| pnpm overrides pin `glob` and `minimatch` for `workbox-build` | Fixes build-time advisories without waiting for upstream | Remove once `vite-plugin-pwa` ships patched versions | M20 |
+| Cost limits (model calls, uploads, exports) are in-process | One backend process | Several instances: shared limiter (Redis or Postgres) | M20 |

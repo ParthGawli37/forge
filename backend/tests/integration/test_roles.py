@@ -1,0 +1,71 @@
+"""Role matrix: what a Member may and may not do inside a workspace they belong to.
+
+Every route in the isolation matrix is checked with a Member's session in the Owner's workspace:
+routes in OWNER_ONLY or AUTHOR_OR_OWNER must answer 403 (the data belongs to the Owner here), and
+every other route must not answer 403 or a server error. So a new route is classified the moment
+it is added to the isolation matrix, which the route meta-test already demands.
+"""
+
+import pytest
+
+from tests.integration.test_isolation import (
+    ISOLATION_CASES,
+    W,
+    World,
+    _send,
+    world,  # noqa: F401  (pytest fixture)
+)
+
+pytestmark = [pytest.mark.anyio, pytest.mark.integration]
+
+# Workspace administration and model connections (ADR-003, ADR 0021).
+OWNER_ONLY = {
+    ("PATCH", W),
+    ("POST", f"{W}/members"),
+    ("PATCH", f"{W}/members/{{owner_id}}"),
+    ("DELETE", f"{W}/members/{{owner_id}}"),  # a Member may remove only themselves
+    ("POST", f"{W}/providers"),
+    ("PATCH", f"{W}/providers/{{connection_id}}"),
+    ("DELETE", f"{W}/providers/{{connection_id}}"),
+    ("POST", f"{W}/providers/{{connection_id}}/check"),
+}
+# Allowed for whoever created the thing, and for Owners. The Owner created these in the fixture.
+AUTHOR_OR_OWNER = {
+    ("POST", f"{W}/runs/{{run_id}}/approve"),
+    ("POST", f"{W}/runs/{{run_id}}/reject"),
+    ("DELETE", f"{W}/defects/{{defect_id}}"),
+    ("DELETE", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}"),
+}
+
+
+async def _join_as_member(w: World) -> None:
+    ws = f"/api/v1/w/{w.alice.workspace_id}"
+    added = await w.alice.client.post(f"{ws}/members", json={"email": w.bob.email})
+    assert added.status_code == 201, added.text
+    assert added.json()["role"] == "member"
+
+
+def test_every_restricted_route_is_in_the_isolation_matrix() -> None:
+    known = {(m, t) for m, t, _ in ISOLATION_CASES}
+    assert OWNER_ONLY.issubset(known) and AUTHOR_OR_OWNER.issubset(known)
+
+
+@pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)
+async def test_member_permissions_follow_the_role_matrix(
+    world: World,  # noqa: F811
+    method: str,
+    template: str,
+    body: dict[str, object] | None,
+) -> None:
+    await _join_as_member(world)
+    path = template.format(workspace_id=world.alice.workspace_id, **world.ids())
+
+    response = await _send(world.bob, method, path, body)
+
+    if (method, template) in OWNER_ONLY | AUTHOR_OR_OWNER:
+        assert response.status_code == 403, f"{method} {path} -> {response.status_code}"
+        assert response.json()["error"]["code"] == "forbidden"
+    else:
+        assert response.status_code != 403 and response.status_code < 500, (
+            f"{method} {path} -> {response.status_code}: {response.text[:200]}"
+        )

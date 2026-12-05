@@ -1093,3 +1093,54 @@ and read back.
 - Which metrics would you show to decide whether to release?
 - Why can a high pass rate still hide risk?
 - How would you spot flaky tests, and what would you do about them?
+
+## M20: Security pass
+
+**What.**
+- A role matrix test.
+- An SSRF fix.
+- Per-user limits on costly endpoints.
+- The schema version table is locked to the migration role.
+- Dependency audits in CI.
+
+**Why.** Before packaging (M21), check what an attacker or a runaway script could do. Pin
+the answers with tests (ADR 0027).
+
+**How.**
+- `tests/integration/test_roles.py` reuses the isolation matrix with a Member's session.
+- `forge_core/providers/network.py` now asks "is this address globally routable?".
+- `forge_app/limits.py` holds three named limiters.
+- `migrations/env.py` revokes write access on `alembic_version` after each run.
+- CI runs `pip-audit` and `pnpm audit`.
+
+**Concepts.**
+- Authorization vs isolation: wrong workspace gives 404, wrong role gives 403.
+- Testing permissions in both directions.
+- SSRF: metadata endpoints, private ranges, and why an allow-list of "global" beats a
+  deny-list of "private".
+- Least privilege for database roles.
+- Supply-chain hygiene and transitive dependencies.
+
+**Testing.**
+- Every workspace route is called as a Member and must give exactly the expected 403s.
+- Address edge cases are unit-tested.
+- Limits are hit until a 429 comes back.
+- The runtime role's privileges are queried with `has_table_privilege`.
+
+**Common failures.**
+- Checking only that forbidden things fail, and missing over-restriction that breaks members.
+- Trusting `is_private`: 100.64.0.0/10 and documentation ranges are neither private nor
+  global.
+- Following redirects in a server-side HTTP client, so the guard is bypassed. This client
+  doesn't follow them.
+- Rate limiting only login and forgetting the endpoints that cost money.
+
+**Exercises.**
+1. Pin the resolved IP in an httpx transport to close the DNS rebinding window.
+2. Move the limiters to Postgres so two instances share them.
+3. Add a test that every 403 and 429 response body uses the standard error shape.
+
+**Interview questions.**
+- How would you test authorization for 60 endpoints without writing 60 tests?
+- What is SSRF, and how would you defend a feature that calls user-supplied URLs?
+- Why shouldn't the application's database user own its tables?

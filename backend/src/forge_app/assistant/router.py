@@ -6,6 +6,7 @@ from datetime import datetime
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
+from forge_app import limits
 from forge_app.assistant.engine import EngineDep, build_env
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
@@ -99,6 +100,7 @@ async def send_message(
     planner: PlannerDep,
     provider_settings: ProviderSettingsDep,
 ) -> ExchangeRead:
+    limits.model_calls_by_user.hit(str(ctx.user.id))
     exchange = await service.send_message(
         db,
         engine,

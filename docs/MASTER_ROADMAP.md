@@ -35,7 +35,8 @@ Each milestone is one pull request that leaves `main` green.
 | M16 | Defects: life cycle with verification builds and reopen count, PNG and log evidence, report from a failed result, severity and duplicate suggestions, defect pages (ADR 0023) | Verified (PR #26) |
 | M17 | Playwright import: real-report parser, failure signatures and grouping, completed run with results, draft defects with merge suggestions, atomic review with audit (ADR 0024) | Verified (PR #27) |
 | M18 | Learning Lab: six practical missions with structured answers, rule-based grading and feedback, attempts, evidence-based skill levels, 25 XP per first pass (ADR 0025) | Verified (PR #28) |
-| M19 | Reports: project report (case readiness, latest results, run trend, defect flow, flaky tests, rule-based findings), Excel/PDF/Word export, workspace overview on project cards (ADR 0026) | In progress |
+| M19 | Reports: project report (case readiness, latest results, run trend, defect flow, flaky tests, rule-based findings), Excel/PDF/Word export, workspace overview on project cards (ADR 0026) | Verified (PR #29) |
+| M20 | Security pass: role matrix test over every route, SSRF fix for shared address space, per-user limits on model calls, uploads and exports, schema version locked to the migration role, dependency audits in CI (ADR 0027) | In progress |
 
 ## Phase 3: walking skeleton
 

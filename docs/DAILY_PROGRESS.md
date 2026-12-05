@@ -2,6 +2,16 @@
 
 ## 2026-12-05
 
+- M20: security pass.
+  - A role matrix test now checks every route with a Member's session.
+  - Fixed an SSRF gap: provider URLs in 100.64.0.0/10, such as Alibaba Cloud's metadata
+    address, were treated as public.
+  - Added per-user limits on model calls, uploads and exports.
+  - Only the migration role can now change the schema version.
+  - CI audits Python and npm dependencies. Four moderate build-time advisories are fixed with
+    overrides.
+
+  ADR 0027. M19 merged (PR #29).
 - M19: reports. Each project has a Report page. It shows findings (critical defects open, pass
   rate swings, ready cases never run, flaky tests, reopen rate, incomplete cases), headline
   numbers, the pass rate of the last 10 runs, the latest result per case, and defects opened and

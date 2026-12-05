@@ -143,3 +143,7 @@ async def test_the_api_does_not_connect_as_a_table_owner(db: AsyncSession) -> No
 
     assert owns == 0, f"{role} owns tables"
     assert bypass is False
+    can_move_schema = await db.scalar(
+        text("SELECT has_table_privilege(current_user, 'alembic_version', 'UPDATE')")
+    )
+    assert can_move_schema is False, "only the migration role may change the schema version"
