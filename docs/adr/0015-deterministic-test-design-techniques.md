@@ -1,4 +1,4 @@
-# ADR 0013: Deterministic test-design techniques as pure TESTFORGE functions
+# ADR 0015: Deterministic test-design techniques as pure TESTFORGE functions
 
 - Status: Accepted
 - Date: 2026-12-05

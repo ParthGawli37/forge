@@ -517,7 +517,7 @@ decision tables and risk scores, from the assistant ("boundary values between 18
 from the API, and on the Test design page.
 
 **Why.** These techniques are core QA skills and the heart of FORGE's own intelligence: exact,
-explainable answers with no model involved (ADR 0013).
+explainable answers with no model involved (ADR 0015).
 
 **How.** `testforge/techniques/` holds pure functions. `assistant/design.py` wraps them as
 skills (an anchored regex for exact phrasing, classifier training for the rest).
