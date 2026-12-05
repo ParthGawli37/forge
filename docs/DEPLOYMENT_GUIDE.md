@@ -14,6 +14,8 @@ the frontend with Vite.
 | `DATABASE_URL` | Yes | `postgresql+asyncpg://user:pass@host:5432/forge` | Must use the asyncpg driver |
 | `ENVIRONMENT` | No | `local`, `test`, `production` | `production` hides the interactive API docs |
 | `LOG_LEVEL` | No | `INFO` | |
+| `SESSION_COOKIE_SECURE` | No | `true` | Must stay `true` in production (HTTPS). `false` only for plain-http local development |
+| `SESSION_TTL_HOURS` | No | `336` | Session lifetime (14 days) |
 
 Secrets come only from the environment. Nothing secret is committed or sent to the frontend.
 

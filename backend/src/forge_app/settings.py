@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     sql_echo: bool = False
     health_db_timeout_seconds: float = 2.0
 
+    # Sessions: an opaque token in an httpOnly cookie, stored hashed in app_sessions.
+    session_cookie_name: str = "forge_session"
+    session_ttl_hours: int = Field(default=24 * 14, ge=1)
+    # Secure cookies are only sent over HTTPS. Turn off only for plain-http local development.
+    session_cookie_secure: bool = True
+
     @field_validator("database_url")
     @classmethod
     def _require_asyncpg(cls, value: str) -> str:

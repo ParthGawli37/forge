@@ -116,3 +116,49 @@ exist, not their signatures; leaking vendor-specific fields into shared types; c
 - How would you design a fallback when an LLM provider is down or rate limited?
 - Why should provider errors be normalised into your own exception types?
 - What is the difference between a *forbidden* and a *layers* import contract?
+
+---
+
+## M4: Authentication
+
+**What.** Register, log in, log out and "who am I" endpoints; `app_users` and `app_sessions`
+tables; Argon2id password hashing; opaque session tokens in an httpOnly cookie; CSRF header
+middleware; per-IP and per-email rate limits; integration tests that each run in a rolled-back
+transaction.
+
+**Why.** Cookie sessions are revocable and invisible to JavaScript, which removes the two main
+JWT weaknesses for a first-party web app (ADR 0004). Argon2id is the current recommendation for
+password storage because it is memory-hard, which makes GPU guessing expensive.
+
+**How.** On login the service verifies the password (or a dummy hash when the email is unknown,
+so timing matches), creates a random 256-bit token, stores its SHA-256 with an expiry, and the
+router sets the raw token as the `forge_session` cookie. `current_user` hashes the cookie value
+and looks up a live session joined to an active user. Logout deletes the row. The CSRF
+middleware rejects POST, PUT, PATCH and DELETE under `/api/` without the `X-Forge-CSRF` header.
+
+**Concepts.** Password hashing vs encryption; salts (built into Argon2 hashes); timing attacks and
+user enumeration; httpOnly, Secure and SameSite cookie flags; CSRF and why custom headers stop it;
+sliding-window rate limiting; testing with transactions and savepoints.
+
+**Testing.** Integration tests exercise every path through HTTP: register, duplicate email (any
+case), validation, login, identical errors for wrong password and unknown email, logout and
+replaying the stolen cookie, expired sessions, deactivated users, missing CSRF header, and the
+11th failed login returning 429 with `Retry-After`. Database checks confirm only hashes are
+stored. Unit tests cover hashing, tokens and the limiter with a fake clock.
+
+**Common failures.** A Secure cookie silently not sent over plain http in development
+(`SESSION_COOKIE_SECURE=false` locally); storing raw tokens; returning different errors for
+"no such user" and "wrong password"; forgetting the CSRF header in a new frontend call; rate
+limits that only key on IP (one attacker, many accounts) or only on account (many IPs).
+
+**Exercises.**
+1. Log in with curl, copy the cookie, log out, then replay the cookie. Explain the 401.
+2. Change the login limiter to 3 attempts and watch which test fails, then revert.
+3. Write a test proving that a user's password hash is upgraded when Argon2 parameters rise.
+
+**Interview questions.**
+- Sessions or JWTs for a single-page app, and why?
+- How do you prevent user enumeration through a login form?
+- What do `HttpOnly`, `Secure` and `SameSite=Lax` each protect against?
+- How does a custom request header defend against CSRF?
+- Why store a hash of the session token rather than the token itself?

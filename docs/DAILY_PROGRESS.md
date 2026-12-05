@@ -12,4 +12,6 @@
   `forge_app`) with a layers contract; Owner/Member roles; RLS in M5; roadmap Phase 4 rebuilt
   around the native pipeline. The Playwright import design's runtime tables (agent runs, steps,
   approval requests, audit events) land in M13 as `core_` tables.
+- M4 (auth) built on a stacked branch while PR #4 runs CI: Argon2id, cookie sessions, CSRF
+  header, rate limits, per-test rollback; 43 tests pass locally.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

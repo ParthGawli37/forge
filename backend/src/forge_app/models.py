@@ -4,8 +4,9 @@ Each feature module's models must be imported here. If a model is missing, autog
 would propose dropping its table, and CI's `alembic check` would fail.
 """
 
+from forge_app.platform.auth.models import Session, User
 from forge_core.db import Base
 
 metadata = Base.metadata
 
-__all__ = ["metadata"]
+__all__ = ["Session", "User", "metadata"]

@@ -4,8 +4,11 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 
 | Item | Why it exists | Pay it when | Added |
 | --- | --- | --- | --- |
-| Integration tests share the migrated database; no per-test rollback | No tables yet | M4 adds the first tables (planned there) | M2 |
 | Uvicorn startup logs are plain text, app logs JSON | Minor | Choosing hosting / log shipping (M21) | M2 |
-| Rate limiting will be in-process | One backend instance | A second instance is deployed | Plan |
+| Rate limiting is in-process and resets on restart | One backend instance | A second instance is deployed | M4 |
+| Client IP is the direct peer; no trusted-proxy handling | No proxy yet | Choosing hosting (M21): read X-Forwarded-For from trusted proxies only | M4 |
+| Registration reveals whether an email exists (409) | Usability; rate limited | Before public launch, consider email verification flow | M4 |
+| No password reset or email verification yet | Needs an email provider (approval) | M20 or when an email service is approved | M4 |
+| Expired sessions are purged only on login | Simple | Add a scheduled cleanup with background jobs | M4 |
 | No license file (all rights reserved by default) | Open question for Parth | Before any external sharing | M1 |
 | Frontend uses oxlint, not ESLint | Vite template default | A needed rule is missing in oxlint | M1 |
