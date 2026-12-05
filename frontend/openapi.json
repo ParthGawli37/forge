@@ -128,6 +128,26 @@
         "title": "ConversationRead",
         "type": "object"
       },
+      "DecisionTableIn": {
+        "properties": {
+          "conditions": {
+            "items": {
+              "maxLength": 60,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Conditions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conditions"
+        ],
+        "title": "DecisionTableIn",
+        "type": "object"
+      },
       "ExchangeRead": {
         "properties": {
           "reply": {
@@ -424,6 +444,114 @@
         "title": "Page[TestCaseRead]",
         "type": "object"
       },
+      "PairwiseIn": {
+        "properties": {
+          "parameters": {
+            "additionalProperties": {
+              "items": {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 12,
+              "minItems": 1,
+              "type": "array"
+            },
+            "maxProperties": 12,
+            "minProperties": 2,
+            "propertyNames": {
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "title": "Parameters",
+            "type": "object"
+          }
+        },
+        "required": [
+          "parameters"
+        ],
+        "title": "PairwiseIn",
+        "type": "object"
+      },
+      "PairwiseOut": {
+        "properties": {
+          "all_combinations": {
+            "title": "All Combinations",
+            "type": "integer"
+          },
+          "parameters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "parameters",
+          "rows",
+          "all_combinations"
+        ],
+        "title": "PairwiseOut",
+        "type": "object"
+      },
+      "PartitionOut": {
+        "properties": {
+          "max": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "representative": {
+            "title": "Representative",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "min",
+          "max",
+          "valid",
+          "representative"
+        ],
+        "title": "PartitionOut",
+        "type": "object"
+      },
       "PreferenceRead": {
         "properties": {
           "key": {
@@ -540,6 +668,56 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "RangeIn": {
+        "properties": {
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Min"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "default": "1",
+            "title": "Step"
+          },
+          "three_point": {
+            "default": true,
+            "title": "Three Point",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "min",
+          "max"
+        ],
+        "title": "RangeIn",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "display_name": {
@@ -566,6 +744,51 @@
           "display_name"
         ],
         "title": "RegisterRequest",
+        "type": "object"
+      },
+      "RiskIn": {
+        "properties": {
+          "impact": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Impact",
+            "type": "integer"
+          },
+          "likelihood": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Likelihood",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "likelihood",
+          "impact"
+        ],
+        "title": "RiskIn",
+        "type": "object"
+      },
+      "RiskOut": {
+        "properties": {
+          "advice": {
+            "title": "Advice",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "level",
+          "advice"
+        ],
+        "title": "RiskOut",
         "type": "object"
       },
       "Role": {
@@ -989,6 +1212,29 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ValueOut": {
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "valid",
+          "reason"
+        ],
+        "title": "ValueOut",
+        "type": "object"
+      },
       "WorkspaceCreate": {
         "properties": {
           "name": {
@@ -1314,6 +1560,226 @@
         "summary": "Search",
         "tags": [
           "knowledge"
+        ]
+      }
+    },
+    "/api/v1/techniques/boundaries": {
+      "post": {
+        "operationId": "boundaries_api_v1_techniques_boundaries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ValueOut"
+                  },
+                  "title": "Response Boundaries Api V1 Techniques Boundaries Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Boundaries",
+        "tags": [
+          "techniques"
+        ]
+      }
+    },
+    "/api/v1/techniques/decision-table": {
+      "post": {
+        "operationId": "decision_table_rules_api_v1_techniques_decision_table_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionTableIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": {
+                      "type": "boolean"
+                    },
+                    "type": "object"
+                  },
+                  "title": "Response Decision Table Rules Api V1 Techniques Decision Table Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decision Table Rules",
+        "tags": [
+          "techniques"
+        ]
+      }
+    },
+    "/api/v1/techniques/pairwise": {
+      "post": {
+        "operationId": "pairwise_combinations_api_v1_techniques_pairwise_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairwiseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairwiseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pairwise Combinations",
+        "tags": [
+          "techniques"
+        ]
+      }
+    },
+    "/api/v1/techniques/partitions": {
+      "post": {
+        "operationId": "equivalence_partitions_api_v1_techniques_partitions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartitionOut"
+                  },
+                  "title": "Response Equivalence Partitions Api V1 Techniques Partitions Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Equivalence Partitions",
+        "tags": [
+          "techniques"
+        ]
+      }
+    },
+    "/api/v1/techniques/risk": {
+      "post": {
+        "operationId": "risk_api_v1_techniques_risk_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RiskIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Risk",
+        "tags": [
+          "techniques"
         ]
       }
     },

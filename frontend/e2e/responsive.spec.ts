@@ -88,6 +88,7 @@ const PAGES = [
     path: (d: Data) => `/w/${d.ws}/knowledge/decision-table-testing`,
     ready: heading('Decision table testing'),
   },
+  { name: 'test design', path: (d: Data) => `/w/${d.ws}/design`, ready: heading('Test design') },
 ]
 
 for (const p of PAGES) {

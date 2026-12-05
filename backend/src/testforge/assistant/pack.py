@@ -9,6 +9,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from forge_core.engine import Skill, SkillResult, TurnContext
+from testforge.assistant.design import design_skills
 from testforge.assistant.reader import SERVICE, ProjectInfo, TestforgeReader
 from testforge.models import Priority, TestCaseStatus
 
@@ -189,7 +190,13 @@ class ProjectSummary(_QaSkill):
 class TestforgePack:
     name: str = "testforge"
     skills: Sequence[Skill] = field(
-        default_factory=lambda: [ListProjects(), CountCases(), ListCases(), ProjectSummary()]
+        default_factory=lambda: [
+            ListProjects(),
+            CountCases(),
+            ListCases(),
+            ProjectSummary(),
+            *design_skills(),
+        ]
     )
 
 

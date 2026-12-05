@@ -88,3 +88,14 @@
 {"text": "define regression testing", "intent": "ask_knowledge"}
 {"text": "how does pairwise testing work", "intent": "ask_knowledge"}
 {"text": "verification vs validation", "intent": "ask_knowledge"}
+{"text": "boundary values for a field from 1 to 50", "intent": "tf_boundary_values"}
+{"text": "bva between 0 and 10", "intent": "tf_boundary_values"}
+{"text": "which values do I test for a percentage between 0 and 100", "intent": "tf_boundary_values"}
+{"text": "equivalence classes for age between 18 and 65", "intent": "tf_partitions"}
+{"text": "partition the range from 1 to 10 into classes", "intent": "tf_partitions"}
+{"text": "pairwise for browser: chrome, firefox; os: windows, mac, linux", "intent": "tf_pairwise"}
+{"text": "all pairs of these parameters please", "intent": "tf_pairwise"}
+{"text": "decision table for member, coupon, sale item", "intent": "tf_decision_table"}
+{"text": "give me every combination of these conditions", "intent": "tf_decision_table"}
+{"text": "risk likelihood 3 impact 4", "intent": "tf_risk"}
+{"text": "how risky is likelihood 2 with impact 5", "intent": "tf_risk"}

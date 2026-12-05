@@ -140,6 +140,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/techniques/boundaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Boundaries */
+        post: operations["boundaries_api_v1_techniques_boundaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/techniques/decision-table": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decision Table Rules */
+        post: operations["decision_table_rules_api_v1_techniques_decision_table_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/techniques/pairwise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pairwise Combinations */
+        post: operations["pairwise_combinations_api_v1_techniques_pairwise_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/techniques/partitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Equivalence Partitions */
+        post: operations["equivalence_partitions_api_v1_techniques_partitions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/techniques/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Risk */
+        post: operations["risk_api_v1_techniques_risk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}": {
         parameters: {
             query?: never;
@@ -475,6 +560,11 @@ export interface components {
              */
             updated_at: string;
         };
+        /** DecisionTableIn */
+        DecisionTableIn: {
+            /** Conditions */
+            conditions: string[];
+        };
         /** ExchangeRead */
         ExchangeRead: {
             reply: components["schemas"]["MessageRead"];
@@ -597,6 +687,35 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PairwiseIn */
+        PairwiseIn: {
+            /** Parameters */
+            parameters: {
+                [key: string]: string[];
+            };
+        };
+        /** PairwiseOut */
+        PairwiseOut: {
+            /** All Combinations */
+            all_combinations: number;
+            /** Parameters */
+            parameters: string[];
+            /** Rows */
+            rows: string[][];
+        };
+        /** PartitionOut */
+        PartitionOut: {
+            /** Max */
+            max: string | null;
+            /** Min */
+            min: string | null;
+            /** Name */
+            name: string;
+            /** Representative */
+            representative: string;
+            /** Valid */
+            valid: boolean;
+        };
         /** PreferenceRead */
         PreferenceRead: {
             /** Key */
@@ -648,6 +767,23 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** RangeIn */
+        RangeIn: {
+            /** Max */
+            max: number | string;
+            /** Min */
+            min: number | string;
+            /**
+             * Step
+             * @default 1
+             */
+            step: number | string;
+            /**
+             * Three Point
+             * @default true
+             */
+            three_point: boolean;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /** Display Name */
@@ -659,6 +795,22 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** RiskIn */
+        RiskIn: {
+            /** Impact */
+            impact: number;
+            /** Likelihood */
+            likelihood: number;
+        };
+        /** RiskOut */
+        RiskOut: {
+            /** Advice */
+            advice: string;
+            /** Level */
+            level: string;
+            /** Score */
+            score: number;
         };
         /**
          * Role
@@ -823,6 +975,15 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValueOut */
+        ValueOut: {
+            /** Reason */
+            reason: string;
+            /** Valid */
+            valid: boolean;
+            /** Value */
+            value: string;
         };
         /** WorkspaceCreate */
         WorkspaceCreate: {
@@ -1048,6 +1209,173 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    boundaries_api_v1_techniques_boundaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decision_table_rules_api_v1_techniques_decision_table_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionTableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pairwise_combinations_api_v1_techniques_pairwise_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairwiseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairwiseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    equivalence_partitions_api_v1_techniques_partitions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartitionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    risk_api_v1_techniques_risk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskOut"];
                 };
             };
             /** @description Validation Error */
