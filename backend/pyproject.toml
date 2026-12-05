@@ -1,0 +1,63 @@
+[project]
+name = "forge-app"
+version = "0.1.0"
+description = "FORGE application backend: platform services and the TESTFORGE product"
+requires-python = ">=3.13,<3.14"
+license = "LicenseRef-Proprietary"
+dependencies = [
+    "forge-core",
+]
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.1",
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+forge-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/forge_app"]
+
+# ---------- ruff: lint + format ----------
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "packages/forge-core/src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # import sorting
+    "B",       # bugbear: likely bugs
+    "UP",      # pyupgrade: modern syntax
+    "S",       # bandit: security smells
+    "SIM",     # simplifications
+    "RUF",     # ruff-specific
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"]  # assert is how pytest works
+
+# ---------- mypy ----------
+[tool.mypy]
+python_version = "3.13"
+strict = true
+packages = ["forge_app", "forge_core"]
+mypy_path = ["src", "packages/forge-core/src"]
+
+# ---------- pytest ----------
+[tool.pytest.ini_options]
+testpaths = ["tests", "packages/forge-core/tests"]
+addopts = ["--strict-markers", "--import-mode=importlib"]

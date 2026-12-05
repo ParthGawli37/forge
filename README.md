@@ -1,1 +1,84 @@
-# forge
+# FORGE
+
+FORGE CORE is a product-independent intelligence and agent harness. TESTFORGE, a QA management
+platform, is the first product built on it.
+
+This repository is at the **walking skeleton** stage: the architecture, boundaries and delivery
+pipeline come first, features second. The plan lives in the project's
+"FORGE walking skeleton: implementation plan" doc.
+
+## Repository layout
+
+```text
+backend/                     Python, managed by uv (a workspace with two packages)
+  src/forge_app/             the deployable app
+    platform/                auth, workspaces, database: shared by every product
+    testforge/               the QA product
+  packages/forge-core/       FORGE CORE, a separate package with no app dependencies
+  tests/
+  .importlinter              boundary rules checked in CI
+frontend/                    React + Vite + TypeScript, managed by pnpm
+docs/adr/                    architecture decision records
+docker-compose.yml           local Postgres
+```
+
+Two rules are enforced by [import-linter](https://import-linter.readthedocs.io/) on every commit
+and in CI:
+
+1. `forge_core` never imports `forge_app` (and so never imports TESTFORGE).
+2. `forge_app.platform` never imports `forge_app.testforge`.
+
+## Prerequisites
+
+| Tool | Version | Install |
+| --- | --- | --- |
+| Python | 3.13 | uv installs it for you |
+| uv | 0.11 or newer | <https://docs.astral.sh/uv/getting-started/installation/> |
+| Node.js | 22 | <https://nodejs.org/> |
+| pnpm | 10 | `corepack enable` (ships with Node) |
+| Docker Desktop | with WSL2 on Windows | <https://docs.docker.com/desktop/> |
+
+**Windows:** develop inside WSL2 (Ubuntu) and keep the clone in the Linux file system
+(`~/code/forge`, not `/mnt/c/...`). File watching and Docker are much faster there, and paths
+match CI.
+
+## First run
+
+```bash
+cp .env.example .env              # local-only credentials, git-ignored
+docker compose up -d db           # Postgres 18 on localhost:5432
+
+cd backend
+uv sync                           # creates .venv with both packages installed
+uv run pytest                     # tests
+cd ..
+
+cd frontend
+pnpm install
+pnpm dev                          # http://localhost:5173
+```
+
+Optional but recommended, so problems are caught before CI:
+
+```bash
+uv tool install pre-commit
+pre-commit install
+```
+
+## Checks (the same ones CI runs)
+
+| Area | Command (from `backend/` or `frontend/`) |
+| --- | --- |
+| Python lint and format | `uv run ruff check .` and `uv run ruff format --check .` |
+| Python types | `uv run mypy` |
+| Architecture boundaries | `uv run lint-imports` |
+| Python tests | `uv run pytest` |
+| Frontend lint | `pnpm lint` |
+| Frontend types | `pnpm typecheck` |
+| Frontend tests | `pnpm test` |
+| Frontend build | `pnpm build` |
+
+## Decisions
+
+Each significant decision is recorded in [`docs/adr/`](docs/adr/). Start with
+[ADR 0001](docs/adr/0001-modular-monolith-in-a-monorepo.md).
