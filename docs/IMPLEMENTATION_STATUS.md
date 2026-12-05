@@ -37,7 +37,7 @@ Last updated: 2026-12-05
 | Native engine turn pipeline (rules, slot filling, interrupts, cancel, trace) | Verified | M9 merged |
 | Entity extraction, Naive Bayes, decision policy, clarifying questions, references | Tested | M10: unit tests; eval 95% (76/80) held-out |
 | TESTFORGE assistant skills (projects, counts, lists, summary) | Tested | M10 integration incl. cross-workspace check |
-| Responsive layout across screen sizes | Not started | M10b (new requirement, 5 Dec 2026) |
+| Responsive layout across screen sizes | Tested | M10b: Playwright at 320, 390, 820, 1366, 1920 px; no overflow, navigation, 44px touch targets |
 | Conversations, messages, preferences with RLS; per-user privacy | Verified | M9: integration, isolation matrix (27 routes), RLS meta-test |
 | Assistant page | Verified | M9: Vitest and Playwright (context across turns, memory across conversations) |
 | Generated API types with CI drift check | Verified | M7 CI |

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { STORAGE } from './e2e/paths.ts'
 
 /**
  * End-to-end journey against the real stack: the built PWA (vite preview, with the production
@@ -8,6 +9,16 @@ import { defineConfig, devices } from '@playwright/test'
  */
 const CI = Boolean(process.env.CI)
 const executablePath = process.env.PW_CHROMIUM_PATH // optional: a preinstalled Chromium
+const launchOptions = executablePath ? { executablePath } : {}
+
+/** Screen sizes checked in CI. Breakpoints in src/index.css: 640, 1024, 1600. */
+export const VIEWPORTS = [
+  { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  { name: 'phone-small', viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true },
+  { name: 'tablet', viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+  { name: 'laptop', viewport: { width: 1366, height: 768 } },
+  { name: 'large', viewport: { width: 1920, height: 1080 } },
+]
 
 export default defineConfig({
   testDir: './e2e',
@@ -20,10 +31,17 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], launchOptions: executablePath ? { executablePath } : {} },
-    },
+    // User journeys, on a desktop browser.
+    { name: 'journey', testMatch: 'journey.spec.ts', use: { ...devices['Desktop Chrome'], launchOptions } },
+    // One account with sample data, shared by the viewport checks (keeps sign-ups under the limit).
+    { name: 'seed', testMatch: 'seed.setup.ts', use: { launchOptions } },
+    // Every page at every screen size the product supports (Parth, 5 Dec 2026).
+    ...VIEWPORTS.map(({ name, ...viewport }) => ({
+      name,
+      testMatch: 'responsive.spec.ts',
+      dependencies: ['seed'],
+      use: { ...viewport, storageState: STORAGE, launchOptions },
+    })),
   ],
   webServer: [
     {

@@ -84,7 +84,7 @@ pre-commit install
 | Frontend types | `pnpm typecheck` |
 | Frontend tests | `pnpm test` |
 | Frontend build | `pnpm build` |
-| End to end (needs Postgres and the env vars above) | `pnpm exec playwright install chromium` once, then `pnpm e2e` |
+| End to end, incl. 5 screen sizes (needs Postgres and the env vars above) | `pnpm exec playwright install chromium` once, then `pnpm e2e` |
 
 ## Project documents
 

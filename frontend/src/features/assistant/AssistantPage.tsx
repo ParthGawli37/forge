@@ -34,7 +34,7 @@ export function AssistantPage() {
           New conversation
         </button>
         <ErrorNote error={start.error ?? conversations.error} />
-        <ul className="list">
+        <ul className="list conversation-list">
           {conversations.data?.map((c) => (
             <li key={c.id} className={c.id === conversationId ? 'selected' : undefined}>
               <Link to={`/w/${workspaceId}/assistant/${c.id}`}>{c.title}</Link>
