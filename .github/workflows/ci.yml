@@ -64,6 +64,8 @@ jobs:
         run: uv run alembic check
       - name: Tests
         run: uv run pytest
+      - name: Intent evaluation report (gated at 90% by the tests above)
+        run: uv run python scripts/eval_intents.py
 
   frontend:
     name: Frontend (lint, types, tests, build)

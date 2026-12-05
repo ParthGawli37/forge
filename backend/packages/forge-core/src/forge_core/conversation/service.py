@@ -14,7 +14,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_core.conversation.models import Conversation, Message, Preference
 from forge_core.conversation.state import DialogueState
-from forge_core.engine import DeletePreference, Effect, Engine, SetPreference, TurnContext
+from forge_core.engine import (
+    DeletePreference,
+    Effect,
+    Engine,
+    SetPreference,
+    TurnContext,
+    TurnEnv,
+)
 from forge_core.errors import InvalidError, NotFoundError
 
 MAX_MESSAGE = 4000
@@ -136,6 +143,7 @@ async def send_message(
     user_name: str,
     conversation_id: uuid.UUID,
     text: str,
+    env: TurnEnv | None = None,
 ) -> Exchange:
     text = text.strip()
     if not text:
@@ -163,8 +171,9 @@ async def send_message(
         preferences=await get_preferences(db, workspace_id, user_id),
         state=DialogueState.from_json(conversation.state),
         skills=engine.skills,
+        env=env or TurnEnv(),
     )
-    result = engine.respond(text, ctx)
+    result = await engine.respond(text, ctx)
     await _apply_effects(db, workspace_id, user_id, result.effects)
 
     last_seq = await db.scalar(

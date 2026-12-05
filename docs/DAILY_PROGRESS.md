@@ -27,4 +27,8 @@
 - M8 merged (PR #9) with the e2e job green. M9 built: native engine turn pipeline, frame
   dialogue state, memory, assistant API and page. Recorded Parth's answers: own engine plus
   any-provider BYOK; first user is a fresher QA tester; Learning Lab moved up to M18.
+- M9 merged (PR #10). M10 built: entities, hand-written Naive Bayes with a concept lexicon,
+  decision policy with clarifying questions, references to the project in focus, first
+  TESTFORGE skills, eval gate (95% held-out). New requirement from Parth: every screen size;
+  planned as M10b.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

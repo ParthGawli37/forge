@@ -19,11 +19,11 @@ class Chat:
         self.state = DialogueState()
         self.prefs: dict[str, str] = dict(preferences or {})
 
-    def say(self, text: str) -> TurnResult:
+    async def say(self, text: str) -> TurnResult:
         ctx = TurnContext(
             uuid.uuid4(), uuid.uuid4(), "Ada", dict(self.prefs), self.state, self.engine.skills
         )
-        result = self.engine.respond(text, ctx)
+        result = await self.engine.respond(text, ctx)
         # Round-trip through JSON exactly as the database does.
         self.state = DialogueState.from_json(result.state.to_json())
         for effect in result.effects:
@@ -35,6 +35,9 @@ class Chat:
                 else:
                     self.prefs.pop(effect.key, None)
         return result
+
+
+pytestmark = pytest.mark.anyio
 
 
 @pytest.mark.parametrize(
@@ -59,68 +62,68 @@ def test_rule_stage_classifies_core_intents(text: str, intent: str) -> None:
     assert understanding.confidence == (0.0 if intent == "unknown" else 1.0)
 
 
-def test_missing_slot_is_asked_for_then_filled_by_the_next_message() -> None:
+async def test_missing_slot_is_asked_for_then_filled_by_the_next_message() -> None:
     chat = Chat()
-    asked = chat.say("remember something")
+    asked = await chat.say("remember something")
     assert asked.text == "What should I remember?"
     assert chat.state.pending_slot == "fact"
 
-    filled = chat.say("My favourite browser is Firefox")
+    filled = await chat.say("My favourite browser is Firefox")
     assert filled.understanding.method == "slot_fill"
     assert filled.text == "Got it. I'll remember your favourite browser: Firefox."
     assert chat.prefs == {"favourite browser": "Firefox"}
     assert chat.state.pending_slot is None
 
 
-def test_an_explicit_new_request_interrupts_a_pending_question() -> None:
+async def test_an_explicit_new_request_interrupts_a_pending_question() -> None:
     chat = Chat()
-    chat.say("remember something")
-    result = chat.say("help")
+    await chat.say("remember something")
+    result = await chat.say("help")
     assert result.understanding.intent == "help"
     assert chat.state.active_intent is None
     assert chat.prefs == {}
 
 
-def test_cancel_closes_the_frame_without_effects() -> None:
+async def test_cancel_closes_the_frame_without_effects() -> None:
     chat = Chat()
-    chat.say("remember something")
-    result = chat.say("never mind")
+    await chat.say("remember something")
+    result = await chat.say("never mind")
     assert result.text == "OK, cancelled."
     assert result.effects == ()
     assert chat.state.active_intent is None
 
 
-def test_forget_everything_needs_a_yes() -> None:
+async def test_forget_everything_needs_a_yes() -> None:
     chat = Chat({"name": "Sam", "preference": "BDD"})
-    assert chat.say("forget everything").text.endswith("Are you sure?")
-    assert chat.say("maybe").text == "Please answer yes or no."
+    assert (await chat.say("forget everything")).text.endswith("Are you sure?")
+    assert (await chat.say("maybe")).text == "Please answer yes or no."
     assert chat.prefs  # nothing deleted yet
-    assert chat.say("no").text == "OK, I'll keep what I know."
+    assert (await chat.say("no")).text == "OK, I'll keep what I know."
     assert chat.prefs == {"name": "Sam", "preference": "BDD"}
 
-    chat.say("forget everything")
-    assert chat.say("yes").text == "Done. I've forgotten everything."
+    await chat.say("forget everything")
+    assert (await chat.say("yes")).text == "Done. I've forgotten everything."
     assert chat.prefs == {}
 
 
-def test_remembered_name_is_used_in_later_turns() -> None:
+async def test_remembered_name_is_used_in_later_turns() -> None:
     chat = Chat()
-    chat.say("call me Captain")
-    assert chat.say("hello").text.startswith("Hello Captain.")
-    assert chat.say("what is my name?").text == "Your name is Captain."
-    chat.say("forget my name")
-    assert chat.say("hi").text.startswith("Hello Ada.")
+    await chat.say("call me Captain")
+    assert (await chat.say("hello")).text.startswith("Hello Captain.")
+    assert (await chat.say("what is my name?")).text == "Your name is Captain."
+    await chat.say("forget my name")
+    assert (await chat.say("hi")).text.startswith("Hello Ada.")
 
 
-def test_unknown_input_suggests_examples_and_help_lists_skills() -> None:
+async def test_unknown_input_suggests_examples_and_help_lists_skills() -> None:
     chat = Chat()
-    assert chat.say("make me a sandwich").text.startswith("I didn't understand that.")
-    help_text = chat.say("help").text
+    assert (await chat.say("make me a sandwich")).text.startswith("I didn't understand that.")
+    help_text = (await chat.say("help")).text
     assert "Remember a preference" in help_text and "Forget something" in help_text
 
 
-def test_every_reply_has_a_trace() -> None:
-    result = Chat().say("remember that I prefer pairwise testing")
+async def test_every_reply_has_a_trace() -> None:
+    result = await Chat().say("remember that I prefer pairwise testing")
     assert any("understood remember" in line for line in result.trace)
     assert any("ran skill remember" in line for line in result.trace)
 

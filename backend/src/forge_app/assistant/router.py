@@ -6,7 +6,7 @@ from datetime import datetime
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from forge_app.assistant.engine import EngineDep
+from forge_app.assistant.engine import EngineDep, build_env
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
 from forge_core.conversation import service
@@ -102,6 +102,7 @@ async def send_message(
         user_name=ctx.user.display_name,
         conversation_id=conversation_id,
         text=body.text,
+        env=await build_env(db, ctx.workspace_id),
     )
     return ExchangeRead(
         user_message=MessageRead.model_validate(exchange.user_message),

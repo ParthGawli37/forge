@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M10 | 155 passed (6 NLU unit, 3 eval-gate tests, 2 QA assistant integration) | not changed | Intent eval 95.0% (76/80) on held-out sentences; gate 90% | Local |
 | 2026-12-05 | M9 | 144 passed (34 core unit incl. 25 engine; 5 assistant integration; isolation matrix now 27 routes x 2; RLS meta-test over every workspace table) | 11 passed | Playwright 4 passed, twice (new: context across turns, memory across conversations) | Local |
 | 2026-12-05 | M8 | 23 unit pass (5 new: security headers on success, 404, CSRF 403; HSTS only in production; docs without CSP) | 10 passed; lint, types, build ok | Playwright 3 passed against uvicorn + Postgres + built PWA: journey, cross-user isolation (UI and API 404), CSP + manifest + service worker | Local |
 | 2026-12-05 | M7 | 98 passed (not changed) | 10 passed (auth guard, login, editor, client CSRF and errors, query keys); lint, types, build ok | Chromium against uvicorn + Postgres: register, create project, suite, case with steps, filter, edit, logout; no page errors; service worker registered | Local |

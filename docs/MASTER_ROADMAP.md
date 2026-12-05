@@ -17,7 +17,9 @@ Each milestone is one pull request that leaves `main` green.
 | M6 | Projects, suites, test cases with RLS policies and the full isolation matrix | Verified (PR #7) |
 | M7 | Frontend and installable PWA | Verified (PR #8) |
 | M8 | Playwright journey in CI, security headers, architecture map | Verified (PR #9) |
-| M9 | Conversation, memory, frame dialogue state, assistant page | In progress |
+| M9 | Conversation, memory, frame dialogue state, assistant page | Verified (PR #10) |
+| M10 | Understanding: entities, Naive Bayes, clarification, eval gate; first TESTFORGE skills | In progress |
+| M10b | Responsive layout on phone, tablet, laptop and large screens, checked in CI at each size (Parth, 5 Dec 2026) | Not started |
 
 ## Phase 3: walking skeleton
 

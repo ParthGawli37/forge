@@ -27,3 +27,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Message typed while switching conversation can be lost | Rare | Keep drafts per conversation | M9 |
 | Conversation list not paginated (50 newest) | Small numbers | Users exceed 50 conversations | M9 |
 | Engine trace stored on every reply | Small; useful for evals | Add retention when traces grow | M9 |
+| Eval set (80 sentences) was used while tuning, so it is not fully blind | Small team, early stage | Add fresh held-out sentences before each tuning round; grow to 300+ | M10 |
+| Project names matched exactly (case-insensitive); no typo tolerance | Simple and predictable | Users misspell names often: add edit-distance matching | M10 |
+| Engine trains at process start | Milliseconds today | Training data grows past a few thousand sentences | M10 |

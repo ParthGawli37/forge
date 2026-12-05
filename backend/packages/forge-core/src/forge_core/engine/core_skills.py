@@ -29,6 +29,8 @@ class _Base:
     patterns: Sequence[re.Pattern[str]] = ()
     required_slots: Sequence[str] = ()
     prompts: Mapping[str, str] = field(default_factory=dict)
+    training: Sequence[str] = ()
+    vocabulary: Mapping[str, Sequence[str]] = field(default_factory=dict)
 
     def prompt_for(self, slot: str) -> str:
         return self.prompts.get(slot, f"What is the {slot}?")
@@ -46,8 +48,20 @@ class Greet(_Base):
     patterns: Sequence[re.Pattern[str]] = compile_patterns(
         r"(hi|hello|hey|hiya|good (morning|afternoon|evening))( forge| there)?"
     )
+    training: Sequence[str] = (
+        "hi",
+        "hello",
+        "hey there",
+        "good morning",
+        "good evening",
+        "hello forge",
+        "hey how are you",
+        "hi there how is it going",
+        "greetings",
+        "yo",
+    )
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         return SkillResult(f"Hello {_name(ctx)}. Ask me what I can do, or say help.")
 
 
@@ -58,8 +72,23 @@ class Thanks(_Base):
     patterns: Sequence[re.Pattern[str]] = compile_patterns(
         r"(thanks|thank you|thx|cheers)( (very|so) much)?( forge)?"
     )
+    training: Sequence[str] = (
+        "thanks",
+        "thank you",
+        "thanks a lot",
+        "that helped thank you",
+        "cheers",
+        "great thanks",
+        "thank you so much",
+        "much appreciated",
+        "thx",
+        "ty",
+        "that was helpful thanks",
+        "that was useful",
+        "thanks for the help",
+    )
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         return SkillResult("You're welcome.")
 
 
@@ -72,8 +101,29 @@ class Help(_Base):
         r"help|\?|what can you do|what do you do|how (do|can) (i|you) use (you|forge|this)",
         r"(show )?(me )?(the )?commands|capabilities",
     )
+    training: Sequence[str] = (
+        "help",
+        "what can you do",
+        "what are your features",
+        "how do i use this",
+        "show me what you can do",
+        "what commands are there",
+        "i need help",
+        "what kind of questions can i ask",
+        "how does this work",
+        "what are you able to do",
+        "show your capabilities",
+        "what features do you have",
+        "help me please",
+        "i'm lost",
+        "i am stuck",
+        "what can i ask",
+        "what can i do with forge",
+        "which questions do you understand",
+        "give me examples",
+    )
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         lines = [
             f'- {s.description} (for example: "{s.examples[0]}")'
             for s in ctx.skills
@@ -110,8 +160,19 @@ class Remember(_Base):
     )
     required_slots: Sequence[str] = ("fact",)
     prompts: Mapping[str, str] = field(default_factory=lambda: {"fact": "What should I remember?"})
+    training: Sequence[str] = (
+        "remember that i prefer bdd",
+        "please remember my team uses jira",
+        "note that my name is sam",
+        "save this fact",
+        "keep in mind that i like pytest",
+        "remember something",
+        "call me sam",
+        "my favourite tool is playwright remember it",
+        "dont forget that i work on mobile apps",
+    )
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         key, value = parse_fact(slots["fact"])
         return SkillResult(
             f"Got it. I'll remember your {key}: {value}.", effects=(SetPreference(key, value),)
@@ -128,8 +189,26 @@ class Recall(_Base):
         r"what(?: is|'s| are) my (?P<key>[\w ]{1,40})",
         r"(do you remember|what did i say about) my (?P<key>[\w ]{1,40})",
     )
+    training: Sequence[str] = (
+        "what do you remember about me",
+        "what is my name",
+        "what do you know about me",
+        "tell me what you remember",
+        "what are my preferences",
+        "do you remember my preference",
+        "what did i tell you",
+        "what have i told you about myself",
+        "tell me what you know about me",
+        "show what you saved",
+        "do you remember me",
+        "what preferences did i give you",
+        "what name did i give you",
+        "show my saved facts",
+        "list what you remember",
+        "tell me my preference",
+    )
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         prefs = ctx.preferences
         key = normalise(slots["key"]) if slots.get("key") else None
         if key:
@@ -151,8 +230,22 @@ class Forget(_Base):
         r"forget (about )?my (?P<key>[\w ]{1,40})",
         r"forget (?P<all>everything|all|all of it)( about me)?",
     )
+    training: Sequence[str] = (
+        "forget my name",
+        "forget everything",
+        "delete what you know about me",
+        "erase my preferences",
+        "forget my preference",
+        "remove my saved facts",
+        "clear your memory of me",
+        "stop remembering my name",
+        "remove my name",
+        "delete what you remember",
+        "forget what i told you",
+        "remove everything you saved",
+    )
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         if slots.get("all"):
             answer = normalise(slots.get("confirm", ""))
             if not answer:
@@ -175,7 +268,7 @@ class Forget(_Base):
 class Fallback(_Base):
     intent: str = FALLBACK_INTENT
 
-    def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
         suggestions = ", ".join(f'"{s.examples[0]}"' for s in ctx.skills if s.examples)
         return SkillResult(f"I didn't understand that. You can try: {suggestions}.")
 

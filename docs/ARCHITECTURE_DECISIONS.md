@@ -11,6 +11,7 @@ the PRD and System Architecture Document (SAD).
 | [0006](adr/0006-testforge-data-model-and-domain-errors.md) | TESTFORGE data model, composite tenant foreign keys, domain errors in FORGE CORE | Accepted |
 | [0005](adr/0005-workspace-context-and-database-roles.md) | Workspace context, Owner/Member, RLS setting per transaction, non-owner runtime role | Accepted |
 | [0004](adr/0004-cookie-sessions-not-jwt.md) | Argon2id passwords, server-side sessions in an httpOnly cookie, CSRF header, rate limits | Accepted |
+| [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
 | [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |
 | [0007](adr/0007-frontend-typed-client-and-pwa-caching.md) | Generated typed API client with CI drift check, workspace-first query keys, PWA caches only the app shell | Accepted |
