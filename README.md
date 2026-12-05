@@ -50,7 +50,10 @@ docker compose up -d db           # Postgres 18 on localhost:5432
 
 cd backend
 uv sync                           # creates .venv with both packages installed
-uv run pytest                     # tests
+uv run alembic upgrade head       # apply database migrations
+uv run pytest                     # tests (integration tests need the database running)
+uv run uvicorn forge_app.main:create_app --factory --reload
+                                  # API on http://localhost:8000, docs at /api/docs
 cd ..
 
 cd frontend
@@ -72,6 +75,7 @@ pre-commit install
 | Python lint and format | `uv run ruff check .` and `uv run ruff format --check .` |
 | Python types | `uv run mypy` |
 | Architecture boundaries | `uv run lint-imports` |
+| Migrations | `uv run alembic upgrade head`, `uv run alembic check` |
 | Python tests | `uv run pytest` |
 | Frontend lint | `pnpm lint` |
 | Frontend types | `pnpm typecheck` |
@@ -82,3 +86,10 @@ pre-commit install
 
 Each significant decision is recorded in [`docs/adr/`](docs/adr/). Start with
 [ADR 0001](docs/adr/0001-modular-monolith-in-a-monorepo.md).
+
+## How a request flows (backend)
+
+1. `RequestContextMiddleware` assigns a request id and logs the request as one JSON line.
+2. FastAPI routes it under `/api/v1` and validates the input with Pydantic.
+3. The handler gets a database session from `get_session` (one per request).
+4. Errors anywhere become `{"error": {"code", "message"}}` through one set of handlers.
