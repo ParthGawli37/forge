@@ -45,3 +45,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Screen-share capture path has no automated test (needs a real share prompt) | Fallback path and pure parts are tested | Add a Playwright test with a fake media stream | M10c |
 | Bug capture copies a report; nothing is stored | Defects arrive in M16 | M16: turn the capture into a draft defect with an attachment | M10c |
 | Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |
+| Plans are fixed at creation; no re-planning or retry after a failed step | Runs are short and deterministic | Runs call slow or flaky external systems | M13 |
+| Runs execute inside the HTTP request | Milliseconds today | A tool takes seconds: move execution to a worker queue | M13 |
+| No cancel endpoint for a run waiting for approval (reject covers it) | Reject has the same effect | Users ask to cancel without "rejecting" | M13 |
+| Chat can start only boundary-case runs; pairwise needs the Runs API or page | Parameter syntax is awkward in chat | Add a guided multi-turn form for pairwise | M13 |

@@ -5,7 +5,7 @@ The engine is pure: this service loads context, runs one turn, then applies the 
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import delete, func, select
@@ -19,12 +19,16 @@ from forge_core.engine import (
     Effect,
     Engine,
     SetPreference,
+    StartRun,
     TurnContext,
     TurnEnv,
 )
 from forge_core.errors import InvalidError, NotFoundError
 
 MAX_MESSAGE = 4000
+
+# Starts an agent run for a StartRun effect and returns a sentence for the reply.
+type RunStarter = Callable[[str, Mapping[str, object]], Awaitable[str]]
 TITLE_LENGTH = 60
 
 
@@ -125,6 +129,8 @@ async def _apply_effects(
                         set_={"value": stmt.excluded.value, "updated_at": func.now()},
                     )
                 )
+            case StartRun():
+                pass  # handled by send_message, which has the host's run starter
             case DeletePreference(key=key):
                 query = delete(Preference).where(
                     Preference.workspace_id == workspace_id, Preference.user_id == user_id
@@ -144,6 +150,7 @@ async def send_message(
     conversation_id: uuid.UUID,
     text: str,
     env: TurnEnv | None = None,
+    start_run: RunStarter | None = None,
 ) -> Exchange:
     text = text.strip()
     if not text:
@@ -175,6 +182,15 @@ async def send_message(
     )
     result = await engine.respond(text, ctx)
     await _apply_effects(db, workspace_id, user_id, result.effects)
+    reply_text = result.text
+    for effect in result.effects:
+        if isinstance(effect, StartRun):
+            note = (
+                await start_run(effect.task, effect.params)
+                if start_run
+                else "I can't start runs here."
+            )
+            reply_text = f"{reply_text}\n{note}"
 
     last_seq = await db.scalar(
         select(func.coalesce(func.max(Message.seq), 0)).where(
@@ -194,7 +210,7 @@ async def send_message(
         conversation_id=conversation_id,
         seq=seq + 2,
         role="assistant",
-        content=result.text,
+        content=reply_text,
         intent=result.understanding.intent,
         confidence=result.understanding.confidence,
         trace=list(result.trace),

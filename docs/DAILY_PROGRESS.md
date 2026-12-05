@@ -51,6 +51,9 @@
 - M11 merged (PR #14). M12 built: pure test-design techniques (BVA with decimal steps,
   partitions, IPOG pairwise with a coverage check, decision tables, risk), five assistant
   skills, a stateless techniques API and a Test design page. Defect triage moved to M16.
+- M12 merged (PR #16). M13 built: agent runtime (HTN-lite planner, runs, approval before any
+  write, rejection, generic approvals and audit for the device lab too), two TESTFORGE tasks,
+  runs started from chat, and a Runs page. ADR numbers coordinated across threads (0018).
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.
 - M10c (UI redesign, Parth's request): dark control-center theme, mission control dashboard with
   a rotatable 3D coverage chart, hero card, missions and XP, case-strength meter, confetti on

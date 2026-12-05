@@ -21,8 +21,9 @@ Each milestone is one pull request that leaves `main` green.
 | M10 | Understanding: entities, Naive Bayes, clarification, eval gate; first TESTFORGE skills | Verified (PR #11) |
 | M10b | Responsive layout on phone, tablet, laptop and large screens, checked in CI at each size (Parth, 5 Dec 2026) | Verified (PR #13) |
 | M11 | Knowledge base: 30 original QA articles, full-text search with aliases, assistant answers with citations, Knowledge page | Verified (PR #14) |
-| M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | In progress |
-| M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | In progress |
+| M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | Verified (PR #16) |
+| M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | Verified (PR #15) |
+| M13 | Agent runtime: HTN-lite planner, runs, approval before writes, audit log, chat-started runs, Runs page | In progress |
 
 ## Phase 3: walking skeleton
 

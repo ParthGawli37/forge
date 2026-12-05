@@ -44,7 +44,15 @@ setup('seed an account with sample data', async ({ page, baseURL }) => {
     await post(`/conversations/${conversation.id}/messages`, { text })
   }
 
+  const run = await post('/runs', {
+    task: 'boundary_test_cases',
+    params: { project: project.name, field: 'Quantity', min: 1, max: 10 },
+  })
+
   mkdirSync('e2e/.auth', { recursive: true })
-  writeFileSync(DATA, JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id }))
+  writeFileSync(
+    DATA,
+    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id }),
+  )
   await page.context().storageState({ path: STORAGE })
 })
