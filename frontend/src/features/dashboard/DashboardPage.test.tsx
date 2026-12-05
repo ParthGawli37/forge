@@ -1,0 +1,67 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { json, me, mockApi, PROJECT, renderAt, route, WS } from '../../test/utils'
+
+const project = { id: PROJECT, name: 'Checkout', description: 'Payments', created_at: '', updated_at: '' }
+const tc = (id: string, status: string, priority = 'medium') => ({
+  id, project_id: PROJECT, suite_id: null, title: `Case ${id}`, preconditions: '', priority, status,
+  steps: [{ action: 'Do', expected: 'Done' }], created_at: '', updated_at: '',
+})
+
+function api() {
+  return mockApi(
+    route('GET', '/api/v1/auth/me', () => json(me)),
+    route('GET', `/api/v1/w/${WS}/projects`, () => json({ items: [project], total: 1, limit: 50, offset: 0 })),
+    route('GET', `/api/v1/w/${WS}/projects/${PROJECT}/test-cases`, () =>
+      json({ items: [tc('a', 'ready', 'high'), tc('b', 'ready'), tc('c', 'draft')], total: 3, limit: 50, offset: 0 }),
+    ),
+  )
+}
+
+describe('mission control', () => {
+  it('lands on the dashboard with totals, readiness, missions and the projects panel', async () => {
+    api()
+    renderAt(`/w/${WS}`)
+    expect(await screen.findByText('Mission control', { selector: '.eyebrow' })).toBeDefined()
+    expect(screen.getByRole('heading', { name: 'Projects' })).toBeDefined()
+    await waitFor(() => expect(screen.getByRole('img', { name: '67% of active test cases are ready' })).toBeDefined())
+    // the accessible (final) numbers, independent of the count-up animation
+    const tiles = screen.getByText('Ready to run').closest('.kpi') as HTMLElement
+    expect(within(tiles).getByText('2', { selector: '.visually-hidden' })).toBeDefined()
+    expect(screen.getByRole('progressbar', { name: 'All high-risk cases ready' }).getAttribute('aria-valuenow')).toBe('100')
+    expect(screen.getByRole('link', { name: 'Checkout' })).toBeDefined()
+    // the 3D chart has a text alternative
+    const table = screen.getByRole('table', { name: 'Test cases by project and status' })
+    expect(within(table).getByText('Checkout')).toBeDefined()
+  })
+
+  it('opens the command palette with Ctrl+K and jumps to a new test case', async () => {
+    api()
+    const { router } = renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await screen.findByRole('link', { name: 'Checkout' })
+    await user.keyboard('{Control>}k{/Control}')
+    const input = await screen.findByRole('combobox', { name: 'Search commands' })
+    await user.type(input, 'new check')
+    expect(screen.getByRole('option', { name: /New test case in Checkout/ }).getAttribute('aria-selected')).toBe('true')
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/w/${WS}/projects/${PROJECT}/cases/new`))
+  })
+
+  it('opens bug capture with paste or pick when screen capture is unavailable', async () => {
+    api()
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Capture a screenshot for a bug report' }))
+    expect(await screen.findByRole('heading', { name: 'Bug capture' })).toBeDefined()
+    expect(screen.getByText('Paste a screenshot (Ctrl+V), or pick an image.')).toBeDefined()
+    expect((screen.getByRole('button', { name: 'Copy bug report' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('keeps a projects-only page for the Projects link', async () => {
+    api()
+    renderAt(`/w/${WS}/projects`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Projects' })).toBeDefined()
+  })
+})

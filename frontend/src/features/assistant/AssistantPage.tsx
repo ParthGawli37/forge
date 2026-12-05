@@ -113,6 +113,13 @@ function Conversation({ workspaceId, conversationId }: { workspaceId: string; co
             {m.content}
           </li>
         ))}
+        {send.isPending && (
+          <li className="message assistant typing" aria-label="FORGE is thinking">
+            <i />
+            <i />
+            <i />
+          </li>
+        )}
       </ol>
       <div ref={bottom} />
       <ErrorNote error={send.error} />

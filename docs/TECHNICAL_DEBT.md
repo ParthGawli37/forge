@@ -40,4 +40,8 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Greedy pairwise is near-optimal, not optimal (10 rows for 3^4; best is 9) | Simple, deterministic, explainable | Users need minimal suites: add a post-pass that drops redundant rows | M12 |
 | Decision tables list every rule; no automatic merging of "don't care" rules | Merging needs expected outcomes | Add outcomes per rule and merge identical-outcome rules | M12 |
 | Technique results are not saved as test cases | Stateless first | M13 runtime: "create these as draft test cases" with approval | M12 |
+| Dashboard fetches each project's first page of cases (one request per project, max 50 cases each) | Small workspaces | Add a server-side workspace stats endpoint before workspaces pass ~20 projects | M10c |
+| Dark theme only | Matches the control-center brief | Users ask for light, or contrast review finds issues | M10c |
+| Screen-share capture path has no automated test (needs a real share prompt) | Fallback path and pure parts are tested | Add a Playwright test with a fake media stream | M10c |
+| Bug capture copies a report; nothing is stored | Defects arrive in M16 | M16: turn the capture into a draft defect with an attachment | M10c |
 | Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |

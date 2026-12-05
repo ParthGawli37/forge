@@ -24,6 +24,7 @@ async function expectNoHorizontalOverflow(page: Page) {
     const wide = [...document.querySelectorAll<HTMLElement>('body *')]
       .filter((el) => el.getBoundingClientRect().right > doc.clientWidth + 1)
       .filter((el) => getComputedStyle(el).position !== 'fixed' && el.closest('.conversation-list') === null)
+      .filter((el) => el.closest('dialog:not([open]), .visually-hidden') === null) // not painted
       .slice(0, 5)
       .map((el) => `${el.tagName.toLowerCase()}.${el.className}`)
     return { scroll: doc.scrollWidth, client: doc.clientWidth, wide }
@@ -60,7 +61,8 @@ async function expectNavigation(page: Page) {
 type Data = ReturnType<typeof data>
 const heading = (name: string) => (page: Page) => page.getByRole('heading', { name, exact: true })
 const PAGES = [
-  { name: 'projects', path: (d: Data) => `/w/${d.ws}`, ready: heading('Projects') },
+  { name: 'mission control', path: (d: Data) => `/w/${d.ws}`, ready: heading('Projects') },
+  { name: 'projects', path: (d: Data) => `/w/${d.ws}/projects`, ready: heading('Projects') },
   { name: 'project', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}`, ready: heading('Test cases') },
   {
     name: 'test case editor',

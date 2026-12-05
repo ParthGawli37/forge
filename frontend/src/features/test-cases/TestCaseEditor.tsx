@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useState, type CSSProperties, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { useFx } from '../../components/fx/fxContext'
+import { caseStrength } from '../dashboard/stats'
 
 type Step = { key: number; action: string; expected: string }
 type Draft = {
@@ -57,7 +59,9 @@ function TestCaseForm({ initial }: { initial?: Schemas['TestCaseRead'] }) {
   const { workspaceId = '', projectId = '' } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const fx = useFx()
   const [draft, setDraft] = useState<Draft>(() => toDraft(initial))
+  const strength = caseStrength(draft)
   const backTo = `/w/${workspaceId}/projects/${projectId}`
 
   const suites = useQuery({
@@ -103,7 +107,16 @@ function TestCaseForm({ initial }: { initial?: Schemas['TestCaseRead'] }) {
         }),
       )
     },
-    onSuccess: afterWrite,
+    onSuccess: async (saved) => {
+      if (saved.status === 'ready' && initial?.status !== 'ready') {
+        fx.celebrate(`+30 XP · “${saved.title}” is ready to run`)
+      } else if (!initial) {
+        fx.toast(`+10 XP · Test case “${saved.title}” saved`)
+      } else {
+        fx.toast('Saved')
+      }
+      await afterWrite()
+    },
   })
 
   const remove = useMutation({
@@ -189,6 +202,30 @@ function TestCaseForm({ initial }: { initial?: Schemas['TestCaseRead'] }) {
             ))}
           </select>
         </label>
+      </div>
+
+      <div className="panel strength" aria-live="polite">
+        <div className="strength-top">
+          <span>Case strength</span>
+          <strong>{strength.label}</strong>
+        </div>
+        <div
+          className={strength.score === 1 ? 'meter good' : strength.score < 0.4 ? 'meter weak' : 'meter'}
+          role="progressbar"
+          aria-label="Case strength"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(strength.score * 100)}
+        >
+          <i style={{ '--p': strength.score } as CSSProperties} />
+        </div>
+        {strength.tips.length > 0 && (
+          <ul>
+            {strength.tips.slice(0, 2).map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <fieldset>

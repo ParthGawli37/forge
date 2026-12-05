@@ -78,12 +78,13 @@ export function ProjectPage() {
     <section>
       <header className="page-head">
         <div>
+          <p className="eyebrow">Project</p>
           <h1>{project.data.name}</h1>
           {project.data.description && <p className="muted">{project.data.description}</p>}
         </div>
         <button
           type="button"
-          className="danger"
+          className="secondary"
           onClick={() => {
             if (window.confirm('Delete this project and all its test cases?')) remove.mutate()
           }}
@@ -146,7 +147,9 @@ export function ProjectPage() {
                 <Link to={`/w/${workspaceId}/projects/${projectId}/cases/${c.id}`}>{c.title}</Link>
               </td>
               <td data-label="Suite">{c.suite_id ? (suiteNames.get(c.suite_id) ?? '—') : '—'}</td>
-              <td data-label="Priority">{c.priority}</td>
+              <td data-label="Priority">
+                <span className={`prio ${c.priority}`}>{c.priority}</span>
+              </td>
               <td data-label="Status">
                 <span className={`badge ${c.status}`}>{c.status}</span>
               </td>

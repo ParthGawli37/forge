@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AssistantPage } from './features/assistant/AssistantPage'
 import { LoginPage, RegisterPage } from './features/auth/AuthPages'
+import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ArticlePage, KnowledgePage } from './features/knowledge/KnowledgePage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
@@ -16,7 +17,8 @@ export const routes: RouteObject[] = [
     path: '/w/:workspaceId',
     element: <AppLayout />,
     children: [
-      { index: true, element: <ProjectsPage /> },
+      { index: true, element: <DashboardPage /> },
+      { path: 'projects', element: <ProjectsPage /> },
       { path: 'projects/:projectId', element: <ProjectPage /> },
       { path: 'projects/:projectId/cases/new', element: <TestCaseEditorPage /> },
       { path: 'projects/:projectId/cases/:caseId', element: <TestCaseEditorPage /> },

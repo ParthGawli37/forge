@@ -37,6 +37,9 @@ Last updated: 2026-12-05
 | Native engine turn pipeline (rules, slot filling, interrupts, cancel, trace) | Verified | M9 merged |
 | Entity extraction, Naive Bayes, decision policy, clarifying questions, references | Tested | M10: unit tests; eval 95% (76/80) held-out |
 | TESTFORGE assistant skills (projects, counts, lists, summary) | Tested | M10 integration incl. cross-workspace check |
+| Control-center UI: theme, mission control dashboard, 3D coverage chart, hero card, missions, XP | Tested | M10c: unit tests (stats, projection, fuzzy, capture), component tests, Playwright at 5 widths |
+| Command palette (Ctrl/⌘+K) | Tested | M10c component test: open, filter, Enter navigates |
+| Quick bug capture: screenshot, annotate, copy report or PNG | Tested | M10c: unit tests for report and files, fallback flow component test, exercised in Chromium with a picked image; screen-share path checked by hand only |
 | Responsive layout across screen sizes | Tested | M10b: Playwright at 320, 390, 820, 1366, 1920 px; no overflow, navigation, 44px touch targets |
 | Conversations, messages, preferences with RLS; per-user privacy | Verified | M9: integration, isolation matrix (27 routes), RLS meta-test |
 | Assistant page | Verified | M9: Vitest and Playwright (context across turns, memory across conversations) |
