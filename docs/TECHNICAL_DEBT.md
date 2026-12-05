@@ -18,3 +18,8 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Expired sessions are purged only on login | Simple | Add a scheduled cleanup with background jobs | M4 |
 | No license file (all rights reserved by default) | Open question for Parth | Before any external sharing | M1 |
 | Frontend uses oxlint, not ESLint | Vite template default | A needed rule is missing in oxlint | M1 |
+| TypeScript pinned to ~5.9 | openapi-typescript 7.13 breaks on TypeScript 7 | A compatible openapi-typescript release | M7 |
+| Deletes confirm with `window.confirm` | Simple | Design pass adds an accessible confirm dialog | M7 |
+| No offline editing; the app shell opens offline but data needs the network | Avoids caching private data | Users ask for offline use | M7 |
+| No browser end-to-end test in CI yet | Arrives in M8 | M8 | M7 |
+| Test-case list shows the first 50 only (no paging controls) | Lists are small | A project passes 50 cases | M7 |

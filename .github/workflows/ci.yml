@@ -82,6 +82,14 @@ jobs:
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - uses: astral-sh/setup-uv@v7
+      - name: API types match the backend
+        # Regenerates the OpenAPI schema and the TypeScript types from the backend and fails if the
+        # committed copies are stale, so the UI can never compile against an API that changed.
+        run: |
+          (cd ../backend && uv run python scripts/export_openapi.py)
+          pnpm gen:api
+          git diff --exit-code -- openapi.json src/api/schema.d.ts
       - name: Lint
         run: pnpm lint
       - name: Type check

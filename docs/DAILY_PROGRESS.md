@@ -18,4 +18,7 @@
   non-owner `forge_app` role, isolation harness) built: 61 tests pass.
 - M5 merged (PR #6). M6 built: TESTFORGE projects, suites, test cases with composite foreign keys
   and RLS policies; isolation matrix covers 20 routes two ways; 98 tests pass.
+- M6 merged (PR #7). M7 built: React PWA with login, workspace switcher, projects, suites,
+  test-case editor; typed client generated from OpenAPI with a CI drift check; app-shell-only
+  service worker; 10 frontend tests; full flow driven in Chromium against the real backend.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

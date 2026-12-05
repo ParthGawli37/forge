@@ -27,9 +27,12 @@ Last updated: 2026-12-05
 | Owner/Member permissions, last-Owner guard | Verified | M5 |
 | Workspace context (404 for non-members) and isolation harness with route meta-test | Verified | M5 |
 | RLS setting per transaction; non-owner runtime role | Verified | M5 |
-| RLS policies on `tf_projects`, `tf_suites`, `tf_test_cases` | Tested | M6: unfiltered query, no setting, cross-workspace insert |
-| Projects, suites, test cases API | Tested | M6 |
-| Domain errors in FORGE CORE mapped to HTTP by the app | Tested | M6 |
+| RLS policies on `tf_projects`, `tf_suites`, `tf_test_cases` | Verified | M6 merged with green CI |
+| Projects, suites, test cases API | Verified | M6 merged; exercised through the M7 UI |
+| Domain errors in FORGE CORE mapped to HTTP by the app | Verified | M6 |
+| Web UI: login, register, workspace switcher, projects, suites, test-case list and editor | Tested | M7: 10 Vitest tests; full flow driven in Chromium against the real API |
+| Generated API types with CI drift check | Tested | M7 |
+| PWA manifest, icons, service worker (app shell only) | Tested | M7: build output checked; service worker registered in Chromium |
 
 ## PRD acceptance criteria
 
@@ -41,7 +44,7 @@ Last updated: 2026-12-05
 | 4 | Retrieve relevant QA knowledge | Not started | M11 |
 | 5 | Connect an external AI provider | In progress (contract only) | M14 |
 | 6 | Agent plans and executes an approved task | Not started | M13, M17 |
-| 7 | Create QA projects and test cases | Tested (API; M6: CRUD, suites, steps, filters, pagination, isolation) | M6, screens in M7 |
+| 7 | Create QA projects and test cases | Tested (API verified in M6; UI tested in M7 and driven end to end in a browser) | M6, M7 |
 | 8 | Record and verify defects | Not started | M16 |
 | 9 | Import Playwright results | Not started (design agreed) | M17 |
-| 10 | Installable PWA | Not started | M7 |
+| 10 | Installable PWA | Tested (manifest with 192/512/maskable icons, service worker registers; install prompt not yet checked on a device) | M7 |
