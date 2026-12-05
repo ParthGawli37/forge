@@ -47,3 +47,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |
 | XP, levels and achievements are computed in the browser | Accurate for one user; no shared state needed yet | Team leaderboards or shared progression: serve them from core_audit_events | M10d |
 | Lite-mode detection uses hardwareConcurrency and deviceMemory (Chromium only) | Cheap heuristic | Measure frame times instead if users report jank | M10d |
+| Plans are fixed at creation; no re-planning or retry after a failed step | Runs are short and deterministic | Runs call slow or flaky external systems | M13 |
+| Runs execute inside the HTTP request | Milliseconds today | A tool takes seconds: move execution to a worker queue | M13 |
+| No cancel endpoint for a run waiting for approval (reject covers it) | Reject has the same effect | Users ask to cancel without "rejecting" | M13 |
+| Chat can start only boundary-case runs; pairwise needs the Runs API or page | Parameter syntax is awkward in chat | Add a guided multi-turn form for pairwise | M13 |

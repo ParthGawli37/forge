@@ -127,6 +127,9 @@ export function AppLayout() {
           <NavLink to={`${base}/design`} className={navClass}>
             <Icon name="flask" /> Test design
           </NavLink>
+          <NavLink to={`${base}/runs`} className={navClass}>
+            <Icon name="bolt" /> Runs
+          </NavLink>
           <div className="sidebar-foot">
             <span className="who">
               {me.data.display_name} · {current.role === 'owner' ? 'Owner' : 'Member'}

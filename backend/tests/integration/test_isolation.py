@@ -49,6 +49,12 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/conversations/{{conversation_id}}/messages", {"text": "forget everything"}),
     ("GET", f"{W}/preferences", None),
     ("DELETE", f"{W}/preferences/{{pref_key}}", None),
+    ("GET", f"{W}/runs/tasks", None),
+    ("GET", f"{W}/runs", None),
+    ("POST", f"{W}/runs", {"task": "boundary_test_cases", "params": {}}),
+    ("GET", f"{W}/runs/{{run_id}}", None),
+    ("POST", f"{W}/runs/{{run_id}}/approve", None),
+    ("POST", f"{W}/runs/{{run_id}}/reject", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -59,6 +65,8 @@ _WORKSPACE_ONLY = {
     f"{W}/conversations",
     f"{W}/preferences",
     f"{W}/preferences/{{pref_key}}",
+    f"{W}/runs/tasks",
+    f"{W}/runs",
 }
 
 
@@ -70,6 +78,7 @@ class World:
     suite_id: str
     test_case_id: str
     conversation_id: str
+    run_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -79,6 +88,7 @@ class World:
             "test_case_id": self.test_case_id,
             "conversation_id": self.conversation_id,
             "pref_key": "name",
+            "run_id": self.run_id,
         }
 
 
@@ -102,7 +112,17 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         f"{ws}/conversations/{conversation['id']}/messages", json={"text": "call me Al"}
     )
     assert said.status_code == 201
-    yield World(alice, bob, project["id"], suite["id"], case["id"], conversation["id"])
+    run = await alice.client.post(
+        f"{ws}/runs",
+        json={
+            "task": "boundary_test_cases",
+            "params": {"project": "Checkout", "field": "Age", "min": 1, "max": 2},
+        },
+    )
+    assert run.json()["status"] == "awaiting_approval"
+    yield World(
+        alice, bob, project["id"], suite["id"], case["id"], conversation["id"], run.json()["id"]
+    )
     await alice.client.aclose()
     await bob.client.aclose()
 
@@ -124,6 +144,9 @@ async def _alice_data_unchanged(world: World) -> None:
     assert len(conversation["messages"]) == 2
     prefs = (await alice.client.get(f"{ws}/preferences")).json()
     assert prefs == [{"key": "name", "value": "Al"}]
+    run = (await alice.client.get(f"{ws}/runs/{world.run_id}")).json()
+    assert run["status"] == "awaiting_approval"
+    assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
 
 
 @pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)

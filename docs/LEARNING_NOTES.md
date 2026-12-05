@@ -673,3 +673,45 @@ breaks touch-target measurements.
 - How do you add delight without hurting accessibility or performance?
 - What is the difference between graceful degradation and progressive enhancement?
 - Why derive insights with rules before reaching for a model, and how do you rank them?
+
+## M13: Agent runtime with approvals and audit
+
+**What.** FORGE can carry out a task for you, such as "create boundary test cases for Quantity
+between 1 and 10 in Checkout". It plans the steps, runs the safe ones, shows you exactly what
+it will save, and waits for you to approve. Every step is in an audit trail.
+
+**Why.** PRD criterion 6, and the rule that nothing changes your data without a human decision
+(ADR 0018).
+
+**How.** `forge_core/runtime/planner.py` turns a task into steps using a product's method.
+`service.py` runs them, stops before a writing tool, stores an approval request with a preview,
+and continues on approve. TESTFORGE adds tools (`tf.find_project`, `tf.boundary_cases`,
+`tf.create_draft_cases`) and methods in `testforge/agent/`. The assistant starts runs through a
+`StartRun` effect.
+
+**Concepts.** Hierarchical task networks (tasks, methods, primitive actions); human-in-the-loop
+control; least privilege (tools get scoped services, never a session); idempotency and double
+submits (row locks, 409); transactional outbox thinking (the write and its audit commit
+together); append-only audit logs; state machines for run and step status.
+
+**Testing.** Integration tests prove nothing is written before approval, the write happens
+exactly once, rejection skips it, failures are explained, and only the requester or an owner
+can decide. The isolation matrix proves another workspace cannot see or approve a run.
+Playwright approves a run in the browser and then finds the new draft cases.
+
+**Common failures.** Approving twice (the second must not write again); committing inside a
+tool (half-recorded steps); trusting the plan's arguments after generation (preview the
+resolved values instead); a filter that invalidates a parent query key and refetches stale
+mocks in tests.
+
+**Exercises.**
+1. Start a run with an unknown project and read its audit trail.
+2. Add a tool `tf.count_cases` and a method that reports counts without approval.
+3. Write a test where two approvals race (two clients) and check only one write happens.
+4. Draw the run state machine and mark which transitions need a person.
+
+**Interview questions.**
+- How do you let automation act safely on production data?
+- What belongs in an audit log, and why should it be append-only?
+- How do you make an "approve" button safe against double clicks?
+- When would you move work from the request to a background queue?

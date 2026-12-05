@@ -66,6 +66,7 @@ async def _app_error(_: Request, exc: AppError) -> JSONResponse:
 
 _DOMAIN_STATUS = {
     domain.NotFoundError: status.HTTP_404_NOT_FOUND,
+    domain.ForbiddenError: status.HTTP_403_FORBIDDEN,
     domain.ConflictError: status.HTTP_409_CONFLICT,
     domain.InvalidError: status.HTTP_422_UNPROCESSABLE_CONTENT,
 }

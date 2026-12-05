@@ -10,7 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-from forge_core.engine import Skill, SkillResult, TurnContext
+from forge_core.engine import Skill, SkillResult, StartRun, TurnContext
 from forge_core.engine.pipeline import compile_patterns
 from testforge.techniques.boundaries import TechniqueError, boundary_values, fmt, partitions
 from testforge.techniques.decision_table import decision_table
@@ -275,5 +275,59 @@ class RiskScore(_DesignSkill):
         )
 
 
+@dataclass(frozen=True)
+class PlanBoundaryCases(_DesignSkill):
+    """Turns a request into an agent run; the runtime stops for approval before saving."""
+
+    intent: str = "tf_plan_boundary_cases"
+    description: str = "Plan boundary test cases into a project (you approve before saving)"
+    examples: Sequence[str] = (
+        "create boundary test cases for Quantity between 1 and 10 in Checkout",
+    )
+    patterns: Sequence[re.Pattern[str]] = compile_patterns(
+        rf"(?:please )?(?:create|generate|write|add|make) (?:boundary(?: value)? )?(?:test )?cases "
+        rf"for (?:the )?(?P<field>[\w -]{{1,60}}?)(?: field)? (?:between|from) (?P<low>{NUM}) "
+        rf"(?:and|to) (?P<high>{NUM}) (?:in|into|for) (?:the )?"
+        rf"(?P<project>.{{1,200}}?)(?: project)?"
+    )
+    training: Sequence[str] = (
+        "create boundary test cases for age {range} in {project}",
+        "add boundary cases {range} to {project}",
+        "write test cases for the quantity field {range} in {project}",
+        "generate boundary tests {range} and save them in {project}",
+    )
+    prompt: str = (
+        'Tell me the field, range and project, like "create boundary test cases for Quantity '
+        'between 1 and 10 in Checkout".'
+    )
+
+    async def run(self, ctx: TurnContext, slots: Mapping[str, str]) -> SkillResult:
+        bounds = _range(slots)
+        project = slots.get("project")
+        field = slots.get("field") or "the field"
+        if bounds is None or not project:
+            return SkillResult(self.prompt)
+        low, high = bounds
+        params = {
+            "project": project,
+            "field": field,
+            "min": str(low),
+            "max": str(high),
+            "step": str(_step(low, high)),
+        }
+        return SkillResult(
+            f"Plan: find {project}, design boundary cases for {field} from {fmt(low)} to "
+            f"{fmt(high)}, then save them as drafts once you approve.",
+            effects=(StartRun("boundary_test_cases", params),),
+        )
+
+
 def design_skills() -> list[Skill]:
-    return [BoundaryValues(), Partitions(), Pairwise(), DecisionTable(), RiskScore()]
+    return [
+        PlanBoundaryCases(),
+        BoundaryValues(),
+        Partitions(),
+        Pairwise(),
+        DecisionTable(),
+        RiskScore(),
+    ]
