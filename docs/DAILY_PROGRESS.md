@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- M16: defects. Report from a failed test result (steps and note carried over), PNG and log
+  evidence, life cycle with fixed-in and verified-in builds, reopen count, duplicates, assignee
+  checked by a database key to memberships. Deterministic triage suggests a severity with
+  reasons and lists similar open defects. PRD criterion 8 is now Tested. ADR 0023. M15 merged
+  (PR #25).
 - M15: test runs. A run copies each ready case when it starts, so later edits never change what
   was executed. Record passed, failed, blocked or skipped with a note and per-step outcomes;
   complete or reopen; pass rate excludes skipped. Run pages with P/F/B/S and J/K keys. ADR 0022.
