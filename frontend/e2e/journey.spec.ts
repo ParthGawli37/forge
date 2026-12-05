@@ -155,7 +155,7 @@ test('the assistant answers QA questions from the knowledge base and cites it', 
 
   await page.getByRole('link', { name: 'Knowledge' }).click()
   await page.getByRole('searchbox').fill('flaky')
-  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
   await page.getByRole('link', { name: 'Flaky tests' }).click()
   await expect(page.getByRole('heading', { name: 'Flaky tests', level: 1 })).toBeVisible()
   expect(problems).toEqual([])
