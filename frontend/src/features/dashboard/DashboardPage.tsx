@@ -13,6 +13,7 @@ import { ReadinessRing } from './ReadinessRing'
 import { generateInsights } from './insights'
 import { InsightPanel } from './InsightPanel'
 import { levelFor, missionsFor, xpFor } from './stats'
+import { useAchievements } from './useAchievements'
 import { useStreak } from './useStreak'
 import { useWorkspaceStats } from './useWorkspaceStats'
 
@@ -32,7 +33,7 @@ function heroLine(ready: number, draft: number) {
 export function DashboardPage() {
   const { workspaceId = '' } = useParams()
   const me = useMe()
-  const { stats, error, projects, insightCases } = useWorkspaceStats(workspaceId)
+  const { stats, error, projects, insightCases, isPending } = useWorkspaceStats(workspaceId)
   const insightSig = JSON.stringify(insightCases)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate only when the cases change
   const insights = useMemo(() => generateInsights(insightCases), [insightSig])
@@ -57,6 +58,8 @@ export function DashboardPage() {
   const xp = xpFor(stats)
   const level = levelFor(xp)
   const missions = missionsFor(stats)
+  const achievements = useAchievements(me.data?.id ?? 'anon', stats, streak, !isPending && !error)
+  const earnedCount = achievements.filter((a) => a.earned).length
 
   return (
     <section className={['dash', hud && 'hud', hud && (lite || reduced) && 'hud-lite'].filter(Boolean).join(' ')}>
@@ -149,6 +152,25 @@ export function DashboardPage() {
                     <i style={{ '--p': m.progress } as CSSProperties} />
                   </div>
                   <span className="hint">{m.detail}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="panel">
+            <h2>
+              Achievements <span className="muted achievement-count">{earnedCount} of {achievements.length}</span>
+            </h2>
+            <ul className="achievements">
+              {achievements.map((a) => (
+                <li key={a.id} className={a.earned ? 'achievement earned' : 'achievement'} title={a.detail}>
+                  <span className="achievement-icon" aria-hidden="true">
+                    <Icon name={a.icon} />
+                  </span>
+                  <span>
+                    <strong>{a.title}</strong>
+                    <span className="visually-hidden">{a.earned ? ', earned' : ', locked'}</span>
+                    <span className="hint">{a.detail}</span>
+                  </span>
                 </li>
               ))}
             </ul>

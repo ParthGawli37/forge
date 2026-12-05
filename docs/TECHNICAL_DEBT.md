@@ -45,4 +45,5 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Screen-share capture path has no automated test (needs a real share prompt) | Fallback path and pure parts are tested | Add a Playwright test with a fake media stream | M10c |
 | Bug capture copies a report; nothing is stored | Defects arrive in M16 | M16: turn the capture into a draft defect with an attachment | M10c |
 | Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |
+| XP, levels and achievements are computed in the browser | Accurate for one user; no shared state needed yet | Team leaderboards or shared progression: serve them from core_audit_events | M10d |
 | Lite-mode detection uses hardwareConcurrency and deviceMemory (Chromium only) | Cheap heuristic | Measure frame times instead if users report jank | M10d |

@@ -19,6 +19,8 @@ The PRD and System Architecture Document are the source of truth; departures are
 - Tests alongside code. Never skip, disable or weaken a test to get green.
 - One milestone per PR. Update `docs/IMPLEMENTATION_STATUS.md`, `docs/TEST_RESULTS.md`,
   `docs/DAILY_PROGRESS.md` and `docs/LEARNING_NOTES.md` in the same PR. New decisions get an ADR.
+- UI work follows `docs/UX_PRINCIPLES.md` (persistent): engaging and futuristic, never at the cost of
+  usability, accessibility, accuracy or professional credibility. Every chart and XP point uses real data.
 - A feature is "Tested" only when automated tests pass, "Verified" only when CI is green on
   `main` and it was exercised by running it.
 

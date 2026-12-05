@@ -57,3 +57,5 @@
   holographic panels, mouse tilt, generated QA insight charts (risk matrix, suite coverage, readiness, design quality, priority
   mix) that lead with the most urgent finding, radial quick actions and a lite
   mode for phones, low-power devices and reduced motion. Screenshots sent to Parth.
+- Parth set a persistent UX principle: recorded in docs/UX_PRINCIPLES.md (linked from CLAUDE.md,
+  roadmap and ADR index, ADR 0016). Added achievements (8 badges from real work) to mission control.

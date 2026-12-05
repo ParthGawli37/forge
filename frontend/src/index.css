@@ -6,7 +6,7 @@
  *   laptop  >= 1024   full sidebar
  *   large   >= 1600   content capped and centred so lines stay readable
  * Motion: every animation is decorative and is switched off under prefers-reduced-motion.
- * HUD mode (ADR 0013) layers holographic styling on mission control only.
+ * HUD mode (ADR 0014) layers holographic styling on mission control only.
  */
 :root {
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -370,7 +370,17 @@ dialog[open] { animation: rise 0.25s var(--ease) both; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.95); } }
 .fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
 
-/* ---------- HUD mode (ADR 0013): holographic panels on mission control ---------- */
+/* ---------- achievements ---------- */
+.achievement-count { font-size: 0.8rem; font-weight: 500; margin-left: 0.4rem; text-shadow: none; }
+.achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.5rem; }
+.achievement { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.65rem; border-radius: 10px; border: 1px dashed var(--line-strong); color: var(--muted); } /* locked: muted colour, not opacity, so text keeps AA contrast */
+.achievement strong { display: block; font-size: 0.86rem; }
+.achievement .hint { display: block; margin: 0.1rem 0 0; }
+.achievement-icon { width: 2rem; height: 2rem; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgb(148 163 184 / 0.12); color: var(--muted); }
+.achievement.earned { color: var(--text); border-style: solid; border-color: rgb(251 191 36 / 0.45); background: rgb(251 191 36 / 0.06); }
+.achievement.earned .achievement-icon { background: radial-gradient(circle, rgb(251 191 36 / 0.35), rgb(251 191 36 / 0.08)); color: var(--amber); box-shadow: 0 0 14px -2px rgb(251 191 36 / 0.7); }
+
+/* ---------- HUD mode (ADR 0014): holographic panels on mission control ---------- */
 .hero-side { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; justify-content: flex-end; }
 .hud-toggle[aria-pressed='true'] { color: var(--cyan); border-color: rgb(34 211 238 / 0.6); box-shadow: var(--glow); }
 .segmented { display: inline-flex; gap: 0.3rem; }

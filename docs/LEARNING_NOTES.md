@@ -644,6 +644,8 @@ limited to the dashboard so working screens stay plain and fast (ADR 0014).
   severity; `generateInsights` sorts by severity so the dashboard leads with what needs
   attention. `Bars3D` renders any spec. (A decorative globe was tried first; Parth wanted
   charts that mean something in QA, so it was replaced.)
+- `achievements.ts`: badges as pure rules over workspace numbers; `useAchievements` celebrates
+  newly earned ones once and remembers the seen set. Recorded with the UX principles in ADR 0016.
 - `RadialMenu.tsx` places items with `cos`/`sin` of angles from 90° to 180°, passed to CSS as
   variables.
 

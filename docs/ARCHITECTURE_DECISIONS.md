@@ -3,6 +3,8 @@
 Full records live in [`adr/`](adr/). This page is the index and the log of departures from
 the PRD and System Architecture Document (SAD).
 
+All interface work also follows the persistent [UX principles](UX_PRINCIPLES.md) (Parth, 5 Dec 2026).
+
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0001](adr/0001-modular-monolith-in-a-monorepo.md) | Modular monolith in a monorepo; boundaries enforced by import-linter | Accepted |
@@ -15,6 +17,7 @@ the PRD and System Architecture Document (SAD).
 | [0013](adr/0013-control-center-ui-gamification-and-bug-capture.md) | Control-center UI, derived XP and missions, canvas 3D chart, command palette, quick bug capture | Accepted |
 | [0017](adr/0017-device-lab-local-agent.md) | Device lab as the first toolset of the local agent (FR-09): loopback stream plane with backend-signed tickets, ADB and scrcpy, headless emulator, deterministic exploration capture | Proposed |
 | [0014](adr/0014-hud-mode-holographic-dashboard.md) | HUD mode on mission control: holographic panels, CSS 3D tilt, generated QA insight charts, radial quick actions, lite mode | Accepted |
+| [0016](adr/0016-ux-principles-and-achievements.md) | Persistent UX principles (UX_PRINCIPLES.md); achievements derived from real work, celebrated once | Accepted |
 | [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
 | [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |

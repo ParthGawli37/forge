@@ -5,6 +5,8 @@ the work; [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) records where eac
 
 Each milestone is one pull request that leaves `main` green.
 
+**UX principle (persistent):** every UI milestone follows [UX_PRINCIPLES.md](UX_PRINCIPLES.md): easy, engaging, futuristic and gamified, never at the cost of usability, accessibility, accuracy or credibility.
+
 ## Phase 1–2: requirements and engineering foundation
 
 | # | Milestone | Status |
