@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M14 | 301 passed (5 provider integration; isolation +8 routes); forge-core 66 (11 provider, secret box and network) | 63 passed (2 new: models page) | Playwright 96 passed (new: connect a fake OpenAI-compatible model, check, try, assistant answer labelled; models page x 5 viewports) | Local |
 | 2026-12-05 | M10e | not changed | 59 passed after merging M13c (new: dashboard shows server XP, streak and badge progress and celebrates once; achievement helpers. Removed: browser XP, level and visit-streak tests, now covered by backend progress tests) | Playwright 90 passed after merging M13c (activity journey caught a stale cached /progress; fixed by refetching on mount) | Local |
 | 2026-12-05 | M13c | 281 passed (15 transfer unit; 4 transfer integration; isolation +3 upload routes) | 61 passed (1 new: import and export page) | Playwright 90 passed (new: import and download journey; page x 5 viewports) | Local |
 | 2026-12-05 | M13b | 256 passed (5 progress unit; 6 activity integration; isolation +7 routes, new cross-workspace activity test); forge-core 63 passed | 60 passed after rebasing on M10d (2 new: activity page, helpers) | Playwright 84 passed (new: activity journey; activity page x 5 viewports) | Local |

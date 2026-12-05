@@ -17,6 +17,9 @@ the frontend with Vite.
 | `LOG_LEVEL` | No | `INFO` | |
 | `SESSION_COOKIE_SECURE` | No | `true` | Must stay `true` in production (HTTPS). `false` only for plain-http local development |
 | `SESSION_TTL_HOURS` | No | `336` | Session lifetime (14 days) |
+| `PROVIDER_KEYS_ENCRYPTION_KEY` | To save model API keys | `python -c "from forge_core.secrets import generate_key; print(generate_key())"` | AES-256 key for provider API keys (ADR 0021). Keep it secret and backed up: without it saved keys can't be used. Rotate by putting a new key first, comma-separated, and re-saving keys |
+| `ALLOW_PRIVATE_PROVIDER_URLS` | No | `true` | Lets provider addresses point at this machine or a private network (Ollama, LM Studio). Defaults to true only when `ENVIRONMENT=local` |
+| `REGISTER_LIMIT_PER_HOUR` | No | `10` | Sign-ups per client IP per hour. Raised only for automated end-to-end runs |
 
 Secrets come only from the environment. Nothing secret is committed or sent to the frontend.
 

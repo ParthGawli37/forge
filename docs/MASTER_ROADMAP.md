@@ -27,10 +27,10 @@ Each milestone is one pull request that leaves `main` green.
 | M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | Verified (PR #16) |
 | M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | Verified (PR #15) |
 | M13 | Agent runtime: HTN-lite planner, runs, approval before writes, audit log, chat-started runs, Runs page | Verified (PR #19) |
-| M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | In progress |
-| M10e | Mission control and Activity use server-computed XP, streaks and achievements; Activity and Runs restyled | In progress |
-| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026) | Not started |
-| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | In progress |
+| M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | Verified (PR #21) |
+| M10e | Mission control and Activity use server-computed XP, streaks and achievements; Activity and Runs restyled | Verified (PR #23) |
+| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | Verified (PR #22) |
+| M14 | Bring-your-own-key models: OpenAI-compatible and Anthropic adapters, encrypted keys, Owner-managed connections, check and try, assistant falls back to the model, usage log, Models page (ADR 0021) | In progress |
 
 ## Phase 3: walking skeleton
 

@@ -57,3 +57,8 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | PDF export uses reportlab's built-in fonts (Latin-1 only) | No font files to ship | Users write test cases in non-Latin scripts: embed a Unicode font such as Noto Sans | M13c |
 | Import commits by re-uploading the file instead of a stored, signed upload | Nothing to store or expire; 5 MB cap | Files grow, or uploads come from slow connections | M13c |
 | Only test cases import and export | Matches the first ask | Defects (M16), runs (M15), activity and reports (M19) | M13c |
+| Provider destination is checked before each call, but DNS could change between check and request (rebinding) | Owner-only configuration; link-local always refused | Multi-tenant hosting: pin the resolved IP for the request or use an egress proxy | M14 |
+| Model answers are not streamed | Short answers; simpler UI | Long answers feel slow | M14 |
+| Keys are per workspace, not per user | One owner configures for the team | Users want their own personal keys | M14 |
+| No command to re-encrypt keys after rotating the encryption key | Rotation keeps old keys readable | First real rotation | M14 |
+| No cost estimate per call (tokens only) | Prices change often | Users ask what a month costs | M14 |

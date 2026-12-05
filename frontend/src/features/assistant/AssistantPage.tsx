@@ -111,6 +111,11 @@ function Conversation({ workspaceId, conversationId }: { workspaceId: string; co
           <li key={m.id} className={`message ${m.role}`}>
             <span className="visually-hidden">{m.role === 'user' ? 'You' : 'FORGE'}: </span>
             {m.content}
+            {m.answered_by && (
+              <small className="muted" style={{ display: 'block', marginTop: '0.25rem' }}>
+                Answered by {m.answered_by}, an external model connected with your workspace's key.
+              </small>
+            )}
           </li>
         ))}
         {send.isPending && (

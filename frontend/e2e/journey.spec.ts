@@ -251,3 +251,37 @@ test('a tester imports test cases from a spreadsheet and downloads them as Excel
   await expect(page.getByRole('link', { name: 'Refund' })).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('an owner connects their own model and the assistant uses it only when FORGE cannot answer', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Alan')
+  await page.getByRole('link', { name: 'Models', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible()
+  await page.getByLabel('Provider').selectOption('custom')
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Lab model')
+  await page.getByRole('textbox', { name: 'Model', exact: true }).fill('fake-qa-model')
+  await page.getByLabel('Server address').fill('http://127.0.0.1:4599/v1')
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  const connections = page.getByRole('list', { name: 'Connections' })
+  await expect(connections).toContainText('Lab model')
+  await expect(connections).toContainText('used for the assistant')
+
+  await page.getByRole('button', { name: 'Check connection' }).click()
+  await expect(connections).toContainText('Connected')
+  await expect(connections).toContainText('Models available: fake-qa-model')
+  await page.getByRole('button', { name: 'Try it' }).click()
+  await expect(page.getByRole('status', { name: 'Answer from Lab model' })).toContainText('Fake model reply to:')
+
+  await page.getByRole('link', { name: 'Assistant', exact: true }).click()
+  await page.getByRole('button', { name: 'New conversation' }).click()
+  const say = async (text: string) => {
+    await page.getByRole('textbox', { name: 'Message' }).fill(text)
+    await page.getByRole('button', { name: 'Send' }).click()
+  }
+  await say('hello')
+  await expect(page.locator('.message.assistant').last()).toContainText('Hello Alan')
+  await say('what is the capital of peru')
+  await expect(page.getByText('Fake model reply to: what is the capital of peru')).toBeVisible()
+  await expect(page.getByText('Answered by Lab model (fake-qa-model)', { exact: false })).toBeVisible()
+  expect(problems).toEqual([])
+})

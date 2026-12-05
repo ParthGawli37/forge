@@ -32,6 +32,9 @@ export const queryKeys = {
   progress: (workspaceId: string, tz: string) => ['w', workspaceId, 'activity', 'progress', tz] as const,
   timeEntries: (workspaceId: string) => ['w', workspaceId, 'activity', 'time-entries'] as const,
   timeCategories: (workspaceId: string) => ['w', workspaceId, 'activity', 'categories'] as const,
+  providers: (workspaceId: string) => ['w', workspaceId, 'providers'] as const,
+  providerKinds: (workspaceId: string) => ['w', workspaceId, 'providers', 'kinds'] as const,
+  providerUsage: (workspaceId: string) => ['w', workspaceId, 'providers', 'usage'] as const,
   // The knowledge base is global reference content, the same for every workspace.
   knowledgeArticles: ['knowledge', 'articles'] as const,
   knowledgeArticle: (slug: string) => ['knowledge', 'articles', slug] as const,

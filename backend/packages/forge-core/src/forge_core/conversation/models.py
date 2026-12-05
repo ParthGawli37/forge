@@ -72,6 +72,14 @@ class Message(Base):
     trace: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
+    @property
+    def answered_by(self) -> str | None:
+        """The external model that wrote this reply ("Claude (claude-sonnet-5-5)"), if any."""
+        for step in self.trace or []:
+            if isinstance(step, str) and step.startswith("model answered: "):
+                return step.removeprefix("model answered: ")
+        return None
+
 
 class Preference(Base):
     """Facts a user asked FORGE to remember, per workspace (memory, PRD FR-04)."""

@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- M14: bring-your-own-key models. Anthropic and OpenAI-compatible adapters (OpenAI, Gemini, Groq,
+  OpenRouter, NVIDIA NIM, Ollama, custom), keys encrypted with AES-GCM, Owner-managed
+  connections, check and try, the assistant asks the model only when FORGE has no answer and
+  labels the reply, usage log, Models page. ADR 0021. M13b and M13c merged (PRs #21, #22).
 - M10e: mission control now shows XP, level, streak and achievements from `GET /progress`, so
   numbers match the Activity page and count real work only (the browser-side estimate and the
   visit streak are gone). Activity restyled: progress panel with badge progress, 7-day pulse
