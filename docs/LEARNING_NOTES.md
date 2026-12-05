@@ -162,3 +162,50 @@ limits that only key on IP (one attacker, many accounts) or only on account (man
 - What do `HttpOnly`, `Secure` and `SameSite=Lax` each protect against?
 - How does a custom request header defend against CSRF?
 - Why store a hash of the session token rather than the token itself?
+
+---
+
+## M5: Workspaces and tenancy
+
+**What.** Workspaces and memberships (Owner, Member); a personal workspace for every new
+account; `/w/{workspace_id}` routes behind a `WorkspaceCtx` dependency; member management with a
+last-Owner guard; the plumbing for Postgres row-level security (a per-transaction setting and a
+runtime database role that owns nothing); and an isolation harness that fails when a new tenant
+route has no isolation test.
+
+**Why.** Every team product needs a tenant boundary, and adding one later means migrating every
+table and query (MVP ADR-003). Enforcing it twice, in code and in the database, means one missed
+filter does not leak data (ADR 0005).
+
+**How.** `workspace_context` loads the membership for the path's workspace and the current user,
+returns 404 if there is none, and calls `set_workspace()`, which runs
+`set_config('app.workspace_id', ..., true)`. Because `true` makes the setting transaction-local,
+an `after_begin` listener re-applies it to each new transaction on the session. RLS policies (M6)
+compare each row's `workspace_id` with that setting. The API connects as `forge_app`, which has
+data privileges only; table owners bypass RLS, so the owner role is used only for migrations.
+
+**Concepts.** Multi-tenancy models (shared schema, schema per tenant, database per tenant);
+row-level security and why owners bypass it; Postgres default privileges; transaction-local
+settings; 404 vs 403 for authorisation; invariant guards such as "at least one Owner".
+
+**Testing.** Integration tests for registration's workspace, creating and listing, adding,
+promoting, demoting and removing members, Member restrictions, leaving, and the last-Owner
+rule. The isolation matrix sends every workspace route as a non-member and expects 404 with
+nothing changed; a meta-test walks the app's routes and fails if one is missing. Two tests guard
+the RLS plumbing: the setting survives a commit, and the runtime role owns no tables and cannot
+bypass RLS.
+
+**Common failures.** Returning 403 to non-members (leaks existence); `SET LOCAL` lost after a
+commit; the API connecting as the table owner so RLS silently does nothing; forgetting the
+isolation case for a new route (the meta-test catches it); demoting the only Owner.
+
+**Exercises.**
+1. Add a new route under `/w/{workspace_id}` without an isolation case and run the tests.
+2. In `psql`, connect as `forge_app` and try `CREATE TABLE x (id int);`. Explain the error.
+3. Remove the `after_begin` listener and see which test fails.
+
+**Interview questions.**
+- Compare shared-schema, schema-per-tenant and database-per-tenant multi-tenancy.
+- Why do table owners bypass row-level security, and how do you design around it?
+- Should a request for another tenant's resource return 403 or 404? Why?
+- How do you make sure every new endpoint is covered by authorisation tests?

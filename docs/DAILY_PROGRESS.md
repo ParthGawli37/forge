@@ -14,4 +14,6 @@
   approval requests, audit events) land in M13 as `core_` tables.
 - M4 (auth) built on a stacked branch while PR #4 runs CI: Argon2id, cookie sessions, CSRF
   header, rate limits, per-test rollback; 43 tests pass locally.
+- M4 merged (PR #5). M5 (workspaces, Owner/Member, workspace context, RLS plumbing with a
+  non-owner `forge_app` role, isolation harness) built: 61 tests pass.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

@@ -19,16 +19,20 @@ Last updated: 2026-12-05
 | Health endpoint with DB ping | Verified | PR #2, integration tests |
 | ModelProvider contract, FakeProvider | Tested | M3 unit tests |
 | Three-package layout with layers contract | Tested | M3; all three contracts checked both ways locally |
-| Users, sessions, Argon2id, cookie auth | Tested | M4 integration tests |
-| CSRF header middleware | Tested | M4 |
-| Login and register rate limits | Tested | M4 |
-| Per-test transaction rollback | Tested | M4 conftest |
+| Users, sessions, Argon2id, cookie auth | Verified | M4, CI green on main |
+| CSRF header middleware | Verified | M4 |
+| Login and register rate limits | Verified | M4 |
+| Per-test transaction rollback | Verified | M4 conftest, CI |
+| Workspaces, memberships, personal workspace on register | Tested | M5 |
+| Owner/Member permissions, last-Owner guard | Tested | M5 |
+| Workspace context (404 for non-members) and isolation harness with route meta-test | Tested | M5 |
+| RLS setting per transaction; non-owner runtime role | Tested (plumbing) | M5; policies arrive with the first `tf_` table in M6 |
 
 ## PRD acceptance criteria
 
 | # | Criterion | Status | Milestone |
 | --- | --- | --- | --- |
-| 1 | Register and log in | Tested (M4: 21 auth tests; register, me, logout checked with curl against uvicorn) | M4 |
+| 1 | Register and log in | Verified (M4 merged with green CI; register, me, logout checked with curl against uvicorn) | M4 |
 | 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | Not started | M10–M13 |
 | 3 | Conversational context | Not started | M9 |
 | 4 | Retrieve relevant QA knowledge | Not started | M11 |

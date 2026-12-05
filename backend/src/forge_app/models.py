@@ -5,8 +5,9 @@ would propose dropping its table, and CI's `alembic check` would fail.
 """
 
 from forge_app.platform.auth.models import Session, User
+from forge_app.platform.workspaces.models import Membership, Workspace
 from forge_core.db import Base
 
 metadata = Base.metadata
 
-__all__ = ["Session", "User", "metadata"]
+__all__ = ["Membership", "Session", "User", "Workspace", "metadata"]

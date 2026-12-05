@@ -9,6 +9,9 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Client IP is the direct peer; no trusted-proxy handling | No proxy yet | Choosing hosting (M21): read X-Forwarded-For from trusted proxies only | M4 |
 | Registration reveals whether an email exists (409) | Usability; rate limited | Before public launch, consider email verification flow | M4 |
 | No password reset or email verification yet | Needs an email provider (approval) | M20 or when an email service is approved | M4 |
+| Members are added by email only if they already have an account | No email provider yet (needs approval) | Email invitations when a provider is approved | M5 |
+| Test transactions share one `now()`, so creation-order assertions compare sets | Transaction-per-test design | If ordering tests matter, use `clock_timestamp()` defaults | M5 |
+| The runtime role can write `alembic_version` | Default privileges cover all tables | Revoke on `alembic_version` in M21 hardening | M5 |
 | Expired sessions are purged only on login | Simple | Add a scheduled cleanup with background jobs | M4 |
 | No license file (all rights reserved by default) | Open question for Parth | Before any external sharing | M1 |
 | Frontend uses oxlint, not ESLint | Vite template default | A needed rule is missing in oxlint | M1 |
