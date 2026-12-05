@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- M19: reports. Each project has a Report page. It shows findings (critical defects open, pass
+  rate swings, ready cases never run, flaky tests, reopen rate, incomplete cases), headline
+  numbers, the pass rate of the last 10 runs, the latest result per case, and defects opened and
+  closed per week. Each finding states the data it is based on. Download as Excel, PDF or Word.
+  Project cards now show active and critical defects and the last pass rate. ADR 0026. M18
+  merged (PR #28).
 - M18: Learning Lab. Six short missions (boundaries, partitions, bug report, severity and
   priority, decision table, reading a Playwright failure) with structured answers. Rules grade
   each answer and the feedback says exactly what to fix. Pass at 70% for 25 XP once. Skill

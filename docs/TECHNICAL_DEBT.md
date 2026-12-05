@@ -76,3 +76,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Learning Lab missions are defined in code | Six missions, reviewed like code, tested with model answers | Content authors who aren't developers: move missions to Markdown or YAML with a schema |
 | Bug-report grading checks structure, not meaning | Deterministic and explainable (ADR 0025) | Learners game the checks: add an optional, clearly labelled model review that never changes the score |
 | Skill level is the best score, with no decay or spaced repetition | Simple and evidence-based | Learners want practice plans: schedule reviews of weak skills |
+| Reports are computed on every request | Always current; about six grouped queries per project | Slow pages on large workspaces: nightly summary tables or a short cache |
+| No point-in-time or cross-project report | Current state per project covers the MVP | Managers want release sign-off snapshots or portfolio views |
+| Report page uses tables and meters, no charts | Accessible and structural; redesign can chart the same API | Users want visual trends |

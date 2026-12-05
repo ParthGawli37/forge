@@ -731,6 +731,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_w__workspace_id__projects__project_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/report/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Report */
+        get: operations["export_report_api_v1_w__workspace_id__projects__project_id__report_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/projects/{project_id}/suites": {
         parameters: {
             query?: never;
@@ -890,6 +924,23 @@ export interface paths {
          *     with the provider's reason, and are logged in usage like any call.
          */
         post: operations["try_connection_api_v1_w__workspace_id__providers__connection_id__try_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/reports/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["get_overview_api_v1_w__workspace_id__reports_overview_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1368,6 +1419,29 @@ export interface components {
              */
             mapping?: string | null;
         };
+        /** CaseMetricsRead */
+        CaseMetricsRead: {
+            /** Active */
+            active: number;
+            /** By Priority */
+            by_priority: {
+                [key: string]: number;
+            };
+            /** Complete */
+            complete: number;
+            /** Draft */
+            draft: number;
+            /** Last Results */
+            last_results: {
+                [key: string]: number;
+            };
+            /** Never Executed Ready */
+            never_executed_ready: number;
+            /** Readiness */
+            readiness: number | null;
+            /** Ready */
+            ready: number;
+        };
         /** CheckRead */
         CheckRead: {
             connection: components["schemas"]["ConnectionRead"];
@@ -1609,6 +1683,31 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** DefectMetricsRead */
+        DefectMetricsRead: {
+            /** Active */
+            active: number;
+            /** Active By Severity */
+            active_by_severity: {
+                [key: string]: number;
+            };
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Median Days To Close */
+            median_days_to_close: number | null;
+            /** Reopen Rate */
+            reopen_rate: number | null;
+            /** Reopened */
+            reopened: number;
+            /** Resolved */
+            resolved: number;
+            /** Total */
+            total: number;
+            /** Weekly */
+            weekly: components["schemas"]["WeekPointRead"][];
+        };
         /** DefectPage */
         DefectPage: {
             /** Items */
@@ -1821,6 +1920,13 @@ export interface components {
             reply: components["schemas"]["MessageRead"];
             user_message: components["schemas"]["MessageRead"];
         };
+        /** FlakyTestRead */
+        FlakyTestRead: {
+            /** Count */
+            count: number;
+            /** Title */
+            title: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1914,6 +2020,18 @@ export interface components {
             created: number;
             /** Suites Created */
             suites_created: number;
+        };
+        /** InsightRead */
+        InsightRead: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "warning" | "info" | "good";
+            /** Reasons */
+            reasons: string[];
+            /** Text */
+            text: string;
         };
         /** IssueRead */
         IssueRead: {
@@ -2215,6 +2333,28 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ProjectOverviewRead */
+        ProjectOverviewRead: {
+            /** Active Cases */
+            active_cases: number;
+            /** Active Defects */
+            active_defects: number;
+            /** Critical Defects */
+            critical_defects: number;
+            /** Last Pass Rate */
+            last_pass_rate: number | null;
+            /** Last Run At */
+            last_run_at: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Ready Cases */
+            ready_cases: number;
+        };
         /** ProjectRead */
         ProjectRead: {
             /**
@@ -2236,6 +2376,31 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ProjectReportRead */
+        ProjectReportRead: {
+            cases: components["schemas"]["CaseMetricsRead"];
+            defects: components["schemas"]["DefectMetricsRead"];
+            /** Flaky */
+            flaky: components["schemas"]["FlakyTestRead"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Insights */
+            insights: components["schemas"]["InsightRead"][];
+            /** Open Runs */
+            open_runs: number;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Project Name */
+            project_name: string;
+            /** Trend */
+            trend: components["schemas"]["TrendPointRead"][];
         };
         /** ProjectUpdate */
         ProjectUpdate: {
@@ -2784,6 +2949,24 @@ export interface components {
             note: string;
             to: components["schemas"]["DefectStatus"];
         };
+        /** TrendPointRead */
+        TrendPointRead: {
+            /** Executed */
+            executed: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Finished
+             * Format: date-time
+             */
+            finished: string;
+            /** Name */
+            name: string;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /** Source */
+            source: string;
+        };
         /** TriageBody */
         TriageBody: {
             /**
@@ -2875,6 +3058,18 @@ export interface components {
             valid: boolean;
             /** Value */
             value: string;
+        };
+        /** WeekPointRead */
+        WeekPointRead: {
+            /** Closed */
+            closed: number;
+            /** Opened */
+            opened: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
         };
         /** WorkspaceCreate */
         WorkspaceCreate: {
@@ -4665,6 +4860,75 @@ export interface operations {
             };
         };
     };
+    get_report_api_v1_w__workspace_id__projects__project_id__report_get: {
+        parameters: {
+            query?: {
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectReportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_api_v1_w__workspace_id__projects__project_id__report_export_get: {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "pdf" | "docx";
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_suites_api_v1_w__workspace_id__projects__project_id__suites_get: {
         parameters: {
             query?: never;
@@ -5123,6 +5387,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TryRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_v1_w__workspace_id__reports_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOverviewRead"][];
                 };
             };
             /** @description Validation Error */

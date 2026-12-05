@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
@@ -6,6 +6,7 @@ import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useFx } from '../../components/fx/fxContext'
 import { useWorkspaceStats } from '../dashboard/useWorkspaceStats'
+import { percent } from '../test-runs/format'
 
 /** The projects page: the same panel as on the dashboard, as the page's main heading. */
 export function ProjectsPage() {
@@ -25,6 +26,12 @@ export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
   const [description, setDescription] = useState('')
   const { projects, stats } = useWorkspaceStats(workspaceId)
   const perProject = new Map(stats.perProject.map((p) => [p.id, p]))
+  const overview = useQuery({
+    queryKey: queryKeys.overview(workspaceId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/w/{workspace_id}/reports/overview', { params: { path: { workspace_id: workspaceId } } })),
+  })
+  const health = new Map(overview.data?.map((o) => [o.project_id, o]))
 
   const create = useMutation({
     mutationFn: async () =>
@@ -81,6 +88,7 @@ export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
           const s = perProject.get(p.id)
           const live = s ? s.total - s.deprecated : 0
           const readiness = s && live ? s.ready / live : 0
+          const h = health.get(p.id)
           return (
             <li key={p.id} className="panel project-card">
               <Link to={`/w/${workspaceId}/projects/${p.id}`}>{p.name}</Link>
@@ -100,6 +108,12 @@ export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
                 <span className="badge ready">{s?.ready ?? 0} ready</span>
                 <span className="badge draft">{s?.draft ?? 0} draft</span>
               </div>
+              {h && (
+                <p className="muted">
+                  {h.active_defects} active defect(s){h.critical_defects ? `, ${h.critical_defects} critical` : ''} ·{' '}
+                  {h.last_pass_rate === null ? 'no completed run yet' : `last run ${percent(h.last_pass_rate)} passed`}
+                </p>
+              )}
             </li>
           )
         })}

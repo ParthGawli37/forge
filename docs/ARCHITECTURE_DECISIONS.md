@@ -28,6 +28,7 @@ All interface work also follows the persistent [UX principles](UX_PRINCIPLES.md)
 | [0023](adr/0023-defects-life-cycle-and-evidence.md) | Defects with a life-cycle state machine, verification builds, PNG and log evidence, triage help | Accepted |
 | [0024](adr/0024-playwright-import-with-draft-defects.md) | Playwright import as a test run; draft defects reviewed by a person in one audited decision | Accepted |
 | [0025](adr/0025-learning-lab-missions-graded-by-rules.md) | Learning Lab missions with structured answers graded by deterministic rules; 25 XP for a first pass | Accepted |
+| [0026](adr/0026-reports-from-stored-data.md) | Project reports and workspace overview computed on request by pure functions; findings from fixed rules; Excel, PDF and Word exports | Accepted |
 | [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
 | [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |

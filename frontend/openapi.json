@@ -475,6 +475,67 @@
         "title": "Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post",
         "type": "object"
       },
+      "CaseMetricsRead": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "by_priority": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Priority",
+            "type": "object"
+          },
+          "complete": {
+            "title": "Complete",
+            "type": "integer"
+          },
+          "draft": {
+            "title": "Draft",
+            "type": "integer"
+          },
+          "last_results": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Last Results",
+            "type": "object"
+          },
+          "never_executed_ready": {
+            "title": "Never Executed Ready",
+            "type": "integer"
+          },
+          "readiness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Readiness"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "active",
+          "ready",
+          "draft",
+          "complete",
+          "readiness",
+          "by_priority",
+          "never_executed_ready",
+          "last_results"
+        ],
+        "title": "CaseMetricsRead",
+        "type": "object"
+      },
       "CheckRead": {
         "properties": {
           "connection": {
@@ -1113,6 +1174,82 @@
         "title": "DefectCreate",
         "type": "object"
       },
+      "DefectMetricsRead": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "integer"
+          },
+          "active_by_severity": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Active By Severity",
+            "type": "object"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Status",
+            "type": "object"
+          },
+          "median_days_to_close": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Days To Close"
+          },
+          "reopen_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reopen Rate"
+          },
+          "reopened": {
+            "title": "Reopened",
+            "type": "integer"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/WeekPointRead"
+            },
+            "title": "Weekly",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total",
+          "active",
+          "active_by_severity",
+          "by_status",
+          "weekly",
+          "median_days_to_close",
+          "reopened",
+          "resolved",
+          "reopen_rate"
+        ],
+        "title": "DefectMetricsRead",
+        "type": "object"
+      },
       "DefectPage": {
         "properties": {
           "items": {
@@ -1748,6 +1885,24 @@
         "title": "ExchangeRead",
         "type": "object"
       },
+      "FlakyTestRead": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "count"
+        ],
+        "title": "FlakyTestRead",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2011,6 +2166,37 @@
           "suites_created"
         ],
         "title": "ImportResultRead",
+        "type": "object"
+      },
+      "InsightRead": {
+        "properties": {
+          "level": {
+            "enum": [
+              "warning",
+              "info",
+              "good"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "text",
+          "reasons"
+        ],
+        "title": "InsightRead",
         "type": "object"
       },
       "IssueRead": {
@@ -2804,6 +2990,70 @@
         "title": "ProjectCreate",
         "type": "object"
       },
+      "ProjectOverviewRead": {
+        "properties": {
+          "active_cases": {
+            "title": "Active Cases",
+            "type": "integer"
+          },
+          "active_defects": {
+            "title": "Active Defects",
+            "type": "integer"
+          },
+          "critical_defects": {
+            "title": "Critical Defects",
+            "type": "integer"
+          },
+          "last_pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Pass Rate"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "ready_cases": {
+            "title": "Ready Cases",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "project_id",
+          "name",
+          "active_cases",
+          "ready_cases",
+          "active_defects",
+          "critical_defects",
+          "last_pass_rate",
+          "last_run_at"
+        ],
+        "title": "ProjectOverviewRead",
+        "type": "object"
+      },
       "ProjectRead": {
         "properties": {
           "created_at": {
@@ -2838,6 +3088,68 @@
           "updated_at"
         ],
         "title": "ProjectRead",
+        "type": "object"
+      },
+      "ProjectReportRead": {
+        "properties": {
+          "cases": {
+            "$ref": "#/components/schemas/CaseMetricsRead"
+          },
+          "defects": {
+            "$ref": "#/components/schemas/DefectMetricsRead"
+          },
+          "flaky": {
+            "items": {
+              "$ref": "#/components/schemas/FlakyTestRead"
+            },
+            "title": "Flaky",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "insights": {
+            "items": {
+              "$ref": "#/components/schemas/InsightRead"
+            },
+            "title": "Insights",
+            "type": "array"
+          },
+          "open_runs": {
+            "title": "Open Runs",
+            "type": "integer"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "project_name": {
+            "title": "Project Name",
+            "type": "string"
+          },
+          "trend": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPointRead"
+            },
+            "title": "Trend",
+            "type": "array"
+          }
+        },
+        "required": [
+          "project_id",
+          "project_name",
+          "generated_at",
+          "cases",
+          "open_runs",
+          "trend",
+          "defects",
+          "flaky",
+          "insights"
+        ],
+        "title": "ProjectReportRead",
         "type": "object"
       },
       "ProjectUpdate": {
@@ -4276,6 +4588,52 @@
         "title": "TransitionBody",
         "type": "object"
       },
+      "TrendPointRead": {
+        "properties": {
+          "executed": {
+            "title": "Executed",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "finished": {
+            "format": "date-time",
+            "title": "Finished",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "finished",
+          "pass_rate",
+          "executed",
+          "failed"
+        ],
+        "title": "TrendPointRead",
+        "type": "object"
+      },
       "TriageBody": {
         "properties": {
           "actual_result": {
@@ -4514,6 +4872,30 @@
           "reason"
         ],
         "title": "ValueOut",
+        "type": "object"
+      },
+      "WeekPointRead": {
+        "properties": {
+          "closed": {
+            "title": "Closed",
+            "type": "integer"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "opened",
+          "closed"
+        ],
+        "title": "WeekPointRead",
         "type": "object"
       },
       "WorkspaceCreate": {
@@ -7604,6 +7986,145 @@
         ]
       }
     },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/report": {
+      "get": {
+        "operationId": "get_report_api_v1_w__workspace_id__projects__project_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectReportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/report/export": {
+      "get": {
+        "operationId": "export_report_api_v1_w__workspace_id__projects__project_id__report_export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "pdf",
+                "docx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/api/v1/w/{workspace_id}/projects/{project_id}/suites": {
       "get": {
         "operationId": "list_suites_api_v1_w__workspace_id__projects__project_id__suites_get",
@@ -8420,6 +8941,53 @@
         "summary": "Try Connection",
         "tags": [
           "providers"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/reports/overview": {
+      "get": {
+        "operationId": "get_overview_api_v1_w__workspace_id__reports_overview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectOverviewRead"
+                  },
+                  "title": "Response Get Overview Api V1 W  Workspace Id  Reports Overview Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Overview",
+        "tags": [
+          "reports"
         ]
       }
     },
