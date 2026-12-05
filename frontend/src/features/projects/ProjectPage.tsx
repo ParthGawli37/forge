@@ -118,6 +118,9 @@ export function ProjectPage() {
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/test-runs`}>
             Test runs
           </Link>
+          <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/defects`}>
+            Defects
+          </Link>
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/transfer`}>
             Import or export
           </Link>

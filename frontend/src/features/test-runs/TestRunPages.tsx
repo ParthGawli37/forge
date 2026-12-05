@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { prefillFromResult } from '../defects/labels'
 import { countsLine, percent } from './format'
 
 type Detail = Schemas['TestRunDetailRead']
@@ -234,6 +235,7 @@ export function TestRunPage() {
             error={record.error}
             onRecord={(status, note, steps) => record.mutate({ result: selected, status, note, steps })}
             onMove={move}
+            environment={run.data.environment}
           />
         )}
       </div>
@@ -250,10 +252,23 @@ type PanelProps = {
   error: unknown
   onRecord: (status: ResultStatus, note: string, steps: Record<string, StepOutcome>) => void
   onMove: (delta: number) => void
+  environment: string
 }
 
 /** One case of the run. Keyed by result id, so its draft note and step marks start fresh per case. */
-function CasePanel({ result, open, pending, error, onRecord, onMove }: PanelProps) {
+function CasePanel({ result, open, pending, error, onRecord, onMove, environment }: PanelProps) {
+  const { workspaceId = '', projectId = '' } = useParams()
+  const failed = result.status === 'failed' || result.status === 'blocked'
+  const linked = useQuery({
+    queryKey: [...queryKeys.defectLists(workspaceId, projectId), 'result', result.id],
+    enabled: failed,
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/w/{workspace_id}/projects/{project_id}/defects', {
+          params: { path: { workspace_id: workspaceId, project_id: projectId }, query: { test_result_id: result.id } },
+        }),
+      ),
+  })
   const [note, setNote] = useState(result.note)
   const [steps, setSteps] = useState<Record<string, StepOutcome>>(result.step_results as Record<string, StepOutcome>)
   useEffect(() => {
@@ -360,6 +375,24 @@ function CasePanel({ result, open, pending, error, onRecord, onMove }: PanelProp
         <p className="muted">This run is completed. Reopen it to change results.</p>
       )}
       <ErrorNote error={error} />
+      {failed && (
+        <section aria-label="Defects for this result">
+          {linked.data?.items.map((d) => (
+            <p key={d.id}>
+              <Link to={`/w/${workspaceId}/projects/${projectId}/defects/${d.id}`}>
+                {d.key} {d.title}
+              </Link>
+            </p>
+          ))}
+          <Link
+            className="button secondary"
+            to={`/w/${workspaceId}/projects/${projectId}/defects/new?result=${result.id}`}
+            state={{ prefill: prefillFromResult(result, environment, result.note) }}
+          >
+            Report defect
+          </Link>
+        </section>
+      )}
     </article>
   )
 }

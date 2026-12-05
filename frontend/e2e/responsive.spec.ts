@@ -15,6 +15,7 @@ const data = () =>
     conversationId: string
     runId: string
     testRunId: string
+    defectId: string
   }
 
 const PHONE_MAX = 639 // matches the phone breakpoint in src/index.css
@@ -102,6 +103,13 @@ const PAGES = [
     name: 'test run',
     path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/test-runs/${d.testRunId}`,
     ready: heading('Release 1.4 regression'),
+  },
+  { name: 'defects', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/defects`, ready: heading('Defects') },
+  { name: 'new defect', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/defects/new`, ready: heading('Report defect') },
+  {
+    name: 'defect',
+    path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/defects/${d.defectId}`,
+    ready: (page: Page) => page.getByText('TypeError: Cannot read properties'),
   },
   { name: 'models', path: (d: Data) => `/w/${d.ws}/models`, ready: heading('Models') },
 ]

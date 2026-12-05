@@ -66,8 +66,12 @@ Last updated: 2026-12-05
 | Encrypted workspace provider keys, Owner-managed connections, network guard, usage log | Verified (PR #24) | M14: secret box and network unit tests, 5 integration tests, isolation matrix (+8 routes) |
 | Assistant asks the connected model only when FORGE has no answer, labelled | Verified (PR #24) | M14: integration (history, attribution, failure fallback), Playwright journey |
 | Models page | Verified (PR #24) | M14: Vitest (connect, hint only, try, member view), Playwright journey, five viewports |
-| Test runs with case snapshots, results, step outcomes, complete and reopen, RLS | Tested | M15: 7 integration tests, isolation matrix (+8 routes), RLS meta-test, 4 unit tests for counts |
-| Test run pages (start, execute with P/F/B/S keys, progress, pass rate) | Tested | M15: Vitest (start, record with note and step outcome, keyboard, completed view), Playwright journey, two pages x 5 viewports |
+| Test runs with case snapshots, results, step outcomes, complete and reopen, RLS | Verified (PR #25) | M15: 7 integration tests, isolation matrix (+8 routes), RLS meta-test, 4 unit tests for counts |
+| Test run pages (start, execute with P/F/B/S keys, progress, pass rate) | Verified (PR #25) | M15: Vitest (start, record with note and step outcome, keyboard, completed view), Playwright journey, two pages x 5 viewports |
+| Defects: per-project numbers, life cycle state machine, fixed and verified builds, reopen count, duplicates, assignee must be a member, RLS | Tested | M16: 6 life-cycle unit tests, 8 integration tests, isolation matrix (+10 routes), RLS meta-test |
+| Defect evidence: PNG screenshots and text log excerpts, safe serving | Tested | M16: unit (PNG by content, canvas limit, binary refused, names), integration (upload, serve with nosniff, delete, permissions) |
+| Triage help: severity suggestion with reasons and likely duplicates | Tested | M16: unit (rules, whole words, ranking), integration (project-scoped, exclude self) |
+| Defect pages and "Report defect" from a failed result | Tested | M16: Vitest (list filters, triage then report, transitions, evidence), Playwright journey (fail, report, attach, fix, verify), three pages x 5 viewports |
 | Activity page | Verified (PR #21) | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
@@ -94,6 +98,6 @@ Last updated: 2026-12-05
 | 5 | Connect an external AI provider | Verified (PR #24; M14: OpenAI-compatible and Anthropic adapters, encrypted keys, check, try, assistant fallback, usage; Playwright against a fake compatible server) | M14 |
 | 6 | Agent plans and executes an approved task | Verified (PR #19; M13: boundary and pairwise test-case tasks; stops before writing; approve or reject; audited) | M13, M17 |
 | 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |
-| 8 | Record and verify defects | Not started | M16 |
+| 8 | Record and verify defects | Tested (M16: report from a failed result, evidence, fixed and verified builds, reopen; Playwright journey) | M16 |
 | 9 | Import Playwright results | Not started (design agreed) | M17 |
 | 10 | Installable PWA | Verified in CI and Chromium (manifest with 192/512/maskable icons, service worker registers; install prompt not yet checked on a device) | M7 |

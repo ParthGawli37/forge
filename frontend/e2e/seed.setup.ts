@@ -51,10 +51,28 @@ setup('seed an account with sample data', async ({ page, baseURL }) => {
 
   const testRun = await post(`/projects/${project.id}/test-runs`, { name: 'Release 1.4 regression', environment: 'staging' })
 
+  const defect = await post(`/projects/${project.id}/defects`, {
+    title: 'Coupon SAVE10 sets the checkout total to zero on every supported browser',
+    severity: 'major',
+    steps_to_reproduce: '1. Add an item\n2. Apply SAVE10',
+    expected_result: 'Total drops by 10%',
+    actual_result: 'Total shows 0.00',
+  })
+  const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  for (const [name, mimeType, buffer] of [
+    ['checkout.png', 'image/png', Buffer.from(PNG, 'base64')],
+    ['console.log', 'text/plain', Buffer.from('TypeError: Cannot read properties of undefined (reading total)\n    at applyCoupon (cart.js:42)\n')],
+  ] as const) {
+    await page.request.post(api(`/w/${ws}/defects/${defect.id}/attachments`), {
+      headers: H,
+      multipart: { file: { name, mimeType, buffer } },
+    })
+  }
+
   mkdirSync('e2e/.auth', { recursive: true })
   writeFileSync(
     DATA,
-    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id, testRunId: testRun.id }),
+    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id, testRunId: testRun.id, defectId: defect.id }),
   )
   await page.context().storageState({ path: STORAGE })
 })

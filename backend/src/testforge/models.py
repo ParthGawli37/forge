@@ -10,18 +10,21 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, deferred, mapped_column
 
 from forge_core.db import Base
 
@@ -214,3 +217,132 @@ class TestResult(_Timestamps, Base):
         ForeignKey("app_users.id", ondelete="SET NULL")
     )
     executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DefectSeverity(enum.StrEnum):
+    """How bad the effect is (set by the tester). Priority says how soon to fix it."""
+
+    TRIVIAL = "trivial"
+    MINOR = "minor"
+    MAJOR = "major"
+    CRITICAL = "critical"
+
+
+class DefectStatus(enum.StrEnum):
+    DRAFT = "draft"  # proposed by an import or agent; needs approval (M17)
+    NEW = "new"
+    OPEN = "open"  # accepted in triage
+    IN_PROGRESS = "in_progress"
+    FIXED = "fixed"  # developer says fixed; waits for a tester
+    VERIFIED = "verified"  # a tester confirmed the fix
+    CLOSED = "closed"
+    REJECTED = "rejected"  # not a bug, cannot reproduce, or duplicate
+    DEFERRED = "deferred"
+
+
+class Defect(_Timestamps, Base):
+    """A bug report in a project, numbered per project (DEF-1, DEF-2, ...)."""
+
+    __tablename__ = "tf_defects"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("project_id", "number"),
+        ForeignKeyConstraint(
+            ["workspace_id", "project_id"],
+            ["tf_projects.workspace_id", "tf_projects.id"],
+            ondelete="CASCADE",
+        ),
+        # The assignee must be a member of the workspace; leaving it clears the assignee.
+        ForeignKeyConstraint(
+            ["workspace_id", "assignee_id"],
+            ["app_memberships.workspace_id", "app_memberships.user_id"],
+            ondelete="SET NULL (assignee_id)",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "test_case_id"],
+            ["tf_test_cases.workspace_id", "tf_test_cases.id"],
+            ondelete="SET NULL (test_case_id)",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "test_result_id"],
+            ["tf_test_results.workspace_id", "tf_test_results.id"],
+            ondelete="SET NULL (test_result_id)",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "duplicate_of_id"],
+            ["tf_defects.workspace_id", "tf_defects.id"],
+            ondelete="SET NULL (duplicate_of_id)",
+        ),
+        Index("ix_tf_defects_project", "workspace_id", "project_id", "status"),
+        Index("ix_tf_defects_result", "workspace_id", "test_result_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    project_id: Mapped[uuid.UUID]
+    number: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(300))
+    description: Mapped[str] = mapped_column(Text, default="", server_default="")
+    steps_to_reproduce: Mapped[str] = mapped_column(Text, default="", server_default="")
+    expected_result: Mapped[str] = mapped_column(Text, default="", server_default="")
+    actual_result: Mapped[str] = mapped_column(Text, default="", server_default="")
+    environment: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    severity: Mapped[DefectSeverity] = mapped_column(
+        _text_enum(DefectSeverity, "tf_defect_severity"), default=DefectSeverity.MINOR
+    )
+    priority: Mapped[Priority] = mapped_column(
+        _text_enum(Priority, "tf_priority"), default=Priority.MEDIUM
+    )
+    status: Mapped[DefectStatus] = mapped_column(
+        _text_enum(DefectStatus, "tf_defect_status"), default=DefectStatus.NEW
+    )
+    reported_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL")
+    )
+    assignee_id: Mapped[uuid.UUID | None]
+    test_case_id: Mapped[uuid.UUID | None]
+    test_result_id: Mapped[uuid.UUID | None]
+    duplicate_of_id: Mapped[uuid.UUID | None]
+    source: Mapped[str] = mapped_column(String(20), default="manual", server_default="manual")
+    # Deterministic failure signature from an import (M17), used to group repeats.
+    signature: Mapped[str | None] = mapped_column(String(64))
+    fixed_in: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    verified_in: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    resolution_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    reopen_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AttachmentKind(enum.StrEnum):
+    IMAGE = "image"  # PNG screenshot
+    LOG = "log"  # UTF-8 text excerpt
+
+
+class DefectAttachment(Base):
+    """Evidence on a defect: a PNG screenshot or a text log excerpt, stored in the database."""
+
+    __tablename__ = "tf_defect_attachments"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "defect_id"],
+            ["tf_defects.workspace_id", "tf_defects.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("size_bytes = octet_length(data)", name="size_matches"),
+        Index("ix_tf_defect_attachments_defect", "workspace_id", "defect_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    defect_id: Mapped[uuid.UUID]
+    kind: Mapped[AttachmentKind] = mapped_column(_text_enum(AttachmentKind, "tf_attachment_kind"))
+    filename: Mapped[str] = mapped_column(String(200))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
+    data: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

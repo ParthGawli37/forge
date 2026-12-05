@@ -35,6 +35,12 @@ export const queryKeys = {
   testRuns: (workspaceId: string, projectId: string) =>
     ['w', workspaceId, 'projects', projectId, 'test-runs'] as const,
   testRun: (workspaceId: string, testRunId: string) => ['w', workspaceId, 'test-runs', testRunId] as const,
+  /** Prefix of every filtered defect list in a project; invalidate this after a write. */
+  defectLists: (workspaceId: string, projectId: string) =>
+    ['w', workspaceId, 'projects', projectId, 'defects'] as const,
+  defects: (workspaceId: string, projectId: string, filter: string) =>
+    ['w', workspaceId, 'projects', projectId, 'defects', filter] as const,
+  defect: (workspaceId: string, defectId: string) => ['w', workspaceId, 'defects', defectId] as const,
   providers: (workspaceId: string) => ['w', workspaceId, 'providers'] as const,
   providerKinds: (workspaceId: string) => ['w', workspaceId, 'providers', 'kinds'] as const,
   providerUsage: (workspaceId: string) => ['w', workspaceId, 'providers', 'usage'] as const,

@@ -65,3 +65,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Test runs can't assign cases to testers or plan across builds | One tester (Parth) first | Teams split a run between people | M15 |
 | Executing tests earns no XP | Agreed XP rules don't cover it; clicks are easy to farm | A fair rule is agreed (for example per completed run) | M15 |
 | A run's snapshot copies step JSON per result | Simple and exact history | Runs with thousands of long cases: store snapshots once per case version | M15 |
+| Defect evidence is stored in Postgres | Simple, covered by RLS and backups; 5 MB and 10 files per defect | Hosting with many screenshots: move bytes to object storage with signed URLs | M16 |
+| Only PNG and text logs are accepted as evidence | Matches the device lab and Playwright import needs | Users want JPEG, video or HAR files | M16 |
+| No comments thread on a defect (only the last decision note) | Activity timeline keeps the history of moves | Teams discuss defects in FORGE | M16 |
+| Duplicate detection is word overlap on title and actual result | Deterministic and explainable | Many false negatives on rephrased reports: add stemming or the knowledge-base search | M16 |

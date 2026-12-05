@@ -917,3 +917,48 @@ Vitest drives the execution page, including the keyboard. Playwright runs a whol
 - Why should a test run copy the test case instead of linking to it?
 - How would you define pass rate, and what do you do with skipped and blocked tests?
 - How do you keep a completed run from being changed, and when should reopening be allowed?
+
+## M16: Defects you can verify
+
+**What.** When a case fails in a test run, press **Report defect**: the steps up to the failed
+one, the expected result and your note are filled in. Ask for triage help to get a severity
+suggestion with reasons and similar open defects. Attach a PNG screenshot or a log excerpt.
+Then move the defect along: accept, start work, mark fixed in a build, verify the fix in a
+build, close, or reopen when it comes back.
+
+**Why.** PRD criterion 8 ("record and verify defects") and FR-06. Verification by a tester is
+the step that proves a fix (ADR 0023).
+
+**How.** `testforge/defects/lifecycle.py` is a pure state machine. `evidence.py` recognises a
+PNG by its bytes and bounds its size. `triage.py` holds the severity rules and word-overlap
+duplicates. `testforge/defect_service.py` numbers defects per project under a row lock,
+validates links, records activity and stores evidence. `forge_app/api/defects.py` serves the
+API, including files with safe headers.
+
+**Concepts.** Finite state machines and returning allowed moves to the client; per-parent
+sequence numbers with `SELECT ... FOR UPDATE`; composite foreign keys that encode a business
+rule (assignee must be a member) and `ON DELETE SET NULL (column)`; content sniffing versus
+trusting file names; serving user files safely (`nosniff`, sandbox CSP, attachment); deferred
+columns; explainable rule-based suggestions versus automatic decisions.
+
+**Testing.** Unit tests cover every rule of the state machine, PNG parsing (including a tiny file
+claiming a huge canvas), text versus binary logs, filename cleaning, severity rules and
+duplicate ranking. Integration tests walk the life cycle with a reopen, check permissions,
+links across projects, evidence headers and triage. The isolation matrix covers 10 new routes.
+
+**Common failures.**
+- Letting clients set status directly, skipping verification.
+- Two reports at once getting the same number.
+- Trusting `image/png` from the browser.
+- Serving uploaded text inline, where a browser might run it as HTML.
+- Auto-applying a suggested severity.
+
+**Exercises.**
+1. Add a comment thread to defects.
+2. Show reopen rate and average time to verify per project (M19 reports).
+3. Accept JPEG screenshots safely.
+
+**Interview questions.**
+- What is the difference between severity and priority? Give an example where they disagree.
+- Why should a tester, not the developer, verify a fix?
+- How do you store and serve user-uploaded files safely?

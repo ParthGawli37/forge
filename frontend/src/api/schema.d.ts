@@ -333,6 +333,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/defects/{defect_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Defect */
+        get: operations["get_defect_api_v1_w__workspace_id__defects__defect_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Defect */
+        delete: operations["delete_defect_api_v1_w__workspace_id__defects__defect_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Defect */
+        patch: operations["update_defect_api_v1_w__workspace_id__defects__defect_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/defects/{defect_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Attachment */
+        post: operations["add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/defects/{defect_id}/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Attachment */
+        get: operations["read_attachment_api_v1_w__workspace_id__defects__defect_id__attachments__attachment_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Attachment */
+        delete: operations["delete_attachment_api_v1_w__workspace_id__defects__defect_id__attachments__attachment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/defects/{defect_id}/transition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Transition Defect */
+        post: operations["transition_defect_api_v1_w__workspace_id__defects__defect_id__transition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/members": {
         parameters: {
             query?: never;
@@ -455,6 +526,44 @@ export interface paths {
         head?: never;
         /** Update Project */
         patch: operations["update_project_api_v1_w__workspace_id__projects__project_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/defects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Defects */
+        get: operations["list_defects_api_v1_w__workspace_id__projects__project_id__defects_get"];
+        put?: never;
+        /** Create Defect */
+        post: operations["create_defect_api_v1_w__workspace_id__projects__project_id__defects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/defects/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Triage Defect
+         * @description Suggest a severity (with reasons) and list open defects that look like the same bug.
+         */
+        post: operations["triage_defect_api_v1_w__workspace_id__projects__project_id__defects_triage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/w/{workspace_id}/projects/{project_id}/export": {
@@ -997,6 +1106,35 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * AttachmentKind
+         * @enum {string}
+         */
+        AttachmentKind: "image" | "log";
+        /** AttachmentRead */
+        AttachmentRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Filename */
+            filename: string;
+            /** Height */
+            height: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["AttachmentKind"];
+            /** Size Bytes */
+            size_bytes: number;
+            /** Uploaded By */
+            uploaded_by: string | null;
+            /** Width */
+            width: number | null;
+        };
         /** AuditRead */
         AuditRead: {
             /** Action */
@@ -1012,6 +1150,15 @@ export interface components {
             details: {
                 [key: string]: unknown;
             };
+        };
+        /** Body_add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post */
+        Body_add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post: {
+            /**
+             * File
+             * Format: binary
+             * @description PNG screenshot (5 MB) or UTF-8 log (64 KB)
+             */
+            file: string;
         };
         /** Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post */
         Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post: {
@@ -1198,6 +1345,216 @@ export interface components {
         DecisionTableIn: {
             /** Conditions */
             conditions: string[];
+        };
+        /** DefectCreate */
+        DefectCreate: {
+            /**
+             * Actual Result
+             * @default
+             */
+            actual_result: string;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Environment
+             * @default
+             */
+            environment: string;
+            /**
+             * Expected Result
+             * @default
+             */
+            expected_result: string;
+            /** @default medium */
+            priority: components["schemas"]["Priority"];
+            /** @default minor */
+            severity: components["schemas"]["DefectSeverity"];
+            /**
+             * Steps To Reproduce
+             * @default
+             */
+            steps_to_reproduce: string;
+            /** Test Case Id */
+            test_case_id?: string | null;
+            /** Test Result Id */
+            test_result_id?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** DefectPage */
+        DefectPage: {
+            /** Items */
+            items: components["schemas"]["DefectSummaryRead"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** DefectRead */
+        DefectRead: {
+            /** Actual Result */
+            actual_result: string;
+            /** Allowed Transitions */
+            allowed_transitions: components["schemas"]["DefectStatus"][];
+            /** Assignee Id */
+            assignee_id: string | null;
+            /** Attachments */
+            attachments: components["schemas"]["AttachmentRead"][];
+            /** Closed At */
+            closed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Description */
+            description: string;
+            /** Duplicate Of Id */
+            duplicate_of_id: string | null;
+            /** Environment */
+            environment: string;
+            /** Expected Result */
+            expected_result: string;
+            /** Fixed In */
+            fixed_in: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Number */
+            number: number;
+            priority: components["schemas"]["Priority"];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reopen Count */
+            reopen_count: number;
+            /** Reported By */
+            reported_by: string | null;
+            /** Resolution Note */
+            resolution_note: string;
+            severity: components["schemas"]["DefectSeverity"];
+            /** Signature */
+            signature: string | null;
+            /** Source */
+            source: string;
+            status: components["schemas"]["DefectStatus"];
+            /** Steps To Reproduce */
+            steps_to_reproduce: string;
+            /** Test Case Id */
+            test_case_id: string | null;
+            /** Test Result Id */
+            test_result_id: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Verified In */
+            verified_in: string;
+        };
+        /**
+         * DefectSeverity
+         * @description How bad the effect is (set by the tester). Priority says how soon to fix it.
+         * @enum {string}
+         */
+        DefectSeverity: "trivial" | "minor" | "major" | "critical";
+        /**
+         * DefectStatus
+         * @enum {string}
+         */
+        DefectStatus: "draft" | "new" | "open" | "in_progress" | "fixed" | "verified" | "closed" | "rejected" | "deferred";
+        /** DefectSummaryRead */
+        DefectSummaryRead: {
+            /** Assignee Id */
+            assignee_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Number */
+            number: number;
+            priority: components["schemas"]["Priority"];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Reopen Count */
+            reopen_count: number;
+            /** Reported By */
+            reported_by: string | null;
+            severity: components["schemas"]["DefectSeverity"];
+            /** Source */
+            source: string;
+            status: components["schemas"]["DefectStatus"];
+            /** Test Result Id */
+            test_result_id: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** DefectUpdate */
+        DefectUpdate: {
+            /** Actual Result */
+            actual_result?: string | null;
+            /** Assignee Id */
+            assignee_id?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Environment */
+            environment?: string | null;
+            /** Expected Result */
+            expected_result?: string | null;
+            priority?: components["schemas"]["Priority"] | null;
+            severity?: components["schemas"]["DefectSeverity"] | null;
+            /** Steps To Reproduce */
+            steps_to_reproduce?: string | null;
+            /** Test Case Id */
+            test_case_id?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** DuplicateRead */
+        DuplicateRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Score */
+            score: number;
+            status: components["schemas"]["DefectStatus"];
+            /** Title */
+            title: string;
         };
         /** EventRead */
         EventRead: {
@@ -2035,6 +2392,47 @@ export interface components {
             /** Project Id */
             project_id: string | null;
         };
+        /** TransitionBody */
+        TransitionBody: {
+            /**
+             * Build
+             * @default
+             */
+            build: string;
+            /** Duplicate Of Id */
+            duplicate_of_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            to: components["schemas"]["DefectStatus"];
+        };
+        /** TriageBody */
+        TriageBody: {
+            /**
+             * Actual Result
+             * @default
+             */
+            actual_result: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Exclude Id */
+            exclude_id?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** TriageRead */
+        TriageRead: {
+            /** Duplicates */
+            duplicates: components["schemas"]["DuplicateRead"][];
+            /** Reasons */
+            reasons: string[];
+            severity: components["schemas"]["DefectSeverity"];
+        };
         /** TryCreate */
         TryCreate: {
             /** Prompt */
@@ -2831,6 +3229,241 @@ export interface operations {
             };
         };
     };
+    get_defect_api_v1_w__workspace_id__defects__defect_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_defect_api_v1_w__workspace_id__defects__defect_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_defect_api_v1_w__workspace_id__defects__defect_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefectUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_attachment_api_v1_w__workspace_id__defects__defect_id__attachments__attachment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                attachment_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": unknown;
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_attachment_api_v1_w__workspace_id__defects__defect_id__attachments__attachment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                attachment_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    transition_defect_api_v1_w__workspace_id__defects__defect_id__transition_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                defect_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransitionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_members_api_v1_w__workspace_id__members_get: {
         parameters: {
             query?: never;
@@ -3212,6 +3845,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_defects_api_v1_w__workspace_id__projects__project_id__defects_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["DefectStatus"][] | null;
+                severity?: components["schemas"]["DefectSeverity"][] | null;
+                assignee_id?: string | null;
+                test_result_id?: string | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_defect_api_v1_w__workspace_id__projects__project_id__defects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DefectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    triage_defect_api_v1_w__workspace_id__projects__project_id__defects_triage_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageRead"];
                 };
             };
             /** @description Validation Error */
