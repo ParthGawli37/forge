@@ -342,3 +342,44 @@ fields; e2e tests that depend on data from an earlier run (use unique emails).
   `X-Frame-Options`?
 - Why should HSTS not be sent over plain HTTP in development?
 - What belongs in an end-to-end test, and what should stay in integration tests?
+
+## M9: Conversation, memory and dialogue state
+
+**What.** FORGE's native engine can hold a conversation: it understands core requests with
+rules, asks for missing information, keeps the frame between messages, remembers facts about
+you and forgets them on request. Conversations live in `core_` tables with RLS, private to you.
+
+**Why.** PRD criterion 3 (conversational context) and FR-04 (memory), done without any model
+(MVP-001, ADR 0009). It is also the skeleton every later engine milestone plugs into.
+
+**How.** `POST /w/{ws}/conversations/{id}/messages` → `conversation.service.send_message` locks
+the conversation, loads preferences and the stored `DialogueState`, calls `Engine.respond`, applies
+the returned effects, writes the user message and the reply (with intent, confidence, trace) and
+saves the new state. `Engine.respond`: clean the text → cancel check → rule match over all skills
+→ if a question is pending and the message is not a strong new request, fill the slot → if a
+required slot is missing, open a frame and ask → otherwise run the skill.
+
+**Concepts.** Frame-based (slot-filling) dialogue management; intents, slots and prompts; pure
+core with effects ("functional core, imperative shell"); optimistic vs pessimistic locking
+(`SELECT ... FOR UPDATE`); versioned JSON state; per-user privacy inside a tenant.
+
+**Testing.** Engine tests drive multi-turn conversations in memory, round-tripping state through
+JSON like the database. Integration tests prove the pending question survives between HTTP
+requests, memory crosses conversations, another workspace member sees nothing, and the isolation
+matrix covers the 7 new routes. A new RLS meta-test fails if any future workspace table lacks a
+policy. Playwright checks the same in a browser.
+
+**Common failures.** Two things on `app.state` with the same name (the DB engine and the
+assistant engine collided while building this); matching patterns on lower-cased text and losing
+the user's capitalisation; Playwright typing into the old input while React remounts the page.
+
+**Exercises.**
+1. Add a `Joke` skill with one pattern and one template; check `help` lists it.
+2. Make `Remember` refuse values over 100 characters with a clarifying question.
+3. Write a test where a message arrives with an old state version and check the engine recovers.
+
+**Interview questions.**
+- What is a dialogue frame, and how does slot filling decide what to ask next?
+- Why return effects from the engine instead of letting skills write to the database?
+- How do you stop two concurrent requests from corrupting conversation state?
+- How would you keep users' memories private inside a shared workspace?

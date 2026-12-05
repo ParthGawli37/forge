@@ -42,9 +42,24 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/test-cases/{{test_case_id}}", None),
     ("PATCH", f"{W}/test-cases/{{test_case_id}}", {"title": "Stolen"}),
     ("DELETE", f"{W}/test-cases/{{test_case_id}}", None),
+    ("GET", f"{W}/conversations", None),
+    ("POST", f"{W}/conversations", None),
+    ("GET", f"{W}/conversations/{{conversation_id}}", None),
+    ("DELETE", f"{W}/conversations/{{conversation_id}}", None),
+    ("POST", f"{W}/conversations/{{conversation_id}}/messages", {"text": "forget everything"}),
+    ("GET", f"{W}/preferences", None),
+    ("DELETE", f"{W}/preferences/{{pref_key}}", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
-_WORKSPACE_ONLY = {W, f"{W}/members", f"{W}/members/{{owner_id}}", f"{W}/projects"}
+_WORKSPACE_ONLY = {
+    W,
+    f"{W}/members",
+    f"{W}/members/{{owner_id}}",
+    f"{W}/projects",
+    f"{W}/conversations",
+    f"{W}/preferences",
+    f"{W}/preferences/{{pref_key}}",
+}
 
 
 @dataclass
@@ -54,6 +69,7 @@ class World:
     project_id: str
     suite_id: str
     test_case_id: str
+    conversation_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -61,6 +77,8 @@ class World:
             "project_id": self.project_id,
             "suite_id": self.suite_id,
             "test_case_id": self.test_case_id,
+            "conversation_id": self.conversation_id,
+            "pref_key": "name",
         }
 
 
@@ -79,7 +97,12 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
             json={"title": "Pay by card", "suite_id": suite["id"], "steps": [{"action": "Pay"}]},
         )
     ).json()
-    yield World(alice, bob, project["id"], suite["id"], case["id"])
+    conversation = (await alice.client.post(f"{ws}/conversations")).json()
+    said = await alice.client.post(
+        f"{ws}/conversations/{conversation['id']}/messages", json={"text": "call me Al"}
+    )
+    assert said.status_code == 201
+    yield World(alice, bob, project["id"], suite["id"], case["id"], conversation["id"])
     await alice.client.aclose()
     await bob.client.aclose()
 
@@ -97,6 +120,10 @@ async def _alice_data_unchanged(world: World) -> None:
     assert case["title"] == "Pay by card"
     projects = (await alice.client.get(f"{ws}/projects")).json()
     assert projects["total"] == 1
+    conversation = (await alice.client.get(f"{ws}/conversations/{world.conversation_id}")).json()
+    assert len(conversation["messages"]) == 2
+    prefs = (await alice.client.get(f"{ws}/preferences")).json()
+    assert prefs == [{"key": "name", "value": "Al"}]
 
 
 @pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)
@@ -144,6 +171,6 @@ def test_every_workspace_route_has_an_isolation_case(unit_app: FastAPI) -> None:
     missing = []
     for route in unit_app.routes:
         if isinstance(route, APIRoute) and "/w/{workspace_id}" in route.path:
-            template = route.path.replace("{user_id}", "{owner_id}")
+            template = route.path.replace("{user_id}", "{owner_id}").replace("{key}", "{pref_key}")
             missing += [f"{m} {route.path}" for m in route.methods if (m, template) not in covered]
     assert not missing, f"Add isolation cases for: {missing}"

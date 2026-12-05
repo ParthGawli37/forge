@@ -113,3 +113,30 @@ test('the app is installable and served with a strict CSP', async ({ page }) => 
   expect(api.headers()['cache-control']).toBe('no-store')
   expect(api.headers()['x-content-type-options']).toBe('nosniff')
 })
+
+test('the assistant keeps context across turns and remembers between conversations', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Grace')
+  await page.getByRole('link', { name: 'Assistant' }).click()
+  await page.getByRole('button', { name: 'New conversation' }).click()
+  await expect(page.getByRole('heading', { name: 'New conversation' })).toBeVisible()
+
+  const say = async (text: string) => {
+    await page.getByRole('textbox', { name: 'Message' }).fill(text)
+    await page.getByRole('button', { name: 'Send' }).click()
+  }
+  await say('remember something')
+  await expect(page.locator('.message.assistant').last()).toContainText('What should I remember?')
+  await say('I prefer exploratory testing')
+  await expect(page.locator('.message.assistant').last()).toContainText(
+    "Got it. I'll remember your preference: exploratory testing.",
+  )
+
+  await page.getByRole('button', { name: 'New conversation' }).click()
+  await expect(page.getByRole('heading', { name: 'New conversation' })).toBeVisible()
+  await say('what is my preference?')
+  await expect(page.locator('.message.assistant').last()).toContainText(
+    'Your preference is exploratory testing.',
+  )
+  expect(problems).toEqual([])
+})

@@ -31,9 +31,12 @@ Last updated: 2026-12-05
 | Projects, suites, test cases API | Verified | M6 merged; exercised through the M7 UI |
 | Domain errors in FORGE CORE mapped to HTTP by the app | Verified | M6 |
 | Web UI: login, register, workspace switcher, projects, suites, test-case list and editor | Verified | M7 merged with green CI; M8 Playwright journey |
-| API security headers (CSP, nosniff, no-frame, no-store; HSTS in production) | Tested | M8 unit tests and e2e |
-| SPA CSP and headers (enforced in `vite preview`) | Tested | M8 e2e, fails on any CSP violation |
-| Browser end-to-end journey in CI | Tested | M8: 3 Playwright tests locally |
+| API security headers (CSP, nosniff, no-frame, no-store; HSTS in production) | Verified | M8 unit tests and e2e |
+| SPA CSP and headers (enforced in `vite preview`) | Verified | M8 e2e, fails on any CSP violation |
+| Browser end-to-end journey in CI | Verified | M8 CI green on main |
+| Native engine turn pipeline (rules, slot filling, interrupts, cancel, trace) | Tested | M9: 25 unit tests |
+| Conversations, messages, preferences with RLS; per-user privacy | Tested | M9: integration, isolation matrix (27 routes), RLS meta-test |
+| Assistant page | Tested | M9: Vitest and Playwright (context across turns, memory across conversations) |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
 
@@ -42,8 +45,8 @@ Last updated: 2026-12-05
 | # | Criterion | Status | Milestone |
 | --- | --- | --- | --- |
 | 1 | Register and log in | Verified (M4 merged with green CI; register, me, logout checked with curl against uvicorn) | M4 |
-| 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | Not started | M10–M13 |
-| 3 | Conversational context | Not started | M9 |
+| 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | In progress (M9 pipeline with rule stage; classifier in M10) | M10–M13 |
+| 3 | Conversational context | Tested (frame state across turns and requests; memory across conversations) | M9 |
 | 4 | Retrieve relevant QA knowledge | Not started | M11 |
 | 5 | Connect an external AI provider | In progress (contract only) | M14 |
 | 6 | Agent plans and executes an approved task | Not started | M13, M17 |

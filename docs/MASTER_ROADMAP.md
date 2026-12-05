@@ -14,7 +14,10 @@ Each milestone is one pull request that leaves `main` green.
 | M3 | Package layout (forge_core, testforge, forge_app), provider contract, enforced boundaries, project docs | Verified (PR #4) |
 | M4 | Auth: users, cookie sessions, Argon2id, rate limits, CSRF header | Verified (PR #5) |
 | M5 | Workspaces, Owner/Member, workspace context, RLS plumbing, isolation harness | Verified (PR #6) |
-| M6 | Projects, suites, test cases with RLS policies and the full isolation matrix | In progress |
+| M6 | Projects, suites, test cases with RLS policies and the full isolation matrix | Verified (PR #7) |
+| M7 | Frontend and installable PWA | Verified (PR #8) |
+| M8 | Playwright journey in CI, security headers, architecture map | Verified (PR #9) |
+| M9 | Conversation, memory, frame dialogue state, assistant page | In progress |
 
 ## Phase 3: walking skeleton
 
@@ -44,8 +47,8 @@ Each milestone is one pull request that leaves `main` green.
 | M15 | Test runs with pass, fail, blocked results; execution tracking | FR-06 |
 | M16 | Defects with status, severity, verification; evidence files | FR-06, AC 8 |
 | M17 | Playwright JSON report import to draft defects with approval (design doc agreed) | FR-07, AC 6, AC 9 |
-| M18 | Dashboard counts and simple reports | FR-06 |
-| M19 | QA Learning Lab thin slice: 5 missions graded by deterministic checks (after the 10 criteria) | FR-08 |
+| M18 | QA Learning Lab thin slice: 5 missions graded by deterministic checks (moved up: the first user is a fresher QA tester) | FR-08 |
+| M19 | Dashboard counts and simple reports | FR-06 |
 
 ## Phase 6–8: reliability, deployment preparation, final review
 

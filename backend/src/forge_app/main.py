@@ -11,6 +11,8 @@ from fastapi import FastAPI
 
 from forge_app import __version__
 from forge_app.api.testforge import router as testforge_router
+from forge_app.assistant.engine import build_engine
+from forge_app.assistant.router import router as assistant_router
 from forge_app.platform import health
 from forge_app.platform.auth.router import router as auth_router
 from forge_app.platform.csrf import CsrfHeaderMiddleware
@@ -50,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
     )
     app.state.settings = settings
+    app.state.assistant = build_engine()
 
     # Added last runs first: the request id wraps everything, and security headers are added to
     # every response, including CSRF rejections and errors.
@@ -61,4 +64,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(auth_router, prefix=API_PREFIX)
     app.include_router(workspaces_router, prefix=API_PREFIX)
     app.include_router(testforge_router, prefix=API_PREFIX)
+    app.include_router(assistant_router, prefix=API_PREFIX)
     return app

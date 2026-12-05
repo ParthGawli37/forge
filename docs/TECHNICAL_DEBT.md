@@ -24,3 +24,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Test-case list shows the first 50 only (no paging controls) | Lists are small | A project passes 50 cases | M7 |
 | e2e accounts accumulate in the CI database only; local runs add users to the dev DB | Simple, unique emails | Add a reset script if the dev DB gets noisy | M8 |
 | `upload-artifact` pinned to v4 (newer major not verified from here) | Could not check releases | Bump when Dependabot is added | M8 |
+| Message typed while switching conversation can be lost | Rare | Keep drafts per conversation | M9 |
+| Conversation list not paginated (50 newest) | Small numbers | Users exceed 50 conversations | M9 |
+| Engine trace stored on every reply | Small; useful for evals | Add retention when traces grow | M9 |

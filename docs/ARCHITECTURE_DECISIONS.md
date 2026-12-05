@@ -11,6 +11,7 @@ the PRD and System Architecture Document (SAD).
 | [0006](adr/0006-testforge-data-model-and-domain-errors.md) | TESTFORGE data model, composite tenant foreign keys, domain errors in FORGE CORE | Accepted |
 | [0005](adr/0005-workspace-context-and-database-roles.md) | Workspace context, Owner/Member, RLS setting per transaction, non-owner runtime role | Accepted |
 | [0004](adr/0004-cookie-sessions-not-jwt.md) | Argon2id passwords, server-side sessions in an httpOnly cookie, CSRF header, rate limits | Accepted |
+| [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |
 | [0007](adr/0007-frontend-typed-client-and-pwa-caching.md) | Generated typed API client with CI drift check, workspace-first query keys, PWA caches only the app shell | Accepted |
 
@@ -25,7 +26,7 @@ The [MVP scope and architecture decisions](https://claude.ai/artifact/RnmgmBRUcB
 | MVP-002 Modular monolith | One FastAPI app and one Postgres. `forge_core` (knowledge, memory, conversation, runtime, providers, packs) never imports `testforge` or the app. `testforge` is the QA domain pack. The app (`forge_app` here) holds routers, auth and settings. Tables prefixed `core_` and `tf_` (`app_` for the app layer). |
 | MVP-003 Tenancy | User, Workspace, Membership (Owner or Member). `workspace_id` on every owned row; routes `/w/{id}/...`; repository layer filters by workspace; Postgres RLS via `SET LOCAL app.workspace_id` with a non-owner database role; cross-workspace tests for every table. Provider keys encrypted per workspace, managed by Owners. |
 
-Scope: QA teams of 2 to 10; providers are one OpenAI-compatible adapter plus Anthropic; Playwright
+Scope (updated 5 Dec 2026, see below): primary user is an individual QA tester, starting with a fresher, inside multi-user workspaces; providers are one OpenAI-compatible adapter plus Anthropic; Playwright
 JSON import creates draft defects needing approval; Postgres only; Learning Lab after the 10 PRD
 criteria; hosting under about $25 a month, nothing paid without approval.
 
@@ -39,3 +40,6 @@ criteria; hosting under about $25 a month, nothing paid without approval.
 | PRD FR-02: independent conversation engine | Domain-scoped conversation; open-ended chat only with a model | Honest capability; no pretend chatbot | MVP-001 |
 | Playwright import design D1: owner/editor/viewer | Owner/Member per MVP-003 | The scope ADR governs; the import design adapts in M17 | This page |
 | PRD: role-based access control | Two workspace roles (Owner, Member) | Enough for teams of 2 to 10; custom roles later | MVP-003 |
+| MVP scope: primary user is a QA team of 2 to 10 | Primary user is an individual QA tester, starting with a fresher (Parth), using multi-user workspaces so teams still work | Parth's answer, 5 Dec 2026 | This page, roadmap |
+| MVP scope: Learning Lab after the 10 PRD criteria | Learning Lab moves up to M18, right after the Playwright import, ahead of reports | A fresher is the first user; learning is core value | Roadmap |
+| MVP-001 wording "models are optional tools" | Unchanged, and confirmed: FORGE's own engine plus a bring-your-own-key harness for any provider (Ollama, Anthropic, OpenAI, Gemini and others) | Parth's answer, 5 Dec 2026 | ADR 0009, M14 |
