@@ -171,6 +171,54 @@ toolsets.
   results to fill) or a finding into a draft defect with the screenshot, device, OS version and
   log excerpt. Drafts need the tester's approval, as in the Playwright import design.
 
+### 4.4 Experience (Parth's UX principle, 5 Dec 2026)
+
+TESTFORGE must be easy, engaging and credible, never a conventional enterprise dashboard, and
+never trading usability, accessibility or accuracy for effects. For the device lab that means:
+
+**Feels simple, hides nothing.**
+- One "Test on a device" button anywhere in TESTFORGE (and in the Ctrl/⌘+K palette). It opens a
+  launcher with three big choices: Website, Android emulator, My phone. The agent, ADB, tickets
+  and ports never appear unless something needs fixing.
+- Setup is a guided checklist in plain words ("Virtualization is off. Here is how to turn it
+  on"), each step with a live tick, the download size and a "why" link. An expert can expand the
+  exact commands, versions and checksums the agent will use.
+- The viewer is the hero: a large device in its frame, a slim toolbar (home, back, rotate,
+  screenshot, install app, device picker) and a side panel that can be collapsed. Keyboard
+  shortcuts for everything; a "pro" panel shows the element inspector, locators, logcat and
+  network errors for experienced engineers.
+
+**Engaging, with every number real.** Progress mechanics stay derived from real work, as in
+ADR 0013:
+- Missions: "Explore 5 screens of the app", "Log a bug with evidence", "Check one screen for
+  accessibility", "Test the same page on two phone sizes".
+- XP for outcomes, not clicks: a new screen mapped, a finding confirmed, a draft accepted as a
+  test case or defect. Rejected drafts give nothing, so gaming the score does not pay.
+- Achievements such as "First device connected", "Crash catcher" (a crash from logcat turned
+  into a defect), "Cross-device" (the same flow checked on three sizes). Streaks keep the ADR
+  0013 rules.
+- A live screen map grows as you explore, which is the interactive visualisation. Coverage
+  reads "7 of the 12 screens seen", never a made-up percentage.
+
+**Context-aware assistance from the native engine.** The assistant knows the current device,
+app and screen. It suggests the next check from deterministic rules ("This form has no visible
+label on 2 fields. Try empty, long and special-character input"), links the matching Knowledge
+article for learners, and explains each finding with the rule that produced it.
+
+**Clear, satisfying feedback.** Instant tap ripple on the canvas; a shutter flash and toast when
+a screenshot is captured; a toast with XP when a draft is accepted; a calm, specific error state
+when the device drops ("Phone disconnected. Plug it back in and FORGE will reconnect").
+
+**Accessibility and credibility.** Every control is reachable by keyboard and labelled; the
+device canvas has a text alternative (current screen name and its elements from the snapshot);
+colour is never the only signal; `prefers-reduced-motion` turns off flashes and ripples;
+contrast follows the control-center theme. Findings show their evidence and rule, so a QA lead
+can trust them.
+
+**First-time learner and experienced engineer.** Learner mode (the default for a new account)
+shows short hints, the mission panel and Knowledge links. Pro mode puts the inspector, locators
+and logs first and hides hints. Both use the same data; switching never loses work.
+
 ## 5. Security model
 
 The agent can control devices on the tester's PC, so it is the riskiest component FORGE has.
@@ -230,11 +278,11 @@ Each step is one PR, tested, and leaves `main` green.
 | --- | --- | --- |
 | DL0 | This design, ADR 0017, roadmap entry | Merged |
 | DL1 | Agent skeleton and local agent API: pairing, outbound connection, tickets, Host/Origin checks, preflight report, Device lab page showing agent status | Security tests pass (wrong origin, wrong host, expired, replayed, cross-workspace) |
-| DL2 | In-app browser: Chromium screencast, input, URL bar, device presets and frames, screenshot into quick capture | Playwright drives the Device lab page against a real agent in CI |
+| DL2 | In-app browser: Chromium screencast, input, URL bar, device presets and frames, screenshot into quick capture, "Test on a device" launcher and first missions | Playwright drives the Device lab page against a real agent in CI |
 | DL3 | Real Android phone: device list, screencap viewer, taps and keys, install APK, screenshot to draft defect | Fake-ADB tests in CI; checked by hand on a phone |
 | DL4 | Emulator setup and lifecycle: preflight, consented downloads with checksums, license step, AVD creation, headless start and stop | Checked on Parth's PC (needs his go-ahead to install) |
 | DL5 | Smooth video and control with the scrcpy server and WebCodecs | 30+ frames a second measured on a phone and the emulator |
-| DL6 | Exploration recorder: event log, element snapshots, locators, findings rules, draft test cases and defects | Rule tests with recorded hierarchies; approval flow tested |
+| DL6 | Exploration recorder: event log, element snapshots, locators, findings rules, draft test cases and defects, live screen map, learner and pro modes, achievements | Rule tests with recorded hierarchies; approval flow tested |
 | DL7 | iOS: decide with Parth between a Mac agent and a paid cloud adapter | Decision recorded |
 
 ## 9. Risks

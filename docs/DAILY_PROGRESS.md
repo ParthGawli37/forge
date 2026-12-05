@@ -2,6 +2,9 @@
 
 ## 2026-12-05
 
+- Device lab design gains an experience section (section 4.4) following Parth's persistent UX
+  principle: launcher, guided setup, missions and XP from real outcomes, live screen map,
+  context-aware hints, learner and pro modes, accessibility.
 - Device lab design (DL0): Parth asked for an in-app browser and Android/iPhone devices inside
   FORGE without Android Studio. Checked current tool facts (WHPX only after AEHD ends 31 Dec 2026,
   scrcpy 5.0, Chrome Local Network Access, Appetize pricing). Wrote docs/design/device-lab.md and
