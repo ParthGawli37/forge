@@ -461,3 +461,51 @@ to close a menu (lint flags it; derive it instead); one sign-up per test hitting
 - How do you test responsiveness automatically, and what can't automation judge?
 - Why do flex items overflow their container, and how do you fix it?
 - What makes a touch target accessible?
+
+## M11: Knowledge base and retrieval
+
+**What.** FORGE answers QA questions ("what is boundary value analysis?") by finding the best
+section of an original article and quoting it with a citation. A Knowledge page lets you
+browse and search the same articles.
+
+**Why.** PRD criterion 4, and the native engine's rule: answer from curated content, never
+invent (MVP ADR-001, ADR 0012).
+
+**How.** Articles are Markdown files in `testforge/knowledge/articles/`. At startup
+`forge_app.knowledge.sync_knowledge` parses them (`forge_core.knowledge.corpus`) and upserts
+them (`sync.py`), splitting each into chunks at `##` headings. Postgres keeps a generated
+`tsvector` per chunk. `search.py` tries an alias match, then an AND full-text query, then an
+OR query over rare words only. The `ask_knowledge` skill quotes the top chunk.
+
+**Concepts.** Inverted indexes and GIN; stemming and stopwords (`to_tsvector('english', ...)`);
+`plainto_tsquery` vs `to_tsquery`; weighting with `setweight`; `ts_rank_cd` (cover density);
+`ts_headline` snippets; document frequency and why common words are weak evidence (the idea
+behind IDF); generated columns; advisory locks; idempotent sync by content hash; precision vs
+recall; top-k evaluation.
+
+**Testing.** Unit tests for parsing, chunking, query preparation and the skill (with a fake
+searcher). Integration tests for sync (idempotent, update, delete), search (no noise on
+unknown topics), the API (auth, 404, 422) and the assistant. A retrieval gate: 40 questions,
+expected article in the top 3 at least 90% of the time. Vitest checks the Markdown renderer
+never produces HTML from article text.
+
+**Common failures.** A generic word ("test") matching everything in OR mode; a log `extra`
+key that clashes with a `LogRecord` attribute (`created`) crashing at startup; a float bound
+parameter silently cast to an integer by the driver (fixed with `CAST(:share AS float8)`);
+startup work that stops the app booting when the database is briefly down; a stale dev server
+reused by Playwright making new tests fail.
+
+**Exercises.**
+1. Run `uv run pytest tests/integration/test_knowledge.py -s` and read the eval output.
+2. Add a question to `tests/eval/knowledge.jsonl` that fails, then fix it with an alias, not by
+   editing the question.
+3. Write a new article (front matter, two `##` sections) and restart: watch the sync log.
+4. In `psql`, run `SELECT ts_debug('english', 'Flaky tests fail randomly');` and explain each
+   lexeme.
+
+**Interview questions.**
+- How does full-text search differ from `LIKE '%term%'`?
+- What are stemming and stopwords, and when do they hurt?
+- How would you measure whether a search change made results better?
+- When would you choose embeddings over lexical search, and what do they cost?
+- Why must a startup task be idempotent when several instances start at once?

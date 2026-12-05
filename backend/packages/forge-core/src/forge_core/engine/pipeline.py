@@ -26,6 +26,8 @@ from forge_core.engine.types import (
 FALLBACK_INTENT = "unknown"
 CANCEL_INTENT = "cancel"
 CLARIFY_INTENT = "_clarify"
+# Every skill receives the cleaned message as this slot (after a clarification: the original).
+TEXT_SLOT = "_text"
 # A full rule match may interrupt a pending question; classifier guesses may not.
 INTERRUPT_CONFIDENCE = 0.95
 # Decision policy for the classifier (tuned on training data, checked by the held-out eval):
@@ -162,15 +164,16 @@ class Engine:
             state = state.close_frame(state.active_intent or FALLBACK_INTENT)
 
         if understanding.intent == CLARIFY_INTENT:
-            return self._ask_clarification(understanding, state, trace)
+            return self._ask_clarification(understanding, text, state, trace)
         return await self._run(understanding, text, state, ctx, trace)
 
     def _ask_clarification(
-        self, understanding: Understanding, state: DialogueState, trace: list[str]
+        self, understanding: Understanding, text: str, state: DialogueState, trace: list[str]
     ) -> TurnResult:
         first, second = (i for i, _ in understanding.alternatives[:2])
         slots = {"option_1": first, "option_2": second}
         slots.update({f"orig:{k}": v for k, v in understanding.slots.items()})
+        slots[f"orig:{TEXT_SLOT}"] = text
         a, b = self._by_intent[first], self._by_intent[second]
         trace.append(f"asking to choose between {first} and {second}")
         text = (
@@ -212,6 +215,9 @@ class Engine:
     ) -> TurnResult:
         skill = self._by_intent.get(understanding.intent) or self._by_intent[FALLBACK_INTENT]
         slots = dict(understanding.slots)
+        if understanding.method != "clarify":
+            # Skills that search (e.g. the knowledge base) need the user's own words.
+            slots[TEXT_SLOT] = text
 
         # Reference resolution: "how many cases does it have?" uses the project in focus.
         for slot in skill.required_slots:

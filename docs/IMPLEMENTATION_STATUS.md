@@ -40,6 +40,9 @@ Last updated: 2026-12-05
 | Responsive layout across screen sizes | Tested | M10b: Playwright at 320, 390, 820, 1366, 1920 px; no overflow, navigation, 44px touch targets |
 | Conversations, messages, preferences with RLS; per-user privacy | Verified | M9: integration, isolation matrix (27 routes), RLS meta-test |
 | Assistant page | Verified | M9: Vitest and Playwright (context across turns, memory across conversations) |
+| Knowledge base: 30 articles, sync at startup, weighted full-text search, aliases, rare-word fallback | Tested | M11: unit (parsing, query prep), integration (sync, search, API), retrieval eval 97.5% top-3 (39/40), gate 90% |
+| Assistant answers QA questions with citations (`ask_knowledge`) | Tested | M11: unit with a fake searcher, integration, Playwright journey |
+| Knowledge page (browse, search with highlights, read article) | Tested | M11: Vitest (incl. no HTML injection), Playwright at five widths |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
 
@@ -48,9 +51,9 @@ Last updated: 2026-12-05
 | # | Criterion | Status | Milestone |
 | --- | --- | --- | --- |
 | 1 | Register and log in | Verified (M4 merged with green CI; register, me, logout checked with curl against uvicorn) | M4 |
-| 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | In progress (understanding tested in M10 at 95%; retrieval, reasoning, planning in M11 to M13) | M10–M13 |
+| 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | In progress (understanding tested in M10 at 95%; retrieval tested in M11; reasoning and planning in M12 and M13) | M10–M13 |
 | 3 | Conversational context | Verified (M9 merged; M10 adds references to the project in focus) | M9, M10 |
-| 4 | Retrieve relevant QA knowledge | Not started | M11 |
+| 4 | Retrieve relevant QA knowledge | Tested (M11: search API, assistant skill with citations, Knowledge page; retrieval gate in CI) | M11 |
 | 5 | Connect an external AI provider | In progress (contract only) | M14 |
 | 6 | Agent plans and executes an approved task | Not started | M13, M17 |
 | 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |

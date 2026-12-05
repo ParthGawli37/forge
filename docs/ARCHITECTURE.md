@@ -28,7 +28,7 @@ flowchart LR
 
 | Package | Owns | May import |
 | --- | --- | --- |
-| `forge_core` | Product-independent intelligence and agent harness: errors, SQLAlchemy `Base`, provider contract; later knowledge, memory, conversation, runtime | SQLAlchemy, stdlib |
+| `forge_core` | Product-independent intelligence and agent harness: errors, SQLAlchemy `Base`, provider contract, native engine, conversation and memory, knowledge base (storage and search); later runtime | SQLAlchemy, stdlib |
 | `testforge` | QA domain: projects, suites, test cases; later runs, defects, imports | `forge_core` |
 | `forge_app` | Composition root: HTTP routers, auth, workspaces, settings, middleware | both |
 

@@ -140,3 +140,23 @@ test('the assistant keeps context across turns and remembers between conversatio
   )
   expect(problems).toEqual([])
 })
+
+test('the assistant answers QA questions from the knowledge base and cites it', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Linus')
+  await page.getByRole('link', { name: 'Assistant' }).click()
+  await page.getByRole('button', { name: 'New conversation' }).click()
+  await expect(page.getByRole('heading', { name: 'New conversation' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Message' }).fill('what is the difference between smoke and sanity testing?')
+  await page.getByRole('button', { name: 'Send' }).click()
+  const answer = page.locator('.message.assistant').last()
+  await expect(answer).toContainText('Smoke testing vs sanity testing')
+  await expect(answer).toContainText('Source: "Smoke testing vs sanity testing"')
+
+  await page.getByRole('link', { name: 'Knowledge' }).click()
+  await page.getByRole('searchbox').fill('flaky')
+  await page.getByRole('button', { name: 'Search' }).click()
+  await page.getByRole('link', { name: 'Flaky tests' }).click()
+  await expect(page.getByRole('heading', { name: 'Flaky tests', level: 1 })).toBeVisible()
+  expect(problems).toEqual([])
+})

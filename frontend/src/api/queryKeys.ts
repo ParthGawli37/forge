@@ -21,4 +21,8 @@ export const queryKeys = {
   conversation: (workspaceId: string, conversationId: string) =>
     ['w', workspaceId, 'conversations', conversationId] as const,
   preferences: (workspaceId: string) => ['w', workspaceId, 'preferences'] as const,
+  // The knowledge base is global reference content, the same for every workspace.
+  knowledgeArticles: ['knowledge', 'articles'] as const,
+  knowledgeArticle: (slug: string) => ['knowledge', 'articles', slug] as const,
+  knowledgeSearch: (q: string) => ['knowledge', 'search', q] as const,
 }

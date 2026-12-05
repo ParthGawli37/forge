@@ -77,6 +77,17 @@ const PAGES = [
     path: (d: Data) => `/w/${d.ws}/assistant/${d.conversationId}`,
     ready: (page: Page) => page.getByText('Got it.').first(),
   },
+  { name: 'knowledge', path: (d: Data) => `/w/${d.ws}/knowledge`, ready: heading('Knowledge') },
+  {
+    name: 'knowledge search',
+    path: (d: Data) => `/w/${d.ws}/knowledge?q=boundary%20values`,
+    ready: (page: Page) => page.getByRole('link', { name: 'Boundary value analysis' }),
+  },
+  {
+    name: 'knowledge article',
+    path: (d: Data) => `/w/${d.ws}/knowledge/decision-table-testing`,
+    ready: heading('Decision table testing'),
+  },
 ]
 
 for (const p of PAGES) {

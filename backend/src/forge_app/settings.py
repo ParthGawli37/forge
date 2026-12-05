@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     sql_echo: bool = False
     health_db_timeout_seconds: float = 2.0
+    # Load the bundled knowledge articles into the database at startup (idempotent, cheap when
+    # nothing changed). Turn off only where the database is read-only.
+    knowledge_sync_on_startup: bool = True
 
     # Sessions: an opaque token in an httpOnly cookie, stored hashed in app_sessions.
     session_cookie_name: str = "forge_session"

@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M11 | 182 passed (11 new knowledge integration and unit; 16 new core unit) | 15 passed (4 new: knowledge page, safe Markdown) | Playwright 51 passed (new: knowledge journey; 3 knowledge pages x 5 viewports). Intent eval 94.4% (85/90; new ask_knowledge 10/10). Retrieval top-3 97.5% (39/40), top-1 90% | Local |
 | 2026-12-05 | M10b | not changed | 11 passed | Playwright 35 passed: 4 journeys + 6 pages x 5 viewports (overflow, navigation, touch targets) | Local |
 | 2026-12-05 | M10 | 155 passed (6 NLU unit, 3 eval-gate tests, 2 QA assistant integration) | not changed | Intent eval 95.0% (76/80) on held-out sentences; gate 90% | Local |
 | 2026-12-05 | M9 | 144 passed (34 core unit incl. 25 engine; 5 assistant integration; isolation matrix now 27 routes x 2; RLS meta-test over every workspace table) | 11 passed | Playwright 4 passed, twice (new: context across turns, memory across conversations) | Local |

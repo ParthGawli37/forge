@@ -1,6 +1,7 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { AssistantPage } from './features/assistant/AssistantPage'
 import { LoginPage, RegisterPage } from './features/auth/AuthPages'
+import { ArticlePage, KnowledgePage } from './features/knowledge/KnowledgePage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
@@ -20,6 +21,8 @@ export const routes: RouteObject[] = [
       { path: 'projects/:projectId/cases/:caseId', element: <TestCaseEditorPage /> },
       { path: 'assistant', element: <AssistantPage /> },
       { path: 'assistant/:conversationId', element: <AssistantPage /> },
+      { path: 'knowledge', element: <KnowledgePage /> },
+      { path: 'knowledge/:slug', element: <ArticlePage /> },
     ],
   },
   { path: '*', element: <p className="center">Page not found.</p> },
