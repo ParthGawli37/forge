@@ -150,6 +150,7 @@ function ReportBody({ report: r }: { report: Report }) {
 
       <section aria-labelledby="latest">
         <h2 id="latest">Latest result per case</h2>
+        {c.active === 0 && <p className="empty">No active test cases yet.</p>}
         <ul className="list">
           {Object.entries(c.last_results).map(([k, v]) => (
             <li key={k}>

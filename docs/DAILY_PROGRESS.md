@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- M22: final review. All 10 PRD acceptance criteria are Verified. Criterion 2 is now proved by
+  a test that blocks every outbound HTTP call. The demo path was walked through in a browser
+  against the production stack, which led to an empty-state fix on the report page.
+  `docs/MVP_COMPLETION_REPORT.md` and `docs/DEMO_GUIDE.md` are written. M21 merged (PR #31).
 - M21: production packaging.
   - There are two images. The API runs as non-root and is health-checked. The web image is
     Caddy with HTTPS, the CSP, and the API on the same origin.

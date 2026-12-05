@@ -1196,3 +1196,33 @@ that the image started uvicorn with `module:app` while the app is a factory
 - Why run migrations as a separate job instead of in the API's start-up?
 - What does a reverse proxy add, and what new risk does it bring?
 - How would you roll back a bad release that included a migration?
+
+## M22: Final review
+
+**What.** The acceptance criteria were checked against evidence. The completion report and
+demo guide were written, and the demo path was walked through on the production stack.
+
+**Why.** "Done" means each PRD criterion has a test or a run that proves it. It doesn't mean
+the code exists.
+
+**How.** `tests/integration/test_native_engine.py` replaces httpx's network transport with
+one that fails. The assistant and the agent still have to work, and the test records any
+attempt to connect. The demo used Playwright against `compose.prod.yml` on plain http.
+
+**Concepts.**
+- Acceptance tests vs unit tests.
+- Proving a negative ("no external API") by removing the capability and checking that
+  nothing breaks.
+- Traceability from requirement to evidence.
+
+**Testing.** The engine test above. The browser walk-through of the demo also found a
+missing empty state.
+
+**Exercises.**
+1. Run the demo guide yourself and time each step.
+2. Write the release notes a QA lead would read.
+3. Pick one technical-debt item and write its fix plan.
+
+**Interview questions.**
+- How do you show a requirement is met, not just implemented?
+- How would you test that a feature works offline or without a third-party service?
