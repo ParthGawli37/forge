@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { achievementsFor, newlyEarned } from './achievements'
-import { aggregate, type CaseLite } from './stats'
+import { achievementIcon, achievementProgress, newlyEarned, type Achievement } from './achievements'
 
-const c = (status: CaseLite['status'], priority: CaseLite['priority'] = 'medium'): CaseLite => ({
-  status, priority, steps: [{ action: 'do', expected: 'done' }],
+const a = (id: string, earned: boolean, current = 0, target = 1): Achievement => ({
+  id, title: id, detail: '', earned, current, target,
 })
-const earned = (cases: CaseLite[], streak = 0) =>
-  achievementsFor(aggregate([{ id: 'a', name: 'A' }], new Map([['a', cases]])), streak).filter((x) => x.earned).map((x) => x.id)
 
-describe('achievementsFor', () => {
-  it('earns nothing in an empty workspace', () => {
-    expect(achievementsFor(aggregate([], new Map()), 0).filter((x) => x.earned)).toEqual([])
-  })
-  it('rewards real progress, not volume', () => {
-    expect(earned([c('draft'), c('draft'), c('draft'), c('draft'), c('draft')])).toEqual(['launch', 'first-case', 'proven'])
-    expect(earned(Array.from({ length: 5 }, () => c('ready', 'high')), 3)).toEqual([
-      'launch', 'first-case', 'ready-5', 'proven', 'risk-tamer', 'streak-3',
-    ])
-  })
-  it('reports only badges not seen before', () => {
-    const list = achievementsFor(aggregate([{ id: 'a', name: 'A' }], new Map([['a', [c('ready')]]])), 0)
+describe('achievements', () => {
+  it('reports only earned badges not seen before', () => {
+    const list = [a('launch', true), a('first-case', true), a('ready-5', false, 2, 5)]
     expect(newlyEarned(list, new Set(['launch'])).map((x) => x.id)).toEqual(['first-case'])
+  })
+  it('shows progress towards a badge from the server counts', () => {
+    expect(achievementProgress(a('ready-5', false, 3, 5))).toBe('3 of 5')
+    expect(achievementProgress(a('ready-5', true, 5, 5))).toBe('Earned')
+  })
+  it('has an icon for every server id and a fallback for new ones', () => {
+    expect(achievementIcon('streak-7')).toBe('flame')
+    expect(achievementIcon('something-new')).toBe('trophy')
   })
 })

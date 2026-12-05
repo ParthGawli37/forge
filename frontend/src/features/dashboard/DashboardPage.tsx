@@ -12,9 +12,10 @@ import { Kpi } from './Kpi'
 import { ReadinessRing } from './ReadinessRing'
 import { generateInsights } from './insights'
 import { InsightPanel } from './InsightPanel'
-import { levelFor, missionsFor, xpFor } from './stats'
+import { achievementIcon, achievementProgress } from './achievements'
+import { missionsFor } from './stats'
 import { useAchievements } from './useAchievements'
-import { useStreak } from './useStreak'
+import { useProgress } from '../activity/useProgress'
 import { useWorkspaceStats } from './useWorkspaceStats'
 
 
@@ -33,7 +34,7 @@ function heroLine(ready: number, draft: number) {
 export function DashboardPage() {
   const { workspaceId = '' } = useParams()
   const me = useMe()
-  const { stats, error, projects, insightCases, isPending } = useWorkspaceStats(workspaceId)
+  const { stats, error, projects, insightCases } = useWorkspaceStats(workspaceId)
   const insightSig = JSON.stringify(insightCases)
   // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate only when the cases change
   const insights = useMemo(() => generateInsights(insightCases), [insightSig])
@@ -54,11 +55,14 @@ export function DashboardPage() {
     { label: 'All projects', icon: 'folder', run: () => void navigate(`/w/${workspaceId}/projects`) },
     { label: 'Search everything', icon: 'search', run: shell.openPalette },
   ]
-  const streak = useStreak(me.data?.id ?? 'anon')
-  const xp = xpFor(stats)
-  const level = levelFor(xp)
+  // XP, level, streak and badges come from the server, computed from recorded work (ADR 0019)
+  const progress = useProgress(workspaceId)
+  const p = progress.data
+  const xp = p?.xp ?? 0
+  const levelSpan = p ? Math.max(1, p.next_level_xp - p.level_xp) : 1
+  const levelProgress = p ? Math.min(1, Math.max(0, (p.xp - p.level_xp) / levelSpan)) : 0
   const missions = missionsFor(stats)
-  const achievements = useAchievements(me.data?.id ?? 'anon', stats, streak, !isPending && !error)
+  const achievements = useAchievements(me.data?.id ?? 'anon', p?.achievements)
   const earnedCount = achievements.filter((a) => a.earned).length
 
   return (
@@ -77,14 +81,14 @@ export function DashboardPage() {
         </button>
         <div className="hero-badge">
           <span className="hero-level" aria-hidden="true">
-            <span>{level.level}</span>
+            <span>{p?.level ?? '–'}</span>
           </span>
           <div>
-            <p className="hero-rank">{level.rank}</p>
-            <p className="muted">Level {level.level} · {xp} XP</p>
-            {streak > 0 && (
-              <p className="streak" title="Days in a row you opened FORGE">
-                <Icon name="flame" /> {streak}-day streak
+            <p className="hero-rank">{p?.rank ?? 'Loading progress…'}</p>
+            {p && <p className="muted">Level {p.level} · {p.xp} XP</p>}
+            {p && p.streak > 0 && (
+              <p className="streak" title="Days in a row with real QA work">
+                <Icon name="flame" /> {p.streak}-day streak
               </p>
             )}
           </div>
@@ -113,7 +117,7 @@ export function DashboardPage() {
         <Kpi label="Test cases" value={stats.cases} note={`across ${stats.projects} project${stats.projects === 1 ? '' : 's'}`} />
         <Kpi label="Ready to run" value={stats.ready} note={`${Math.round(stats.readiness * 100)}% of active cases`} tone="lime" />
         <Kpi label="Drafts in progress" value={stats.draft} note={`${stats.steps} steps written`} tone="amber" />
-        <Kpi label="XP" value={xp} note={`Level ${level.level} · ${level.rank}`} tone="violet" />
+        <Kpi label="XP" value={xp} note={p ? `Level ${p.level} · ${p.rank}` : 'Loading…'} tone="violet" />
       </div>
 
       <div className="dash-grid">
@@ -127,13 +131,19 @@ export function DashboardPage() {
             <div className="ring-row">
               <ReadinessRing value={stats.readiness} />
               <div className="level">
-                <p className="muted">
-                  Level {level.level} <strong>{level.rank}</strong>
-                </p>
-                <div className="meter" role="progressbar" aria-label="Progress to next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level.progress * 100)}>
-                  <i style={{ '--p': level.progress } as CSSProperties} />
-                </div>
-                <p className="hint">{level.toNext} XP to level {level.level + 1}. Ready cases earn the most.</p>
+                {p ? (
+                  <>
+                    <p className="muted">
+                      Level {p.level} <strong>{p.rank}</strong>
+                    </p>
+                    <div className="meter" role="progressbar" aria-label="Progress to next level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(levelProgress * 100)}>
+                      <i style={{ '--p': levelProgress } as CSSProperties} />
+                    </div>
+                    <p className="hint">{p.next_level_xp - p.xp} XP to level {p.level + 1}. Making cases ready earns the most.</p>
+                  </>
+                ) : (
+                  <p className="hint">{progress.isError ? 'Progress is unavailable right now.' : 'Loading progress…'}</p>
+                )}
               </div>
             </div>
           </div>
@@ -164,12 +174,14 @@ export function DashboardPage() {
               {achievements.map((a) => (
                 <li key={a.id} className={a.earned ? 'achievement earned' : 'achievement'} title={a.detail}>
                   <span className="achievement-icon" aria-hidden="true">
-                    <Icon name={a.icon} />
+                    <Icon name={achievementIcon(a.id)} />
                   </span>
                   <span>
                     <strong>{a.title}</strong>
                     <span className="visually-hidden">{a.earned ? ', earned' : ', locked'}</span>
-                    <span className="hint">{a.detail}</span>
+                    <span className="hint">
+                      {a.detail} {!a.earned && a.target > 1 && <span className="achievement-progress">{achievementProgress(a)}</span>}
+                    </span>
                   </span>
                 </li>
               ))}

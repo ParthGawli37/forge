@@ -56,26 +56,6 @@ export function aggregate(projects: ProjectLite[], casesByProject: Map<string, C
   }
 }
 
-/** XP rewards finished, runnable work more than volume. */
-export function xpFor(s: WorkspaceStats): number {
-  return s.ready * 30 + s.draft * 10 + s.steps * 2 + s.projects * 20 + s.wellFormed * 5
-}
-
-const RANKS = ['Bug Spotter', 'Edge-Case Explorer', 'Regression Ranger', 'Quality Guardian', 'Test Architect', 'QA Legend']
-
-/** Level n needs 50·n² XP in total: early levels come fast, later ones take real work. */
-export function levelFor(xp: number) {
-  const level = Math.floor(Math.sqrt(Math.max(0, xp) / 50)) + 1
-  const floor = 50 * (level - 1) ** 2
-  const next = 50 * level ** 2
-  return {
-    level,
-    rank: RANKS[Math.min(RANKS.length - 1, Math.floor((level - 1) / 2))],
-    progress: (xp - floor) / (next - floor),
-    toNext: next - xp,
-  }
-}
-
 export type Mission = { id: string; title: string; detail: string; progress: number; done: boolean }
 
 const ratio = (n: number, d: number) => (d === 0 ? 0 : Math.min(1, n / d))
@@ -93,16 +73,6 @@ export function missionsFor(s: WorkspaceStats): Mission[] {
     m('expected', 'Every step has an expected result', `${s.wellFormed} of ${live} cases complete`, ratio(s.wellFormed, live)),
     m('risky', 'All high-risk cases ready', s.risky ? `${s.riskyReady} of ${s.risky} high or critical ready` : 'No high or critical cases yet', s.risky ? ratio(s.riskyReady, s.risky) : 1),
   ]
-}
-
-export type Streak = { last: string; count: number }
-
-/** Consecutive days with a visit. `today` is a local YYYY-MM-DD date. */
-export function nextStreak(prev: Streak | null, today: string): Streak {
-  if (!prev) return { last: today, count: 1 }
-  if (prev.last === today) return prev
-  const gap = Math.round((Date.parse(today) - Date.parse(prev.last)) / 86_400_000)
-  return { last: today, count: gap === 1 ? prev.count + 1 : 1 }
 }
 
 export type StrengthDraft = { title: string; preconditions: string; steps: { action: string; expected: string }[] }

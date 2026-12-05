@@ -45,7 +45,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Screen-share capture path has no automated test (needs a real share prompt) | Fallback path and pure parts are tested | Add a Playwright test with a fake media stream | M10c |
 | Bug capture copies a report; nothing is stored | Defects arrive in M16 | M16: turn the capture into a draft defect with an attachment | M10c |
 | Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |
-| XP, levels and achievements are computed in the browser | Accurate for one user; no shared state needed yet | Team leaderboards or shared progression: serve them from core_audit_events | M10d |
 | Lite-mode detection uses hardwareConcurrency and deviceMemory (Chromium only) | Cheap heuristic | Measure frame times instead if users report jank | M10d |
 | Plans are fixed at creation; no re-planning or retry after a failed step | Runs are short and deterministic | Runs call slow or flaky external systems | M13 |
 | Runs execute inside the HTTP request | Milliseconds today | A tool takes seconds: move execution to a worker queue | M13 |
@@ -54,7 +53,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Achievement stats load every case row of a workspace to check step completeness | Simple and exact for thousands of cases | Workspaces reach tens of thousands of cases: keep counters or a generated "complete" column | M13b |
 | No XP backfill for work done before M13b | Pre-release; few existing workspaces | Real users upgrade with history | M13b |
 | Activity events are never pruned | Small rows | Table growth: summarise older days and prune | M13b |
-| Dashboard still computes its own XP in the browser | Owned by the redesign thread | Switch it to `GET /w/{id}/progress` | M13b |
+| `/progress` is refetched on every page visit (no cache) | One small query; any write can change XP | Many users or slow summaries: push changes or invalidate on writes | M10e |
 | PDF export uses reportlab's built-in fonts (Latin-1 only) | No font files to ship | Users write test cases in non-Latin scripts: embed a Unicode font such as Noto Sans | M13c |
 | Import commits by re-uploading the file instead of a stored, signed upload | Nothing to store or expire; 5 MB cap | Files grow, or uploads come from slow connections | M13c |
 | Only test cases import and export | Matches the first ask | Defects (M16), runs (M15), activity and reports (M19) | M13c |

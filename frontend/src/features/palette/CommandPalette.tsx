@@ -53,6 +53,7 @@ export function CommandPalette({
       { id: 'knowledge', label: 'Knowledge base', group: 'Go to', icon: 'book', run: go(`${base}/knowledge`) },
       { id: 'design', label: 'Test design techniques', group: 'Go to', icon: 'flask', run: go(`${base}/design`) },
       { id: 'runs', label: 'Agent runs and approvals', group: 'Go to', icon: 'bolt', run: go(`${base}/runs`) },
+      { id: 'activity', label: 'Activity, XP and time log', group: 'Go to', icon: 'trophy', run: go(`${base}/activity`) },
       { id: 'capture', label: 'Capture a screenshot for a bug report', group: 'Action', icon: 'camera', run: onCapture },
       { id: 'hud', label: hud ? 'Turn HUD mode off' : 'Turn HUD mode on', group: 'View', icon: 'hud', run: () => setHud(!hud) },
     ]

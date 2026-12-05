@@ -23,11 +23,13 @@ Each milestone is one pull request that leaves `main` green.
 | M10 | Understanding: entities, Naive Bayes, clarification, eval gate; first TESTFORGE skills | Verified (PR #11) |
 | M10b | Responsive layout on phone, tablet, laptop and large screens, checked in CI at each size (Parth, 5 Dec 2026) | Verified (PR #13) |
 | M11 | Knowledge base: 30 original QA articles, full-text search with aliases, assistant answers with citations, Knowledge page | Verified (PR #14) |
-| M10d | HUD mode: holographic mission control, generated QA insights, achievements and radial quick actions (Parth, 5 Dec 2026) | In progress |
+| M10d | HUD mode: holographic mission control, generated QA insights, achievements and radial quick actions (Parth, 5 Dec 2026) | Verified (PR #20) |
 | M12 | Test-design techniques (BVA, partitions, pairwise, decision tables, risk) as pure functions, assistant skills, API and a Test design page | Verified (PR #16) |
 | M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | Verified (PR #15) |
 | M13 | Agent runtime: HTN-lite planner, runs, approval before writes, audit log, chat-started runs, Runs page | Verified (PR #19) |
 | M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | In progress |
+| M10e | Mission control and Activity use server-computed XP, streaks and achievements; Activity and Runs restyled | In progress |
+| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026) | Not started |
 | M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | In progress |
 
 ## Phase 3: walking skeleton

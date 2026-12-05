@@ -66,9 +66,9 @@ export function RunsPage() {
       <form onSubmit={submit} aria-labelledby="new-run">
         <h2 id="new-run">Plan boundary test cases</h2>
         <div className="row">
-          <label style={{ minWidth: 0, maxWidth: '100%' }}>
+          <label>
             Project
-            <select value={project} onChange={(e) => setProject(e.target.value)} style={{ maxWidth: '100%' }}>
+            <select value={project} onChange={(e) => setProject(e.target.value)}>
               {projects.data?.items.map((p) => (
                 <option key={p.id} value={p.name}>
                   {p.name}
@@ -156,7 +156,7 @@ export function RunPage() {
           {pending && (
             <div aria-labelledby="approval-title">
               <h2 id="approval-title">Approval needed</h2>
-              <pre className="preview" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+              <pre className="preview">
                 {pending.preview}
               </pre>
               <div className="row">

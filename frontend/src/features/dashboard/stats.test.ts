@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregate, caseStrength, levelFor, missionsFor, nextStreak, xpFor, type CaseLite } from './stats'
+import { aggregate, caseStrength, missionsFor, type CaseLite } from './stats'
 
 const step = (expected = 'ok') => ({ action: 'do', expected })
 const c = (status: CaseLite['status'], priority: CaseLite['priority'] = 'medium', steps = [step()]): CaseLite => ({
@@ -26,21 +26,6 @@ describe('aggregate', () => {
   })
 })
 
-describe('levels and xp', () => {
-  it('starts at level 1 and needs 50·n² xp for level n+1', () => {
-    expect(levelFor(0)).toMatchObject({ level: 1, rank: 'Bug Spotter', progress: 0, toNext: 50 })
-    expect(levelFor(50).level).toBe(2)
-    expect(levelFor(199).level).toBe(2)
-    expect(levelFor(200)).toMatchObject({ level: 3, rank: 'Edge-Case Explorer' })
-    expect(levelFor(1e9).rank).toBe('QA Legend')
-  })
-  it('rewards ready cases more than drafts', () => {
-    const base = aggregate([{ id: 'a', name: 'A' }], new Map([['a', [c('draft')]]]))
-    const ready = aggregate([{ id: 'a', name: 'A' }], new Map([['a', [c('ready')]]]))
-    expect(xpFor(ready)).toBeGreaterThan(xpFor(base))
-  })
-})
-
 describe('missions', () => {
   it('guides a new user to create a project, then a case', () => {
     expect(missionsFor(aggregate([], new Map()))[0].id).toBe('first-project')
@@ -52,15 +37,6 @@ describe('missions', () => {
     expect(ship.progress).toBeCloseTo(2 / 3 / 0.8)
     expect(expected).toMatchObject({ progress: 2 / 3, done: false })
     expect(risky).toMatchObject({ progress: 1, done: true })
-  })
-})
-
-describe('nextStreak', () => {
-  it('starts, keeps, extends and resets', () => {
-    expect(nextStreak(null, '2026-12-05')).toEqual({ last: '2026-12-05', count: 1 })
-    expect(nextStreak({ last: '2026-12-05', count: 3 }, '2026-12-05').count).toBe(3)
-    expect(nextStreak({ last: '2026-12-04', count: 3 }, '2026-12-05').count).toBe(4)
-    expect(nextStreak({ last: '2026-12-01', count: 3 }, '2026-12-05').count).toBe(1)
   })
 })
 
