@@ -68,3 +68,28 @@ async def test_writing_a_row_into_another_workspace_is_refused(db: AsyncSession)
     db.add(Project(workspace_id=ws_b, name="Smuggled"))
     with pytest.raises(DBAPIError, match="row-level security"):
         await db.flush()
+
+
+async def test_every_core_and_product_table_with_workspace_id_has_rls(db: AsyncSession) -> None:
+    """Guards future milestones: a new workspace-owned table without a policy fails here.
+
+    ``app_`` tables are the tenancy machinery itself (memberships are read before a workspace
+    is chosen) and are protected by the membership check instead.
+    """
+    rows = await db.execute(
+        text(
+            """
+            SELECT c.relname, c.relrowsecurity,
+                   EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid) AS has_policy
+            FROM pg_class c
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'workspace_id'
+            WHERE c.relkind = 'r' AND c.relnamespace = 'public'::regnamespace
+              AND c.relname NOT LIKE 'app\\_%'
+            """
+        )
+    )
+    tables = {name: (rls, policy) for name, rls, policy in rows}
+
+    assert {"core_conversations", "core_messages", "core_preferences", "tf_projects"} <= set(tables)
+    unprotected = [name for name, (rls, policy) in tables.items() if not (rls and policy)]
+    assert unprotected == []

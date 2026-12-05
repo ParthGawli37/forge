@@ -24,4 +24,7 @@
 - M7 merged (PR #8). M8 built: API security headers, strict SPA CSP, Playwright journey in CI
   against the real stack, `docs/ARCHITECTURE.md`. Parth asked to complete the rest of the MVP;
   continuing with M9 onward, prioritising the remaining PRD criteria.
+- M8 merged (PR #9) with the e2e job green. M9 built: native engine turn pipeline, frame
+  dialogue state, memory, assistant API and page. Recorded Parth's answers: own engine plus
+  any-provider BYOK; first user is a fresher QA tester; Learning Lab moved up to M18.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

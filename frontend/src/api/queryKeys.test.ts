@@ -12,6 +12,9 @@ describe('queryKeys', () => {
       queryKeys.testCases(ws, 'p', 'all'),
       queryKeys.testCase(ws, 't'),
       queryKeys.members(ws),
+      queryKeys.conversations(ws),
+      queryKeys.conversation(ws, 'c'),
+      queryKeys.preferences(ws),
     ]
     for (const key of keys) expect(key.slice(0, 2)).toEqual(['w', ws])
   })

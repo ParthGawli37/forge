@@ -17,4 +17,8 @@ export const queryKeys = {
   testCase: (workspaceId: string, testCaseId: string) =>
     ['w', workspaceId, 'test-cases', testCaseId] as const,
   members: (workspaceId: string) => ['w', workspaceId, 'members'] as const,
+  conversations: (workspaceId: string) => ['w', workspaceId, 'conversations'] as const,
+  conversation: (workspaceId: string, conversationId: string) =>
+    ['w', workspaceId, 'conversations', conversationId] as const,
+  preferences: (workspaceId: string) => ['w', workspaceId, 'preferences'] as const,
 }
