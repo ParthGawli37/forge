@@ -130,7 +130,7 @@ async def test_qa_questions_use_entities_slot_filling_and_references(app: FastAP
     assert listed["intent"] == "tf_list_cases"
     assert listed["content"] == (
         "Draft test cases in Checkout (up to 10):\n"
-        "- Refund (draft, medium)\n- Coupon (draft, medium)"
+        "- Coupon (draft, medium)\n- Refund (draft, medium)"
     )
 
     # Missing project: FORGE asks, and the next message fills the slot.

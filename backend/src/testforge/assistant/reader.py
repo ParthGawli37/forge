@@ -81,5 +81,8 @@ class SqlTestforgeReader:
         )
         if status:
             query = query.where(TestCase.status == TestCaseStatus(status))
-        rows = await self.db.scalars(query.order_by(TestCase.created_at, TestCase.id).limit(limit))
+        # Title breaks ties: rows created in one transaction share created_at.
+        rows = await self.db.scalars(
+            query.order_by(TestCase.created_at, TestCase.title, TestCase.id).limit(limit)
+        )
         return [CaseInfo(c.id, c.title, c.status.value, c.priority.value) for c in rows]
