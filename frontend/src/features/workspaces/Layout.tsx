@@ -124,6 +124,9 @@ export function AppLayout() {
           <NavLink to={`${base}/knowledge`} className={navClass}>
             <Icon name="book" /> Knowledge
           </NavLink>
+          <NavLink to={`${base}/learn`} className={navClass}>
+            <Icon name="learn" /> Learning Lab
+          </NavLink>
           <NavLink to={`${base}/design`} className={navClass}>
             <Icon name="flask" /> Test design
           </NavLink>

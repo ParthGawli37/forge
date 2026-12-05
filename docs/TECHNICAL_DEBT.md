@@ -73,3 +73,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Duplicate signatures match exactly | Deterministic and explainable | Same bug with different messages: fuzzy matching (trigram) | M17 |
 | Imported results aren't linked to manual test cases | Names rarely match exactly | Users want coverage across manual and automated tests | M17 |
 | Import rate limit is in-process | One backend process | Several instances: shared limiter | M17 |
+| Learning Lab missions are defined in code | Six missions, reviewed like code, tested with model answers | Content authors who aren't developers: move missions to Markdown or YAML with a schema |
+| Bug-report grading checks structure, not meaning | Deterministic and explainable (ADR 0025) | Learners game the checks: add an optional, clearly labelled model review that never changes the score |
+| Skill level is the best score, with no decay or spaced repetition | Simple and evidence-based | Learners want practice plans: schedule reviews of weak skills |

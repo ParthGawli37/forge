@@ -33,7 +33,8 @@ Each milestone is one pull request that leaves `main` green.
 | M14 | Bring-your-own-key models: OpenAI-compatible and Anthropic adapters, encrypted keys, Owner-managed connections, check and try, assistant falls back to the model, usage log, Models page (ADR 0021) | Verified (PR #24) |
 | M15 | Test runs: start from ready cases with a snapshot, record pass, fail, blocked or skipped with notes and step outcomes, complete or reopen, pass rate, run pages with keyboard shortcuts (ADR 0022) | Verified (PR #25) |
 | M16 | Defects: life cycle with verification builds and reopen count, PNG and log evidence, report from a failed result, severity and duplicate suggestions, defect pages (ADR 0023) | Verified (PR #26) |
-| M17 | Playwright import: real-report parser, failure signatures and grouping, completed run with results, draft defects with merge suggestions, atomic review with audit (ADR 0024) | In progress |
+| M17 | Playwright import: real-report parser, failure signatures and grouping, completed run with results, draft defects with merge suggestions, atomic review with audit (ADR 0024) | Verified (PR #27) |
+| M18 | Learning Lab: six practical missions with structured answers, rule-based grading and feedback, attempts, evidence-based skill levels, 25 XP per first pass (ADR 0025) | In progress |
 
 ## Phase 3: walking skeleton
 

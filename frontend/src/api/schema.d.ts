@@ -404,6 +404,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/learning/missions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Missions */
+        get: operations["list_missions_api_v1_w__workspace_id__learning_missions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/learning/missions/{mission_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Mission */
+        get: operations["get_mission_api_v1_w__workspace_id__learning_missions__mission_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/learning/missions/{mission_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Attempt */
+        post: operations["submit_attempt_api_v1_w__workspace_id__learning_missions__mission_id__attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/learning/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Learning Progress */
+        get: operations["learning_progress_api_v1_w__workspace_id__learning_progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/members": {
         parameters: {
             query?: never;
@@ -1175,6 +1243,57 @@ export interface components {
             /** Width */
             width: number | null;
         };
+        /** AttemptCreate */
+        AttemptCreate: {
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+        };
+        /** AttemptRead */
+        AttemptRead: {
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionRead"][];
+            /** Id */
+            id: string;
+            /** Passed */
+            passed: boolean;
+            /** Score */
+            score: number;
+        };
+        /** AttemptResultRead */
+        AttemptResultRead: {
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionRead"][];
+            /** Id */
+            id: string;
+            /** Pass Mark */
+            pass_mark: number;
+            /** Passed */
+            passed: boolean;
+            /** Score */
+            score: number;
+            /** Xp Awarded */
+            xp_awarded: number;
+        };
         /** AuditRead */
         AuditRead: {
             /** Action */
@@ -1386,6 +1505,17 @@ export interface components {
             total: number;
             /** Untested */
             untested: number;
+        };
+        /** CriterionRead */
+        CriterionRead: {
+            /** Feedback */
+            feedback: string;
+            /** Max Points */
+            max_points: number;
+            /** Name */
+            name: string;
+            /** Points */
+            points: number;
         };
         /** DayRead */
         DayRead: {
@@ -1811,6 +1941,15 @@ export interface components {
             /** Needs Key */
             needs_key: boolean;
         };
+        /** LearningProgressRead */
+        LearningProgressRead: {
+            /** Missions Passed */
+            missions_passed: number;
+            /** Missions Total */
+            missions_total: number;
+            /** Skills */
+            skills: components["schemas"]["SkillRead"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -1889,6 +2028,65 @@ export interface components {
             intent: string | null;
             /** Role */
             role: string;
+        };
+        /** MissionRead */
+        MissionRead: {
+            /** Article */
+            article: string;
+            /** Attempts */
+            attempts: number;
+            best_attempt: components["schemas"]["AttemptRead"] | null;
+            /** Best Score */
+            best_score: number | null;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
+            /** Form */
+            form: string;
+            /** Hints */
+            hints: string[];
+            /** Id */
+            id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "beginner" | "intermediate";
+            /** Passed */
+            passed: boolean;
+            /** Scenario */
+            scenario: string;
+            /** Skill */
+            skill: string;
+            /** Summary */
+            summary: string;
+            /** Task */
+            task: string;
+            /** Title */
+            title: string;
+        };
+        /** MissionSummaryRead */
+        MissionSummaryRead: {
+            /** Attempts */
+            attempts: number;
+            /** Best Score */
+            best_score: number | null;
+            /** Id */
+            id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "beginner" | "intermediate";
+            /** Passed */
+            passed: boolean;
+            /** Skill */
+            skill: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** Page[ProjectRead] */
         Page_ProjectRead_: {
@@ -2205,6 +2403,17 @@ export interface components {
             snippet: string;
             /** Title */
             title: string;
+        };
+        /** SkillRead */
+        SkillRead: {
+            /** Level */
+            level: number;
+            /** Passed */
+            passed: number;
+            /** Skill */
+            skill: string;
+            /** Total */
+            total: number;
         };
         /** Step */
         Step: {
@@ -3618,6 +3827,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DefectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_missions_api_v1_w__workspace_id__learning_missions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSummaryRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_mission_api_v1_w__workspace_id__learning_missions__mission_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mission_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_attempt_api_v1_w__workspace_id__learning_missions__mission_id__attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mission_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptResultRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    learning_progress_api_v1_w__workspace_id__learning_progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningProgressRead"];
                 };
             };
             /** @description Validation Error */

@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M18 | 424 passed (14 learning unit, 2 integration; isolation +4 routes) | 75 passed (2 new: Learning Lab list, submit with feedback) | Playwright 145 passed (new: fail a mission, then pass it for 25 XP; two pages x 5 viewports) | Local |
 | 2026-12-05 | M17 | 404 passed (17 parser unit incl. a Hypothesis property, 6 import integration; isolation +2 routes) | 73 passed (2 new: import form, draft review) | Playwright 134 passed (new: import the real report, approve one draft, reject one; two pages x 5 viewports) | Local |
 | 2026-12-05 | M16 | 377 passed (8 defect integration, 21 unit; isolation +10 routes) | 71 passed (6 new: defect pages and helpers) | Playwright 123 passed (new: fail a result, report the defect with triage help, attach a PNG, fix and verify; three pages x 5 viewports) | Local |
 | 2026-12-05 | M15 | 328 passed (7 test-run integration, 4 unit; isolation +8 routes) | 65 passed (4 new: test run pages) | Playwright 107 passed (new: run ready cases, fail with a note, pass by keyboard, complete; two pages x 5 viewports) | Local |

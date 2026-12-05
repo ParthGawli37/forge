@@ -16,6 +16,7 @@ const PATHS = {
   pen: 'M4 20l4-1 11-11-3-3L5 16z',
   undo: 'M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-2',
   close: 'M6 6l12 12M18 6 6 18',
+  learn: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',
   hud: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6',
 } as const
 

@@ -11,6 +11,7 @@ import { TransferPage } from './features/transfer/TransferPage'
 import { ProvidersPage } from './features/providers/ProvidersPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { DefectPage, DefectsPage, DraftReviewPage, NewDefectPage } from './features/defects/DefectPages'
+import { LearningPage, MissionPage } from './features/learning/LearningPages'
 import { TestRunPage, TestRunsPage } from './features/test-runs/TestRunPages'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
 import { AppLayout } from './features/workspaces/Layout'
@@ -39,6 +40,8 @@ export const routes: RouteObject[] = [
       { path: 'assistant/:conversationId', element: <AssistantPage /> },
       { path: 'knowledge', element: <KnowledgePage /> },
       { path: 'knowledge/:slug', element: <ArticlePage /> },
+      { path: 'learn', element: <LearningPage /> },
+      { path: 'learn/:missionId', element: <MissionPage /> },
       { path: 'design', element: <TechniquesPage /> },
       { path: 'runs', element: <RunsPage /> },
       { path: 'runs/:runId', element: <RunPage /> },

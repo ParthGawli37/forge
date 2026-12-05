@@ -98,6 +98,10 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}", None),
     ("DELETE", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}", None),
     ("POST", f"{W}/projects/{{project_id}}/imports/playwright", PLAYWRIGHT),
+    ("GET", f"{W}/learning/missions", None),
+    ("GET", f"{W}/learning/missions/{{mission_id}}", None),
+    ("POST", f"{W}/learning/missions/{{mission_id}}/attempts", {"answers": {"kind": "timeout"}}),
+    ("GET", f"{W}/learning/progress", None),
     (
         "POST",
         f"{W}/projects/{{project_id}}/defects/drafts/decision",
@@ -123,6 +127,10 @@ _WORKSPACE_ONLY = {
     f"{W}/providers/kinds",
     f"{W}/providers",
     f"{W}/providers/usage",
+    f"{W}/learning/missions",
+    f"{W}/learning/missions/{{mission_id}}",
+    f"{W}/learning/missions/{{mission_id}}/attempts",
+    f"{W}/learning/progress",
 }
 
 
@@ -157,6 +165,7 @@ class World:
             "result_id": self.result_id,
             "defect_id": self.defect_id,
             "attachment_id": self.attachment_id,
+            "mission_id": "playwright-timeout",
         }
 
 

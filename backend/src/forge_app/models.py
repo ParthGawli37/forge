@@ -15,6 +15,7 @@ from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, Audi
 from testforge.models import (
     Defect,
     DefectAttachment,
+    LearningAttempt,
     Project,
     Suite,
     TestCase,
@@ -35,6 +36,7 @@ __all__ = [
     "DefectAttachment",
     "KbArticle",
     "KbChunk",
+    "LearningAttempt",
     "Membership",
     "Message",
     "ModelUsage",
