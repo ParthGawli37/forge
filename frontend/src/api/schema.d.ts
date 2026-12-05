@@ -457,6 +457,63 @@ export interface paths {
         patch: operations["update_project_api_v1_w__workspace_id__projects__project_id__patch"];
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Cases */
+        get: operations["export_cases_api_v1_w__workspace_id__projects__project_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Import
+         * @description Create every case from the file with the confirmed mapping, or nothing at all.
+         */
+        post: operations["commit_import_api_v1_w__workspace_id__projects__project_id__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Import
+         * @description Read the file, guess (or apply) the column mapping, and show what would be created.
+         */
+        post: operations["preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/projects/{project_id}/suites": {
         parameters: {
             query?: never;
@@ -757,6 +814,31 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post */
+        Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post: {
+            /**
+             * File
+             * Format: binary
+             * @description .xlsx or .csv, at most 5 MB
+             */
+            file: string;
+            /** Mapping */
+            mapping: string;
+        };
+        /** Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post */
+        Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post: {
+            /**
+             * File
+             * Format: binary
+             * @description .xlsx or .csv, at most 5 MB
+             */
+            file: string;
+            /**
+             * Mapping
+             * @description JSON, e.g. {"title": 0, "steps": 2}
+             */
+            mapping?: string | null;
+        };
         /** ConversationDetail */
         ConversationDetail: {
             /**
@@ -879,6 +961,53 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded";
+        };
+        /** ImportPreviewRead */
+        ImportPreviewRead: {
+            /** Can Import */
+            can_import: boolean;
+            /** Cases */
+            cases: components["schemas"]["PreviewCase"][];
+            /** Existing Suites */
+            existing_suites: string[];
+            /** Fields */
+            fields: string[];
+            /** Filename */
+            filename: string;
+            /** Headers */
+            headers: string[];
+            /** Issues */
+            issues: components["schemas"]["IssueRead"][];
+            /** Mapping */
+            mapping: {
+                [key: string]: number | null;
+            };
+            /** New Suites */
+            new_suites: string[];
+            /** Sample Rows */
+            sample_rows: string[][];
+            /** Sheet */
+            sheet: string | null;
+            /** Total Cases */
+            total_cases: number;
+            /** Total Steps */
+            total_steps: number;
+        };
+        /** ImportResultRead */
+        ImportResultRead: {
+            /** Created */
+            created: number;
+            /** Suites Created */
+            suites_created: number;
+        };
+        /** IssueRead */
+        IssueRead: {
+            /** Blocking */
+            blocking: boolean;
+            /** Message */
+            message: string;
+            /** Row */
+            row: number;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1014,6 +1143,28 @@ export interface components {
             key: string;
             /** Value */
             value: string;
+        };
+        /** PreviewCase */
+        PreviewCase: {
+            /** Preconditions */
+            preconditions: string;
+            priority: components["schemas"]["Priority"];
+            /** Row */
+            row: number;
+            status: components["schemas"]["TestCaseStatus"];
+            /** Steps */
+            steps: components["schemas"]["PreviewStep"][];
+            /** Suite */
+            suite: string;
+            /** Title */
+            title: string;
+        };
+        /** PreviewStep */
+        PreviewStep: {
+            /** Action */
+            action: string;
+            /** Expected */
+            expected: string;
         };
         /**
          * Priority
@@ -2556,6 +2707,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_cases_api_v1_w__workspace_id__projects__project_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "xlsx" | "csv" | "pdf" | "docx";
+                status?: components["schemas"]["TestCaseStatus"] | null;
+                tz?: string;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    commit_import_api_v1_w__workspace_id__projects__project_id__imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResultRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreviewRead"];
                 };
             };
             /** @description Validation Error */

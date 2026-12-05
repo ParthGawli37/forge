@@ -28,7 +28,7 @@ Each milestone is one pull request that leaves `main` green.
 | M10c | Control-center UI: mission control, 3D chart, missions and XP, command palette, quick bug capture (Parth, 5 Dec 2026) | Verified (PR #15) |
 | M13 | Agent runtime: HTN-lite planner, runs, approval before writes, audit log, chat-started runs, Runs page | Verified (PR #19) |
 | M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | In progress |
-| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026) | Not started |
+| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | In progress |
 
 ## Phase 3: walking skeleton
 

@@ -222,3 +222,32 @@ test('a tester sees their work on the activity timeline, earns XP and logs time'
   await expect(page.getByText('No time logged yet.')).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('a tester imports test cases from a spreadsheet and downloads them as Excel', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Barbara')
+  await page.getByLabel('Project name').fill('Checkout')
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+  await page.getByRole('link', { name: 'Import or export' }).click()
+  await expect(page.getByRole('heading', { name: 'Import and export', level: 1 })).toBeVisible()
+
+  const csv = 'Test Case Title,Steps,Expected Result,Priority,Module\n' +
+    'Pay by card,"1. Add item\n2. Pay",2. Receipt shown,High,Payments\n' +
+    'Refund,Ask for refund,Refund issued,Low,Payments\n'
+  await page.getByLabel('Spreadsheet file').setInputFiles({ name: 'cases.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+  await expect(page.getByText('2 test cases with 3 steps; new suites: Payments.')).toBeVisible()
+  await expect(page.getByRole('rowheader', { name: 'Pay by card' })).toBeVisible()
+  await page.getByRole('button', { name: 'Import 2 test cases' }).click()
+  await expect(page.getByText('Imported 2 test cases and created 1 suite(s).')).toBeVisible()
+
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'Download' }).click()
+  const download = await downloading
+  expect(download.suggestedFilename()).toMatch(/^Checkout-test-cases-\d{8}\.xlsx$/)
+
+  await page.getByRole('link', { name: 'View them' }).click()
+  await expect(page.getByRole('link', { name: 'Pay by card' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Refund' })).toBeVisible()
+  expect(problems).toEqual([])
+})
