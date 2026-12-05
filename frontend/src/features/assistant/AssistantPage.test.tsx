@@ -5,7 +5,7 @@ import { json, me, mockApi, renderAt, route, WS } from '../../test/utils'
 
 const CID = '55555555-5555-4555-8555-555555555555'
 const msg = (id: string, role: string, content: string) => ({
-  id, role, content, intent: null, confidence: null, created_at: '',
+  id, role, content, intent: null, confidence: null, answered_by: null, created_at: '',
 })
 
 describe('assistant page', () => {

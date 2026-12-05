@@ -96,6 +96,7 @@ const PAGES = [
   { name: 'run approval', path: (d: Data) => `/w/${d.ws}/runs/${d.runId}`, ready: heading('Approval needed') },
   { name: 'activity', path: (d: Data) => `/w/${d.ws}/activity`, ready: heading('Activity') },
   { name: 'import and export', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/transfer`, ready: heading('Import and export') },
+  { name: 'models', path: (d: Data) => `/w/${d.ws}/models`, ready: heading('Models') },
 ]
 
 for (const p of PAGES) {

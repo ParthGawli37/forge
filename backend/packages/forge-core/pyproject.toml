@@ -7,6 +7,8 @@ license = "LicenseRef-Proprietary"
 # FORGE CORE must stay independent: no dependency on forge-app, TESTFORGE or any web framework.
 # SQLAlchemy is allowed: core owns its own tables (memory, knowledge, runtime).
 dependencies = [
+    "cryptography>=51.0.1",
+    "httpx>=0.29.0",
     "sqlalchemy>=2.1.10",
 ]
 

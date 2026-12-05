@@ -124,6 +124,8 @@ jobs:
       MIGRATION_DATABASE_URL: postgresql+asyncpg://forge:forge-ci-only@localhost:5432/forge
       ENVIRONMENT: test
       SESSION_COOKIE_SECURE: "false"
+      # The e2e journey connects a fake OpenAI-compatible model on 127.0.0.1 (no key, no network).
+      ALLOW_PRIVATE_PROVIDER_URLS: "true"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7

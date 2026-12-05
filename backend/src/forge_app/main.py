@@ -19,6 +19,7 @@ from forge_app.assistant.router import router as assistant_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
 from forge_app.platform import health
+from forge_app.platform.auth.router import register_by_ip
 from forge_app.platform.auth.router import router as auth_router
 from forge_app.platform.csrf import CsrfHeaderMiddleware
 from forge_app.platform.db import create_engine, create_sessionmaker
@@ -26,6 +27,8 @@ from forge_app.platform.errors import register_error_handlers
 from forge_app.platform.observability import RequestContextMiddleware, configure_logging
 from forge_app.platform.security_headers import SecurityHeadersMiddleware
 from forge_app.platform.workspaces.router import router as workspaces_router
+from forge_app.providers import build_provider_settings
+from forge_app.providers import router as providers_router
 from forge_app.runtime import build_planner
 from forge_app.runtime import router as runs_router
 from forge_app.settings import Settings, get_settings
@@ -61,9 +64,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
     )
     app.state.settings = settings
+    register_by_ip.limit = settings.register_limit_per_hour
     # Built (and the knowledge articles parsed) before serving, so a bad article fails fast.
     app.state.assistant = build_engine()
     app.state.planner = build_planner()
+    app.state.provider_settings = build_provider_settings(settings)
 
     # Added last runs first: the request id wraps everything, and security headers are added to
     # every response, including CSRF rejections and errors.
@@ -81,4 +86,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(runs_router, prefix=API_PREFIX)
     app.include_router(activity_router, prefix=API_PREFIX)
     app.include_router(transfer_router, prefix=API_PREFIX)
+    app.include_router(providers_router, prefix=API_PREFIX)
     return app

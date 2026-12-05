@@ -829,3 +829,49 @@ failing; matching "Payments" and "payments" as two suites.
 - What can go wrong when a web app accepts Excel uploads?
 - What is CSV injection and how do you prevent it?
 - Why preview an import before saving, and how do you keep the commit all-or-nothing?
+
+## M14: Bring your own model key
+
+**What.** On the Models page an owner connects a model: Claude, GPT, Gemini, Groq, OpenRouter,
+NVIDIA NIM, a local Ollama, or any OpenAI-compatible server. FORGE still answers with its own
+engine first; when it has no answer, the connected model replies, labelled with its name.
+
+**Why.** PRD criterion 5, and Parth's wish for both native intelligence and any provider with
+the user's own key (ADR 0021).
+
+**How.** `forge_core/providers/openai_compat.py` and `anthropic.py` turn the provider-neutral
+contract into HTTP calls. `secrets.py` encrypts keys with AES-256-GCM. `network.py` decides
+which addresses may be called. `service.py` manages connections and logs usage. The
+conversation service calls a `model_responder` only on the engine's fallback.
+`forge_app/providers.py` serves the API.
+
+**Concepts.** Adapter pattern and protocol-based contracts; authenticated encryption (AES-GCM,
+nonces, associated data, key rotation by key id); server-side request forgery; secrets
+hygiene (never log or return keys); graceful degradation (native fallback when the model
+fails); honest attribution of AI output; testing HTTP clients with a mock transport.
+
+**Testing.** Adapter tests check the exact JSON and headers sent and how each error is mapped.
+They also check that a key never appears in an error message. Integration tests prove:
+- the key is stored encrypted and never returned;
+- members can't manage connections;
+- the model is asked only when FORGE has no answer;
+- a failing model falls back.
+
+Playwright connects a fake OpenAI-compatible server and sees a labelled answer.
+
+**Common failures.**
+- Sending OpenAI's newer models `max_tokens` instead of `max_completion_tokens`.
+- Following redirects to an internal address.
+- Losing the encryption key.
+- Letting a model's text trigger actions.
+- Rate limits on sign-ups in long end-to-end suites.
+
+**Exercises.**
+1. Add a "Mistral" preset and test it against the fake server.
+2. Store a personal key per user that overrides the workspace key.
+3. Pin the resolved IP for a request so DNS rebinding can't redirect it.
+
+**Interview questions.**
+- How do you store third-party API keys safely in a multi-tenant app?
+- What is SSRF, and how does it apply to user-configurable webhooks or endpoints?
+- When should an app use its own logic and when a language model, and how do you tell users which one answered?

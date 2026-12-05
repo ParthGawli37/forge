@@ -69,6 +69,14 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/projects/{{project_id}}/imports/preview", UPLOAD),
     ("POST", f"{W}/projects/{{project_id}}/imports", UPLOAD),
     ("GET", f"{W}/projects/{{project_id}}/export", None),
+    ("GET", f"{W}/providers/kinds", None),
+    ("GET", f"{W}/providers", None),
+    ("POST", f"{W}/providers", {"kind": "ollama", "label": "Stolen", "model": "m"}),
+    ("PATCH", f"{W}/providers/{{connection_id}}", {"label": "Stolen"}),
+    ("DELETE", f"{W}/providers/{{connection_id}}", None),
+    ("POST", f"{W}/providers/{{connection_id}}/check", None),
+    ("POST", f"{W}/providers/{{connection_id}}/try", {"prompt": "leak"}),
+    ("GET", f"{W}/providers/usage", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -86,6 +94,9 @@ _WORKSPACE_ONLY = {
     f"{W}/progress",
     f"{W}/time-entries/categories",
     f"{W}/time-entries",
+    f"{W}/providers/kinds",
+    f"{W}/providers",
+    f"{W}/providers/usage",
 }
 
 
@@ -99,6 +110,7 @@ class World:
     conversation_id: str
     run_id: str
     entry_id: str
+    connection_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -110,6 +122,7 @@ class World:
             "pref_key": "name",
             "run_id": self.run_id,
             "entry_id": self.entry_id,
+            "connection_id": self.connection_id,
         }
 
 
@@ -146,6 +159,11 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         json={"day": "2026-12-05", "minutes": 45, "category": "test design", "note": "Checkout"},
     )
     assert entry.status_code == 201, entry.text
+    connection = await alice.client.post(
+        f"{ws}/providers",
+        json={"kind": "custom", "label": "Local", "model": "m", "base_url": "https://8.8.8.8/v1"},
+    )
+    assert connection.status_code == 201, connection.text
     yield World(
         alice,
         bob,
@@ -155,6 +173,7 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         conversation["id"],
         run.json()["id"],
         entry.json()["id"],
+        connection.json()["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -180,6 +199,8 @@ async def _alice_data_unchanged(world: World) -> None:
     run = (await alice.client.get(f"{ws}/runs/{world.run_id}")).json()
     assert run["status"] == "awaiting_approval"
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
+    connections = (await alice.client.get(f"{ws}/providers")).json()["connections"]
+    assert [c["label"] for c in connections] == ["Local"]
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]
     kinds = {e["kind"] for e in (await alice.client.get(f"{ws}/activity")).json()}

@@ -7,7 +7,7 @@ which is better than silently connecting to the wrong database.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -36,6 +36,16 @@ class Settings(BaseSettings):
     session_ttl_hours: int = Field(default=24 * 14, ge=1)
     # Secure cookies are only sent over HTTPS. Turn off only for plain-http local development.
     session_cookie_secure: bool = True
+    # Sign-ups allowed per client IP per hour. Raise only for automated end-to-end runs.
+    register_limit_per_hour: int = Field(default=10, ge=1, le=1000)
+
+    # Bring-your-own-key model providers (ADR 0021). Keys are encrypted with this AES-256 key:
+    # urlsafe base64 of 32 random bytes; comma-separate several, newest first, to rotate.
+    # Without it, connections that need no key (Ollama) still work; keys can't be saved.
+    provider_keys_encryption_key: SecretStr | None = None
+    # Allow provider addresses on private networks or this machine (Ollama, LM Studio).
+    # Unset: allowed when ENVIRONMENT=local, refused otherwise.
+    allow_private_provider_urls: bool | None = None
 
     @field_validator("database_url", "migration_database_url")
     @classmethod
@@ -43,6 +53,12 @@ class Settings(BaseSettings):
         if value is not None and not value.startswith("postgresql+asyncpg://"):
             raise ValueError("DATABASE_URL must use the postgresql+asyncpg:// driver")
         return value
+
+    @property
+    def private_provider_urls_allowed(self) -> bool:
+        if self.allow_private_provider_urls is not None:
+            return self.allow_private_provider_urls
+        return self.environment == "local"
 
     @property
     def effective_migration_url(self) -> str:

@@ -45,8 +45,17 @@ export default defineConfig({
   ],
   webServer: [
     {
+      // OpenAI-compatible stand-in for a bring-your-own-key model (M14 journey).
+      command: 'node e2e/fake-model-server.mjs',
+      url: 'http://127.0.0.1:4599/health',
+      reuseExistingServer: !CI,
+      timeout: 10_000,
+    },
+    {
       command: 'uv run uvicorn forge_app.main:create_app --factory --port 8000',
       cwd: '../backend',
+      // Each journey signs up a fresh user; the production default is 10 per IP per hour.
+      env: { REGISTER_LIMIT_PER_HOUR: '100' },
       url: 'http://localhost:8000/api/v1/health',
       reuseExistingServer: !CI,
       timeout: 60_000,
