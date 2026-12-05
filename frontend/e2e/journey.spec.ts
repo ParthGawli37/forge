@@ -252,6 +252,40 @@ test('a tester imports test cases from a spreadsheet and downloads them as Excel
   expect(problems).toEqual([])
 })
 
+test('a tester runs the ready cases, fails one with a note, and completes the run', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Grace')
+  await page.getByLabel('Project name').fill('Checkout')
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+  for (const title of ['Pay by card', 'Refund']) {
+    await page.getByRole('link', { name: 'New test case' }).click()
+    await page.getByLabel('Title').fill(title)
+    await page.getByLabel('Status').selectOption('ready')
+    await page.getByRole('button', { name: /save/i }).click()
+    await expect(page.getByRole('link', { name: title })).toBeVisible()
+  }
+
+  await page.getByRole('link', { name: 'Test runs' }).click()
+  await page.getByLabel('Run name').fill('Release 1')
+  await page.getByLabel('Environment').fill('staging')
+  await page.getByRole('button', { name: 'Start run' }).click()
+  await expect(page.getByRole('heading', { name: 'Release 1', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Pay by card', level: 2 })).toBeVisible()
+
+  await page.getByLabel('Note').fill('Card declined on staging')
+  await page.getByRole('group', { name: 'Record result' }).getByRole('button', { name: 'Fail' }).click()
+  await expect(page.getByRole('heading', { name: 'Refund', level: 2 })).toBeVisible()
+  await page.keyboard.press('p')
+  await expect(page.getByText(/2 of 2 run · 1 passed · 1 failed/)).toBeVisible()
+  await page.getByRole('button', { name: 'Complete run' }).click()
+  await expect(page.getByRole('button', { name: 'Reopen run' })).toBeVisible()
+
+  await page.getByRole('link', { name: '← Test runs' }).click()
+  await expect(page.getByText(/Completed · staging · 2 of 2 run .* pass rate 50%/)).toBeVisible()
+  expect(problems).toEqual([])
+})
+
 test('an owner connects their own model and the assistant uses it only when FORGE cannot answer', async ({ page }) => {
   const problems = watchForErrors(page)
   await register(page, 'Alan')

@@ -114,7 +114,10 @@ export function ProjectPage() {
 
       <div className="page-head">
         <h2>Test cases</h2>
-<div className="row">
+        <div className="row">
+          <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/test-runs`}>
+            Test runs
+          </Link>
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/transfer`}>
             Import or export
           </Link>

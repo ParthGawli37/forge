@@ -32,6 +32,9 @@ export const queryKeys = {
   progress: (workspaceId: string, tz: string) => ['w', workspaceId, 'activity', 'progress', tz] as const,
   timeEntries: (workspaceId: string) => ['w', workspaceId, 'activity', 'time-entries'] as const,
   timeCategories: (workspaceId: string) => ['w', workspaceId, 'activity', 'categories'] as const,
+  testRuns: (workspaceId: string, projectId: string) =>
+    ['w', workspaceId, 'projects', projectId, 'test-runs'] as const,
+  testRun: (workspaceId: string, testRunId: string) => ['w', workspaceId, 'test-runs', testRunId] as const,
   providers: (workspaceId: string) => ['w', workspaceId, 'providers'] as const,
   providerKinds: (workspaceId: string) => ['w', workspaceId, 'providers', 'kinds'] as const,
   providerUsage: (workspaceId: string) => ['w', workspaceId, 'providers', 'usage'] as const,

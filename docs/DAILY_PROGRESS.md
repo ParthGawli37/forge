@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- M15: test runs. A run copies each ready case when it starts, so later edits never change what
+  was executed. Record passed, failed, blocked or skipped with a note and per-step outcomes;
+  complete or reopen; pass rate excludes skipped. Run pages with P/F/B/S and J/K keys. ADR 0022.
+  M14 merged (PR #24).
 - M14: bring-your-own-key models. Anthropic and OpenAI-compatible adapters (OpenAI, Gemini, Groq,
   OpenRouter, NVIDIA NIM, Ollama, custom), keys encrypted with AES-GCM, Owner-managed
   connections, check and try, the assistant asks the model only when FORGE has no answer and

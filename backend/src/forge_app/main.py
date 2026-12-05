@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from forge_app import __version__
 from forge_app.activity import router as activity_router
 from forge_app.api.techniques import router as techniques_router
+from forge_app.api.test_runs import router as test_runs_router
 from forge_app.api.testforge import router as testforge_router
 from forge_app.api.transfer import router as transfer_router
 from forge_app.assistant.engine import build_engine
@@ -87,4 +88,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(activity_router, prefix=API_PREFIX)
     app.include_router(transfer_router, prefix=API_PREFIX)
     app.include_router(providers_router, prefix=API_PREFIX)
+    app.include_router(test_runs_router, prefix=API_PREFIX)
     return app

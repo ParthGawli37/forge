@@ -558,6 +558,61 @@
         "title": "ConversationRead",
         "type": "object"
       },
+      "CountsRead": {
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "executed": {
+            "title": "Executed",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "untested": {
+            "title": "Untested",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "untested",
+          "passed",
+          "failed",
+          "blocked",
+          "skipped",
+          "executed",
+          "pass_rate"
+        ],
+        "title": "CountsRead",
+        "type": "object"
+      },
       "DayRead": {
         "properties": {
           "by_kind": {
@@ -1650,6 +1705,56 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "ResultStatus": {
+        "enum": [
+          "untested",
+          "passed",
+          "failed",
+          "blocked",
+          "skipped"
+        ],
+        "title": "ResultStatus",
+        "type": "string"
+      },
+      "ResultUpdate": {
+        "properties": {
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 5000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultStatus"
+          },
+          "step_results": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "maxProperties": 100,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Results"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ResultUpdate",
+        "type": "object"
+      },
       "RiskIn": {
         "properties": {
           "impact": {
@@ -1773,7 +1878,7 @@
           },
           "steps": {
             "items": {
-              "$ref": "#/components/schemas/StepRead"
+              "$ref": "#/components/schemas/forge_app__runtime__StepRead"
             },
             "title": "Steps",
             "type": "array"
@@ -1918,51 +2023,6 @@
           "action"
         ],
         "title": "Step",
-        "type": "object"
-      },
-      "StepRead": {
-        "properties": {
-          "ordinal": {
-            "title": "Ordinal",
-            "type": "integer"
-          },
-          "status": {
-            "title": "Status",
-            "type": "string"
-          },
-          "summary": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Summary"
-          },
-          "tool": {
-            "title": "Tool",
-            "type": "string"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          },
-          "writes": {
-            "title": "Writes",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "ordinal",
-          "tool",
-          "why",
-          "writes",
-          "status",
-          "summary"
-        ],
-        "title": "StepRead",
         "type": "object"
       },
       "SuiteCreate": {
@@ -2321,6 +2381,355 @@
         "title": "TestCaseUpdate",
         "type": "object"
       },
+      "TestResultRead": {
+        "properties": {
+          "executed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed At"
+          },
+          "executed_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Executed By"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "preconditions": {
+            "title": "Preconditions",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ResultStatus"
+          },
+          "step_results": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Step Results",
+            "type": "object"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/forge_app__api__test_runs__StepRead"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "suite_name": {
+            "title": "Suite Name",
+            "type": "string"
+          },
+          "test_case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Case Id"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "test_case_id",
+          "position",
+          "title",
+          "preconditions",
+          "steps",
+          "priority",
+          "suite_name",
+          "status",
+          "step_results",
+          "note",
+          "executed_by",
+          "executed_at"
+        ],
+        "title": "TestResultRead",
+        "type": "object"
+      },
+      "TestRunCreate": {
+        "properties": {
+          "case_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 2000,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Ids"
+          },
+          "environment": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Environment",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "statuses": {
+            "default": [
+              "ready"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TestCaseStatus"
+            },
+            "minItems": 1,
+            "title": "Statuses",
+            "type": "array"
+          },
+          "suite_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suite Id"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "TestRunCreate",
+        "type": "object"
+      },
+      "TestRunDetailRead": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CountsRead"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/TestResultRead"
+            },
+            "title": "Results",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TestRunStatus"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "name",
+          "environment",
+          "status",
+          "created_by",
+          "created_at",
+          "completed_at",
+          "counts",
+          "results"
+        ],
+        "title": "TestRunDetailRead",
+        "type": "object"
+      },
+      "TestRunStatus": {
+        "enum": [
+          "open",
+          "completed"
+        ],
+        "title": "TestRunStatus",
+        "type": "string"
+      },
+      "TestRunSummaryRead": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/CountsRead"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TestRunStatus"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "name",
+          "environment",
+          "status",
+          "created_by",
+          "created_at",
+          "completed_at",
+          "counts"
+        ],
+        "title": "TestRunSummaryRead",
+        "type": "object"
+      },
+      "TestRunUpdate": {
+        "properties": {
+          "environment": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "TestRunUpdate",
+        "type": "object"
+      },
       "TimeEntryCreate": {
         "properties": {
           "category": {
@@ -2645,6 +3054,74 @@
           "name"
         ],
         "title": "WorkspaceUpdate",
+        "type": "object"
+      },
+      "forge_app__api__test_runs__StepRead": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "expected"
+        ],
+        "title": "StepRead",
+        "type": "object"
+      },
+      "forge_app__runtime__StepRead": {
+        "properties": {
+          "ordinal": {
+            "title": "Ordinal",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "tool": {
+            "title": "Tool",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          },
+          "writes": {
+            "title": "Writes",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ordinal",
+          "tool",
+          "why",
+          "writes",
+          "status",
+          "summary"
+        ],
+        "title": "StepRead",
         "type": "object"
       }
     }
@@ -4872,6 +5349,124 @@
         ]
       }
     },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/test-runs": {
+      "get": {
+        "operationId": "list_test_runs_api_v1_w__workspace_id__projects__project_id__test_runs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TestRunSummaryRead"
+                  },
+                  "title": "Response List Test Runs Api V1 W  Workspace Id  Projects  Project Id  Test Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Test Runs",
+        "tags": [
+          "test runs"
+        ]
+      },
+      "post": {
+        "operationId": "create_test_run_api_v1_w__workspace_id__projects__project_id__test_runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestRunCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestRunDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Test Run",
+        "tags": [
+          "test runs"
+        ]
+      }
+    },
     "/api/v1/w/{workspace_id}/providers": {
       "get": {
         "operationId": "list_connections_api_v1_w__workspace_id__providers_get",
@@ -5851,6 +6446,343 @@
         "summary": "Update Test Case",
         "tags": [
           "testforge"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}": {
+      "delete": {
+        "operationId": "delete_test_run_api_v1_w__workspace_id__test_runs__test_run_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Test Run",
+        "tags": [
+          "test runs"
+        ]
+      },
+      "get": {
+        "operationId": "get_test_run_api_v1_w__workspace_id__test_runs__test_run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestRunDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Test Run",
+        "tags": [
+          "test runs"
+        ]
+      },
+      "patch": {
+        "operationId": "update_test_run_api_v1_w__workspace_id__test_runs__test_run_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TestRunUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestRunDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Test Run",
+        "tags": [
+          "test runs"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}/complete": {
+      "post": {
+        "operationId": "complete_test_run_api_v1_w__workspace_id__test_runs__test_run_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestRunDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Test Run",
+        "tags": [
+          "test runs"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}/reopen": {
+      "post": {
+        "operationId": "reopen_test_run_api_v1_w__workspace_id__test_runs__test_run_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestRunDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen Test Run",
+        "tags": [
+          "test runs"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/test-runs/{test_run_id}/results/{result_id}": {
+      "patch": {
+        "operationId": "record_result_api_v1_w__workspace_id__test_runs__test_run_id__results__result_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "test_run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Test Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Result Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResultUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestResultRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Result",
+        "tags": [
+          "test runs"
         ]
       }
     },

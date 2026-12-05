@@ -12,7 +12,7 @@ from forge_core.db import Base
 from forge_core.knowledge.models import KbArticle, KbChunk
 from forge_core.providers.models import ModelUsage, ProviderConnection
 from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, AuditEvent
-from testforge.models import Project, Suite, TestCase
+from testforge.models import Project, Suite, TestCase, TestResult, TestRun
 
 metadata = Base.metadata
 
@@ -34,6 +34,8 @@ __all__ = [
     "Session",
     "Suite",
     "TestCase",
+    "TestResult",
+    "TestRun",
     "TimeEntry",
     "User",
     "Workspace",

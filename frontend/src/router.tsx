@@ -10,6 +10,7 @@ import { ActivityPage } from './features/activity/ActivityPage'
 import { TransferPage } from './features/transfer/TransferPage'
 import { ProvidersPage } from './features/providers/ProvidersPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
+import { TestRunPage, TestRunsPage } from './features/test-runs/TestRunPages'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
 import { AppLayout } from './features/workspaces/Layout'
 
@@ -26,6 +27,8 @@ export const routes: RouteObject[] = [
       { path: 'projects/:projectId', element: <ProjectPage /> },
       { path: 'projects/:projectId/cases/new', element: <TestCaseEditorPage /> },
       { path: 'projects/:projectId/transfer', element: <TransferPage /> },
+      { path: 'projects/:projectId/test-runs', element: <TestRunsPage /> },
+      { path: 'projects/:projectId/test-runs/:testRunId', element: <TestRunPage /> },
       { path: 'projects/:projectId/cases/:caseId', element: <TestCaseEditorPage /> },
       { path: 'assistant', element: <AssistantPage /> },
       { path: 'assistant/:conversationId', element: <AssistantPage /> },

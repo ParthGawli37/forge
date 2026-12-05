@@ -1,0 +1,390 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { api, unwrap, type Schemas } from '../../api/client'
+import { queryKeys } from '../../api/queryKeys'
+import { ErrorNote } from '../../components/ErrorNote'
+import { countsLine, percent } from './format'
+
+type Detail = Schemas['TestRunDetailRead']
+type Result = Schemas['TestResultRead']
+type ResultStatus = Result['status']
+type StepOutcome = 'passed' | 'failed' | 'blocked'
+
+const OUTCOMES: { status: ResultStatus; label: string; key: string }[] = [
+  { status: 'passed', label: 'Pass', key: 'p' },
+  { status: 'failed', label: 'Fail', key: 'f' },
+  { status: 'blocked', label: 'Blocked', key: 'b' },
+  { status: 'skipped', label: 'Skip', key: 's' },
+]
+const STATUS_LABEL: Record<ResultStatus, string> = {
+  untested: 'Untested',
+  passed: 'Passed',
+  failed: 'Failed',
+  blocked: 'Blocked',
+  skipped: 'Skipped',
+}
+
+/** Start a test run from the project's ready cases and see earlier runs with their pass rate. */
+export function TestRunsPage() {
+  const { workspaceId = '', projectId = '' } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const path = { workspace_id: workspaceId, project_id: projectId }
+  const project = useQuery({
+    queryKey: queryKeys.project(workspaceId, projectId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/w/{workspace_id}/projects/{project_id}', { params: { path } })),
+  })
+  const runs = useQuery({
+    queryKey: queryKeys.testRuns(workspaceId, projectId),
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/w/{workspace_id}/projects/{project_id}/test-runs', { params: { path } })),
+  })
+  const [name, setName] = useState('')
+  const [environment, setEnvironment] = useState('')
+  const [scope, setScope] = useState<'ready' | 'ready+draft'>('ready')
+  const start = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/w/{workspace_id}/projects/{project_id}/test-runs', {
+          params: { path },
+          body: { name, environment, statuses: scope === 'ready' ? ['ready'] : ['ready', 'draft'] },
+        }),
+      ),
+    onSuccess: async (run) => {
+      queryClient.setQueryData(queryKeys.testRun(workspaceId, run.id), run)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.testRuns(workspaceId, projectId) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.activityAll(workspaceId) })
+      await navigate(`/w/${workspaceId}/projects/${projectId}/test-runs/${run.id}`)
+    },
+  })
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (name.trim()) start.mutate()
+  }
+
+  return (
+    <section>
+      <p>
+        <Link to={`/w/${workspaceId}/projects/${projectId}`}>← {project.data?.name ?? 'Project'}</Link>
+      </p>
+      <h1>Test runs</h1>
+      <ErrorNote error={project.error ?? runs.error} />
+
+      <form onSubmit={submit} aria-labelledby="new-run">
+        <h2 id="new-run">Start a run</h2>
+        <p className="muted">
+          A run copies the cases as they are now, so later edits never change what was executed.
+        </p>
+        <div className="row">
+          <label>
+            Run name
+            <input value={name} maxLength={200} required onChange={(e) => setName(e.target.value)} placeholder="Release 1.4 regression" />
+          </label>
+          <label>
+            Environment
+            <input value={environment} maxLength={200} onChange={(e) => setEnvironment(e.target.value)} placeholder="staging, Chrome 131" />
+          </label>
+          <label>
+            Cases to include
+            <select value={scope} onChange={(e) => setScope(e.target.value as typeof scope)}>
+              <option value="ready">Ready cases</option>
+              <option value="ready+draft">Ready and draft cases</option>
+            </select>
+          </label>
+        </div>
+        <button type="submit" disabled={start.isPending || !name.trim()}>
+          Start run
+        </button>
+        <ErrorNote error={start.error} />
+      </form>
+
+      <h2>Earlier runs</h2>
+      {runs.data?.length === 0 && <p className="muted">No runs yet. Start one above.</p>}
+      <ul className="list">
+        {runs.data?.map((r) => (
+          <li key={r.id}>
+            <Link to={`/w/${workspaceId}/projects/${projectId}/test-runs/${r.id}`}>{r.name}</Link>{' '}
+            <span className="muted">
+              {r.status === 'completed' ? 'Completed' : 'Open'}
+              {r.environment ? ` · ${r.environment}` : ''} · {countsLine(r.counts)} · pass rate {percent(r.counts.pass_rate)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function typingInField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+}
+
+/**
+ * Execute a run one case at a time: read the steps, mark each step, then record Pass, Fail,
+ * Blocked or Skip with a note. Keys P, F, B and S record the selected case and move to the next
+ * untested one; J and K move down and up.
+ */
+export function TestRunPage() {
+  const { workspaceId = '', projectId = '', testRunId = '' } = useParams()
+  const queryClient = useQueryClient()
+  const path = { workspace_id: workspaceId, test_run_id: testRunId }
+  const key = queryKeys.testRun(workspaceId, testRunId)
+  const run = useQuery({
+    queryKey: key,
+    queryFn: async () => unwrap(await api.GET('/api/v1/w/{workspace_id}/test-runs/{test_run_id}', { params: { path } })),
+  })
+  const results = useMemo(() => run.data?.results ?? [], [run.data])
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const selected = results.find((r) => r.id === selectedId) ?? results.find((r) => r.status === 'untested') ?? results[0]
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: queryKeys.testRuns(workspaceId, projectId) })
+    await queryClient.invalidateQueries({ queryKey: queryKeys.activityAll(workspaceId) })
+  }
+  const record = useMutation({
+    mutationFn: async ({ result, status, note, steps }: Recording) =>
+      unwrap(
+        await api.PATCH('/api/v1/w/{workspace_id}/test-runs/{test_run_id}/results/{result_id}', {
+          params: { path: { ...path, result_id: result.id } },
+          body: { status, note, step_results: steps },
+        }),
+      ),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData<Detail>(key, (old) => (old ? withResult(old, saved) : old))
+      const next = nextUntested(queryClient.getQueryData<Detail>(key)?.results ?? [], saved.position)
+      if (next) setSelectedId(next.id)
+      await refresh()
+    },
+  })
+  const finish = useMutation({
+    mutationFn: async (complete: boolean) =>
+      unwrap(
+        complete
+          ? await api.POST('/api/v1/w/{workspace_id}/test-runs/{test_run_id}/complete', { params: { path } })
+          : await api.POST('/api/v1/w/{workspace_id}/test-runs/{test_run_id}/reopen', { params: { path } }),
+      ),
+    onSuccess: async (detail) => {
+      queryClient.setQueryData(key, detail)
+      await refresh()
+    },
+  })
+
+  const open = run.data?.status === 'open'
+  const move = (delta: number) => {
+    const target = results[results.findIndex((r) => r.id === selected?.id) + delta]
+    if (target) setSelectedId(target.id)
+  }
+
+  if (run.error) return <ErrorNote error={run.error} />
+  if (!run.data) return <p className="muted">Loading run…</p>
+  const counts = run.data.counts
+  return (
+    <section>
+      <p>
+        <Link to={`/w/${workspaceId}/projects/${projectId}/test-runs`}>← Test runs</Link>
+      </p>
+      <div className="page-head">
+        <h1>{run.data.name}</h1>
+        {open ? (
+          <button type="button" onClick={() => finish.mutate(true)} disabled={finish.isPending}>
+            Complete run
+          </button>
+        ) : (
+          <button type="button" className="secondary" onClick={() => finish.mutate(false)} disabled={finish.isPending}>
+            Reopen run
+          </button>
+        )}
+      </div>
+      <p className="muted">
+        {open ? 'Open' : 'Completed'}
+        {run.data.environment ? ` · ${run.data.environment}` : ''} · pass rate {percent(counts.pass_rate)}
+      </p>
+      <label>
+        Progress: {countsLine(counts)}
+        <progress max={counts.total} value={counts.executed} />
+      </label>
+      <ErrorNote error={finish.error} />
+
+      <div className="run-layout">
+        <nav aria-label="Cases in this run">
+          <ol className="list">
+            {results.map((r) => (
+              <li key={r.id}>
+                <button
+                  type="button"
+                  className={r.id === selected?.id ? '' : 'secondary'}
+                  aria-current={r.id === selected?.id ? 'true' : undefined}
+                  onClick={() => setSelectedId(r.id)}
+                >
+                  {r.position}. {r.title} <span className="muted">· {STATUS_LABEL[r.status]}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {selected && (
+          <CasePanel
+            key={selected.id}
+            result={selected}
+            open={open}
+            pending={record.isPending}
+            error={record.error}
+            onRecord={(status, note, steps) => record.mutate({ result: selected, status, note, steps })}
+            onMove={move}
+          />
+        )}
+      </div>
+    </section>
+  )
+}
+
+type Recording = { result: Result; status: ResultStatus; note: string; steps: Record<string, StepOutcome> }
+
+type PanelProps = {
+  result: Result
+  open: boolean
+  pending: boolean
+  error: unknown
+  onRecord: (status: ResultStatus, note: string, steps: Record<string, StepOutcome>) => void
+  onMove: (delta: number) => void
+}
+
+/** One case of the run. Keyed by result id, so its draft note and step marks start fresh per case. */
+function CasePanel({ result, open, pending, error, onRecord, onMove }: PanelProps) {
+  const [note, setNote] = useState(result.note)
+  const [steps, setSteps] = useState<Record<string, StepOutcome>>(result.step_results as Record<string, StepOutcome>)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!open || e.ctrlKey || e.metaKey || e.altKey || typingInField(e.target)) return
+      const letter = e.key.toLowerCase()
+      const outcome = OUTCOMES.find((o) => o.key === letter)
+      if (outcome && !pending) {
+        e.preventDefault()
+        onRecord(outcome.status, note, steps)
+      } else if (letter === 'j' || letter === 'k') {
+        onMove(letter === 'j' ? 1 : -1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, pending, note, steps, onRecord, onMove])
+
+  return (
+    <article aria-labelledby="case-title">
+      <h2 id="case-title">{result.title}</h2>
+      <p className="muted">
+        {STATUS_LABEL[result.status]} · {result.priority} priority
+        {result.suite_name ? ` · ${result.suite_name}` : ''}
+        {result.test_case_id === null ? ' · the original case was deleted' : ''}
+      </p>
+      {result.preconditions && (
+        <p>
+          <strong>Preconditions:</strong> {result.preconditions}
+        </p>
+      )}
+      {result.steps.length > 0 ? (
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Action</th>
+              <th scope="col">Expected result</th>
+              <th scope="col">Step outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            {result.steps.map((s, i) => (
+              <tr key={s.id}>
+                <td data-label="#">{i + 1}</td>
+                <td data-label="Action" className="title-cell">{s.action}</td>
+                <td data-label="Expected">{s.expected || <span className="muted">none written</span>}</td>
+                <td>
+                  <select
+                    aria-label={`Step ${i + 1} outcome`}
+                    value={steps[s.id] ?? ''}
+                    disabled={!open}
+                    onChange={(e) => {
+                      const value = e.target.value as StepOutcome | ''
+                      setSteps((old) => {
+                        const copy = { ...old }
+                        if (value) copy[s.id] = value
+                        else delete copy[s.id]
+                        return copy
+                      })
+                    }}
+                  >
+                    <option value="">Not marked</option>
+                    <option value="passed">Passed</option>
+                    <option value="failed">Failed</option>
+                    <option value="blocked">Blocked</option>
+                  </select>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="muted">This case has no steps.</p>
+      )}
+      <label>
+        Note
+        <textarea value={note} maxLength={5000} disabled={!open} onChange={(e) => setNote(e.target.value)} placeholder="What you saw, build number, links" />
+      </label>
+      {open ? (
+        <>
+          <div className="row" role="group" aria-label="Record result">
+            {OUTCOMES.map((o) => (
+              <button
+                key={o.status}
+                type="button"
+                className={result.status === o.status ? '' : 'secondary'}
+                aria-keyshortcuts={o.key.toUpperCase()}
+                disabled={pending}
+                onClick={() => onRecord(o.status, note, steps)}
+              >
+                {o.label}
+              </button>
+            ))}
+            {result.status !== 'untested' && (
+              <button type="button" className="secondary" disabled={pending} onClick={() => onRecord('untested', note, steps)}>
+                Clear result
+              </button>
+            )}
+          </div>
+          <p className="muted">Keys: P pass, F fail, B blocked, S skip, J and K to move.</p>
+        </>
+      ) : (
+        <p className="muted">This run is completed. Reopen it to change results.</p>
+      )}
+      <ErrorNote error={error} />
+    </article>
+  )
+}
+
+function withResult(detail: Detail, saved: Result): Detail {
+  const results = detail.results.map((r) => (r.id === saved.id ? saved : r))
+  const tally = (s: ResultStatus) => results.filter((r) => r.status === s).length
+  const [passed, failed, blocked, skipped, untested] = (['passed', 'failed', 'blocked', 'skipped', 'untested'] as const).map(tally)
+  const ran = passed + failed + blocked
+  return {
+    ...detail,
+    results,
+    counts: {
+      total: results.length,
+      untested,
+      passed,
+      failed,
+      blocked,
+      skipped,
+      executed: results.length - untested,
+      pass_rate: ran ? Math.round((passed / ran) * 10000) / 10000 : null,
+    },
+  }
+}
+
+function nextUntested(results: Result[], after: number): Result | undefined {
+  return results.find((r) => r.position > after && r.status === 'untested') ?? results.find((r) => r.status === 'untested')
+}

@@ -77,6 +77,14 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/providers/{{connection_id}}/check", None),
     ("POST", f"{W}/providers/{{connection_id}}/try", {"prompt": "leak"}),
     ("GET", f"{W}/providers/usage", None),
+    ("GET", f"{W}/projects/{{project_id}}/test-runs", None),
+    ("POST", f"{W}/projects/{{project_id}}/test-runs", {"name": "Stolen"}),
+    ("GET", f"{W}/test-runs/{{test_run_id}}", None),
+    ("PATCH", f"{W}/test-runs/{{test_run_id}}", {"name": "Stolen"}),
+    ("DELETE", f"{W}/test-runs/{{test_run_id}}", None),
+    ("PATCH", f"{W}/test-runs/{{test_run_id}}/results/{{result_id}}", {"status": "failed"}),
+    ("POST", f"{W}/test-runs/{{test_run_id}}/complete", None),
+    ("POST", f"{W}/test-runs/{{test_run_id}}/reopen", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -111,6 +119,8 @@ class World:
     run_id: str
     entry_id: str
     connection_id: str
+    test_run_id: str
+    result_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -123,6 +133,8 @@ class World:
             "run_id": self.run_id,
             "entry_id": self.entry_id,
             "connection_id": self.connection_id,
+            "test_run_id": self.test_run_id,
+            "result_id": self.result_id,
         }
 
 
@@ -164,6 +176,11 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         json={"kind": "custom", "label": "Local", "model": "m", "base_url": "https://8.8.8.8/v1"},
     )
     assert connection.status_code == 201, connection.text
+    test_run = await alice.client.post(
+        f"{ws}/projects/{project['id']}/test-runs",
+        json={"name": "Release 1", "case_ids": [case["id"]]},
+    )
+    assert test_run.status_code == 201, test_run.text
     yield World(
         alice,
         bob,
@@ -174,6 +191,8 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         run.json()["id"],
         entry.json()["id"],
         connection.json()["id"],
+        test_run.json()["id"],
+        test_run.json()["results"][0]["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -204,7 +223,10 @@ async def _alice_data_unchanged(world: World) -> None:
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]
     kinds = {e["kind"] for e in (await alice.client.get(f"{ws}/activity")).json()}
-    assert kinds == {"project.created", "case.created"}
+    assert kinds == {"project.created", "case.created", "test_run.started"}
+    test_run = (await alice.client.get(f"{ws}/test-runs/{world.test_run_id}")).json()
+    assert test_run["name"] == "Release 1" and test_run["status"] == "open"
+    assert [r["status"] for r in test_run["results"]] == ["untested"]
 
 
 async def _send(

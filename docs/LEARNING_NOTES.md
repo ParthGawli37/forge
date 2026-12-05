@@ -875,3 +875,45 @@ Playwright connects a fake OpenAI-compatible server and sees a labelled answer.
 - How do you store third-party API keys safely in a multi-tenant app?
 - What is SSRF, and how does it apply to user-configurable webhooks or endpoints?
 - When should an app use its own logic and when a language model, and how do you tell users which one answered?
+
+## M15: Test runs
+
+**What.** From a project, start a test run: FORGE copies every ready case into it. Work through
+the cases one at a time, mark each step, write a note, and record Pass, Fail, Blocked or Skip
+(keys P, F, B, S). Complete the run when done; reopen it to correct a result.
+
+**Why.** PRD FR-06 (test execution). A run is the record of what was tested on which build, so
+it must not change when cases are edited later (ADR 0022).
+
+**How.** `testforge/execution.py` holds the use cases: `create_test_run` snapshots cases into
+`tf_test_results`, `record_result` validates step ids and only accepts results on open runs,
+`set_run_status` completes or reopens. Counts come from one grouped query.
+`forge_app/api/test_runs.py` is the HTTP layer. The frontend lives in
+`features/test-runs/TestRunPages.tsx`; each case panel is keyed by result id, so its draft note
+starts fresh per case without effects that copy props into state.
+
+**Concepts.** Snapshot versus reference (temporal data); state machines (open and completed,
+409 for a forbidden transition); derived metrics and their definitions (why skipped is
+excluded from the pass rate); composite foreign keys for tenant safety; `ON DELETE SET NULL`
+to keep history; keyboard-first UIs that ignore keys typed into inputs.
+
+**Testing.** Integration tests prove the order of cases, that the snapshot survives an edit and
+a delete, the counts and pass rate, step-result validation, the 409 on a completed run, reopen,
+and that executing earns no XP. The isolation matrix covers all 8 new routes from both sides.
+Vitest drives the execution page, including the keyboard. Playwright runs a whole journey.
+
+**Common failures.**
+- Pointing results at live cases, so history changes.
+- Counting skipped as passed or failed.
+- Keyboard shortcuts that fire while typing a note.
+- Path parameter names that collide with another resource (`run_id` is the agent run).
+
+**Exercises.**
+1. Add "rerun failed": a new run holding only the failed and blocked results of a previous one.
+2. Assign results to testers and show each tester's queue.
+3. Export a run to Excel or PDF with its results (M19 reports).
+
+**Interview questions.**
+- Why should a test run copy the test case instead of linking to it?
+- How would you define pass rate, and what do you do with skipped and blocked tests?
+- How do you keep a completed run from being changed, and when should reopening be allowed?
