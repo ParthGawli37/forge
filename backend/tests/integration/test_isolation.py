@@ -11,6 +11,7 @@ Two attacks are checked for every route:
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 
+import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
@@ -21,6 +22,9 @@ pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
 W = "/api/v1/w/{workspace_id}"
 CASE_BODY = {"title": "Stolen", "steps": [{"action": "x"}]}
+# A real upload, so file routes get past body validation and reach the workspace checks.
+UPLOAD: dict[str, object] = {"__upload__": True}
+CSV_FILE = b"Title,Steps\nStolen,Do it\n"
 ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", W, None),
     ("PATCH", W, {"name": "taken over"}),
@@ -62,6 +66,9 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/time-entries", None),
     ("POST", f"{W}/time-entries", {"day": "2026-12-05", "minutes": 30, "category": "review"}),
     ("DELETE", f"{W}/time-entries/{{entry_id}}", None),
+    ("POST", f"{W}/projects/{{project_id}}/imports/preview", UPLOAD),
+    ("POST", f"{W}/projects/{{project_id}}/imports", UPLOAD),
+    ("GET", f"{W}/projects/{{project_id}}/export", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -179,13 +186,26 @@ async def _alice_data_unchanged(world: World) -> None:
     assert kinds == {"project.created", "case.created"}
 
 
+async def _send(
+    actor: Actor, method: str, path: str, body: dict[str, object] | None
+) -> httpx.Response:
+    if body is UPLOAD:
+        return await actor.client.request(
+            method,
+            path,
+            files={"file": ("cases.csv", CSV_FILE, "text/csv")},
+            data={"mapping": '{"title": 0, "steps": 1}'},
+        )
+    return await actor.client.request(method, path, json=body)
+
+
 @pytest.mark.parametrize(("method", "template", "body"), ISOLATION_CASES)
 async def test_outsider_using_the_victims_workspace_gets_404(
     world: World, method: str, template: str, body: dict[str, object] | None
 ) -> None:
     path = template.format(workspace_id=world.alice.workspace_id, **world.ids())
 
-    response = await world.bob.client.request(method, path, json=body)
+    response = await _send(world.bob, method, path, body)
 
     assert response.status_code == 404, f"{method} {path} -> {response.status_code}"
     await _alice_data_unchanged(world)
@@ -200,7 +220,7 @@ async def test_outsider_using_victims_ids_in_own_workspace_gets_404(
 ) -> None:
     path = template.format(workspace_id=world.bob.workspace_id, **world.ids())
 
-    response = await world.bob.client.request(method, path, json=body)
+    response = await _send(world.bob, method, path, body)
 
     assert response.status_code == 404, f"{method} {path} -> {response.status_code}"
     await _alice_data_unchanged(world)

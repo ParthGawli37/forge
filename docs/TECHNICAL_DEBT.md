@@ -54,3 +54,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | No XP backfill for work done before M13b | Pre-release; few existing workspaces | Real users upgrade with history | M13b |
 | Activity events are never pruned | Small rows | Table growth: summarise older days and prune | M13b |
 | `/progress` is refetched on every page visit (no cache) | One small query; any write can change XP | Many users or slow summaries: push changes or invalidate on writes | M10e |
+| PDF export uses reportlab's built-in fonts (Latin-1 only) | No font files to ship | Users write test cases in non-Latin scripts: embed a Unicode font such as Noto Sans | M13c |
+| Import commits by re-uploading the file instead of a stored, signed upload | Nothing to store or expire; 5 MB cap | Files grow, or uploads come from slow connections | M13c |
+| Only test cases import and export | Matches the first ask | Defects (M16), runs (M15), activity and reports (M19) | M13c |

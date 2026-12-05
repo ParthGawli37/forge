@@ -30,6 +30,7 @@ Each milestone is one pull request that leaves `main` green.
 | M13b | QA activity tracking: automatic timeline, manual time log, daily summaries, server-side XP, streaks and achievements, Activity page (Parth, 5 Dec 2026; ADR 0019) | In progress |
 | M10e | Mission control and Activity use server-computed XP, streaks and achievements; Activity and Runs restyled | In progress |
 | M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026) | Not started |
+| M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | In progress |
 
 ## Phase 3: walking skeleton
 

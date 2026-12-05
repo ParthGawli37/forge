@@ -7,6 +7,8 @@
   visit streak are gone). Activity restyled: progress panel with badge progress, 7-day pulse
   chart, colour-coded timeline. Runs inline styles moved to CSS. Activity and Runs in Ctrl+K.
 - M10d merged (PR #20) with green CI: HUD mode is Verified.
+- M13c: import test cases from Excel or CSV (preview, column mapping, confirm; macro and
+  zip-bomb checks) and export them as Excel, CSV, PDF or Word. ADR 0020.
 - M13b: QA activity tracking (Parth's request). Every project, test case, ready case, agent run
   and approval lands on a timeline with server-side XP; one-off rewards are idempotent. Manual
   time log, 7-day summaries in the user's time zone, streaks, achievements and an Activity page.

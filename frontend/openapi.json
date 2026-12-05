@@ -184,6 +184,57 @@
         "title": "AuditRead",
         "type": "object"
       },
+      "Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": ".xlsx or .csv, at most 5 MB",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "mapping": {
+            "maxLength": 2000,
+            "title": "Mapping",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "mapping"
+        ],
+        "title": "Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post",
+        "type": "object"
+      },
+      "Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": ".xlsx or .csv, at most 5 MB",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "mapping": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "JSON, e.g. {\"title\": 0, \"steps\": 2}",
+            "title": "Mapping"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post",
+        "type": "object"
+      },
       "ConversationDetail": {
         "properties": {
           "created_at": {
@@ -434,6 +485,161 @@
           "database"
         ],
         "title": "HealthRead",
+        "type": "object"
+      },
+      "ImportPreviewRead": {
+        "properties": {
+          "can_import": {
+            "title": "Can Import",
+            "type": "boolean"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "existing_suites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Existing Suites",
+            "type": "array"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "headers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueRead"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "mapping": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Mapping",
+            "type": "object"
+          },
+          "new_suites": {
+            "items": {
+              "type": "string"
+            },
+            "title": "New Suites",
+            "type": "array"
+          },
+          "sample_rows": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Sample Rows",
+            "type": "array"
+          },
+          "sheet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet"
+          },
+          "total_cases": {
+            "title": "Total Cases",
+            "type": "integer"
+          },
+          "total_steps": {
+            "title": "Total Steps",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "sheet",
+          "headers",
+          "sample_rows",
+          "fields",
+          "mapping",
+          "total_cases",
+          "total_steps",
+          "cases",
+          "issues",
+          "new_suites",
+          "existing_suites",
+          "can_import"
+        ],
+        "title": "ImportPreviewRead",
+        "type": "object"
+      },
+      "ImportResultRead": {
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "suites_created": {
+            "title": "Suites Created",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "suites_created"
+        ],
+        "title": "ImportResultRead",
+        "type": "object"
+      },
+      "IssueRead": {
+        "properties": {
+          "blocking": {
+            "title": "Blocking",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "message",
+          "blocking"
+        ],
+        "title": "IssueRead",
         "type": "object"
       },
       "LoginRequest": {
@@ -801,6 +1007,68 @@
           "value"
         ],
         "title": "PreferenceRead",
+        "type": "object"
+      },
+      "PreviewCase": {
+        "properties": {
+          "preconditions": {
+            "title": "Preconditions",
+            "type": "string"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/Priority"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TestCaseStatus"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "suite": {
+            "title": "Suite",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "title",
+          "preconditions",
+          "steps",
+          "priority",
+          "status",
+          "suite"
+        ],
+        "title": "PreviewCase",
+        "type": "object"
+      },
+      "PreviewStep": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "expected"
+        ],
+        "title": "PreviewStep",
         "type": "object"
       },
       "Priority": {
@@ -3669,6 +3937,226 @@
         "summary": "Update Project",
         "tags": [
           "testforge"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/export": {
+      "get": {
+        "operationId": "export_cases_api_v1_w__workspace_id__projects__project_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "xlsx",
+              "enum": [
+                "xlsx",
+                "csv",
+                "pdf",
+                "docx"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TestCaseStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tz",
+            "required": false,
+            "schema": {
+              "default": "UTC",
+              "maxLength": 64,
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {}
+            },
+            "description": "The file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Cases",
+        "tags": [
+          "transfer"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports": {
+      "post": {
+        "description": "Create every case from the file with the confirmed mapping, or nothing at all.",
+        "operationId": "commit_import_api_v1_w__workspace_id__projects__project_id__imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResultRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Commit Import",
+        "tags": [
+          "transfer"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/preview": {
+      "post": {
+        "description": "Read the file, guess (or apply) the column mapping, and show what would be created.",
+        "operationId": "preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreviewRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Import",
+        "tags": [
+          "transfer"
         ]
       }
     },
