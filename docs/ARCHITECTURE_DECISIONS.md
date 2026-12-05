@@ -12,6 +12,7 @@ the PRD and System Architecture Document (SAD).
 | [0005](adr/0005-workspace-context-and-database-roles.md) | Workspace context, Owner/Member, RLS setting per transaction, non-owner runtime role | Accepted |
 | [0004](adr/0004-cookie-sessions-not-jwt.md) | Argon2id passwords, server-side sessions in an httpOnly cookie, CSRF header, rate limits | Accepted |
 | [0011](adr/0011-responsive-layout-and-viewport-checks.md) | Responsive layout (phone, tablet, laptop, large) with viewport checks in CI | Accepted |
+| [0017](adr/0017-device-lab-local-agent.md) | Device lab as the first toolset of the local agent (FR-09): loopback stream plane with backend-signed tickets, ADB and scrcpy, headless emulator, deterministic exploration capture | Proposed |
 | [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
 | [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |
@@ -45,3 +46,5 @@ criteria; hosting under about $25 a month, nothing paid without approval.
 | MVP scope: primary user is a QA team of 2 to 10 | Primary user is an individual QA tester, starting with a fresher (Parth), using multi-user workspaces so teams still work | Parth's answer, 5 Dec 2026 | This page, roadmap |
 | MVP scope: Learning Lab after the 10 PRD criteria | Learning Lab moves up to M18, right after the Playwright import, ahead of reports | A fresher is the first user; learning is core value | Roadmap |
 | MVP-001 wording "models are optional tools" | Unchanged, and confirmed: FORGE's own engine plus a bring-your-own-key harness for any provider (Ollama, Anthropic, OpenAI, Gemini and others) | Parth's answer, 5 Dec 2026 | ADR 0009, M14 |
+| SAD section 3: the local agent talks only to the backend | Control through the backend; live video and input go directly between the FORGE tab and the agent on 127.0.0.1 with backend-signed tickets | Latency and bandwidth for 30 to 60 fps streams | ADR 0017 |
+| PRD: no device lab; FR-09 local agent deferred beyond the MVP | Device lab added as the local agent's first toolset, scheduled after the MVP core QA milestones; manual testing only, no mobile automation orchestration | Parth's request, 5 Dec 2026 | ADR 0017, roadmap |
