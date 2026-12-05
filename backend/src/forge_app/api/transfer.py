@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, File, Form, Query, Response, UploadFile, status
 from pydantic import BaseModel
 
+from forge_app import limits
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
 from forge_core.activity import service as activity
@@ -108,6 +109,7 @@ async def preview_import(
     mapping: MappingField = None,
 ) -> ImportPreviewRead:
     """Read the file, guess (or apply) the column mapping, and show what would be created."""
+    limits.uploads_by_user.hit(str(ctx.user.id))
     name, table = await _table(file)
     chosen = _mapping(mapping, table)
     preview = await transfer_service.preview_import(db, ctx.workspace_id, project_id, table, chosen)
@@ -151,6 +153,7 @@ async def commit_import(
     mapping: Annotated[str, Form(max_length=2000)],
 ) -> ImportResultRead:
     """Create every case from the file with the confirmed mapping, or nothing at all."""
+    limits.uploads_by_user.hit(str(ctx.user.id))
     name, table = await _table(file)
     outcome = await transfer_service.commit_import(
         db,
@@ -177,6 +180,7 @@ async def export_cases(
     status: TestCaseStatus | None = None,
     tz: Annotated[str, Query(max_length=64)] = "UTC",
 ) -> Response:
+    limits.exports_by_user.hit(str(ctx.user.id))
     exported = await transfer_service.export_project(
         db, ctx.workspace_id, project_id, fmt=format, status=status, tz=activity.zone(tz)
     )

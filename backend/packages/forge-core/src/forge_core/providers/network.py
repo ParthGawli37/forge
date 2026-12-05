@@ -5,8 +5,9 @@ A base URL is chosen by a workspace owner, but the request is made by the server
 into the server's network. Rules:
 - http or https only, no user:password@ in the URL;
 - link-local addresses (cloud metadata) are always refused;
-- private and loopback addresses are refused unless the host allows them (self-hosted FORGE
-  next to Ollama on the same machine or LAN: ``ALLOW_PRIVATE_PROVIDER_URLS``);
+- private, loopback and other non-global addresses (including 100.64.0.0/10) are refused
+  unless the host allows them (self-hosted FORGE next to Ollama on the same machine or LAN:
+  ``ALLOW_PRIVATE_PROVIDER_URLS``);
 - plain http is allowed only to private or loopback addresses (a local Ollama); public
   endpoints must use https, so keys never cross the internet unencrypted.
 """
@@ -36,7 +37,10 @@ def normalise_base_url(url: str) -> str:
 
 
 def _is_private(ip: IpAddress) -> bool:
-    return ip.is_private or ip.is_loopback
+    """Anything not globally routable counts as private: RFC 1918, loopback, unique-local IPv6,
+    and also shared address space (100.64.0.0/10, used by carrier NAT, Tailscale and some cloud
+    metadata services such as 100.100.100.200), which ``is_private`` alone misses."""
+    return not ip.is_global or ip.is_private or ip.is_loopback
 
 
 async def resolve(host: str) -> list[IpAddress]:

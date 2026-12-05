@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, Response
 from pydantic import BaseModel
 
+from forge_app import limits
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
 from forge_core.activity import service as activity
@@ -140,6 +141,7 @@ async def export_report(
     format: ReportFormat = "xlsx",
     tz: Tz = "UTC",
 ) -> Response:
+    limits.exports_by_user.hit(str(ctx.user.id))
     exported = await report_service.export_report(
         db, ctx.workspace_id, project_id, fmt=format, tz=activity.zone(tz)
     )

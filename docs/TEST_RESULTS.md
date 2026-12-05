@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M20 | 526 passed (79 role-matrix cases, 2 limit tests, 8 SSRF tests, version-table privilege check) | 76 passed | Playwright 150 passed; pip-audit: no known vulnerabilities; pnpm audit: 0 after overrides (was 4 moderate, build-time only) | Local |
 | 2026-12-05 | M19 | 437 passed (6 report unit, 2 integration; isolation +3 routes) | 76 passed (1 new: report page; project cards show defects and last pass rate) | Playwright 150 passed (import journey now checks the report and downloads the PDF; report page x 5 viewports) | Local |
 | 2026-12-05 | M18 | 424 passed (14 learning unit, 2 integration; isolation +4 routes) | 75 passed (2 new: Learning Lab list, submit with feedback) | Playwright 145 passed (new: fail a mission, then pass it for 25 XP; two pages x 5 viewports) | Local |
 | 2026-12-05 | M17 | 404 passed (17 parser unit incl. a Hypothesis property, 6 import integration; isolation +2 routes) | 73 passed (2 new: import form, draft review) | Playwright 134 passed (new: import the real report, approve one draft, reject one; two pages x 5 viewports) | Local |

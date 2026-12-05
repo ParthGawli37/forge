@@ -1,5 +1,6 @@
 """Provider adapters against a fake HTTP transport, the secret box and the network guard."""
 
+import ipaddress
 import json
 
 import httpx
@@ -178,3 +179,35 @@ async def test_network_guard() -> None:
     with pytest.raises(InvalidError, match="https"):
         await check_destination("http://8.8.8.8/v1", allow_private=True)
     assert await check_destination("https://8.8.8.8/v1", allow_private=False)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://100.100.100.200/latest",  # shared address space: a cloud metadata service
+        "https://100.64.0.1/v1",  # carrier NAT and Tailscale
+        "https://[fd00::1]/v1",  # unique-local IPv6
+        "https://[::ffff:10.0.0.5]/v1",  # IPv4-mapped private address
+        "https://192.0.2.10/v1",  # documentation range, never on the internet
+    ],
+)
+async def test_non_global_addresses_need_the_private_switch(url: str) -> None:
+    with pytest.raises(InvalidError, match="Private"):
+        await check_destination(url, allow_private=False)
+    assert await check_destination(url, allow_private=True)
+
+
+@pytest.mark.parametrize(
+    "url", ["http://[::ffff:169.254.169.254]/latest", "http://[64:ff9b::a9fe:a9fe]/latest"]
+)
+async def test_metadata_address_in_ipv6_clothing_is_refused(url: str) -> None:
+    with pytest.raises(InvalidError, match="not allowed"):
+        await check_destination(url, allow_private=True)
+
+
+async def test_a_name_resolving_to_a_non_global_address_is_checked_like_the_address() -> None:
+    async def resolver(host: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+        return [ipaddress.ip_address("100.100.100.200")]
+
+    with pytest.raises(InvalidError, match="Private"):
+        await check_destination("https://evil.example/v1", allow_private=False, resolver=resolver)

@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from forge_app import limits
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceContext, WorkspaceCtx
 from forge_app.settings import Settings
@@ -247,6 +248,7 @@ async def delete_connection(ctx: WorkspaceCtx, db: DbSession, connection_id: uui
 async def check_connection(
     ctx: WorkspaceCtx, db: DbSession, settings: ProviderSettingsDep, connection_id: uuid.UUID
 ) -> CheckRead:
+    limits.model_calls_by_user.hit(str(ctx.user.id))
     _owner(ctx)
     conn, models = await providers.check_connection(db, settings, ctx.workspace_id, connection_id)
     return CheckRead(connection=_read(conn), models=[m.id for m in models][:500])
@@ -262,6 +264,7 @@ async def try_connection(
 ) -> TryRead:
     """Send one prompt through this connection (any member). Failures come back as ok=false
     with the provider's reason, and are logged in usage like any call."""
+    limits.model_calls_by_user.hit(str(ctx.user.id))
     conn = await providers.get_connection(db, ctx.workspace_id, connection_id)
     request = CompletionRequest(
         model=conn.model, messages=[Message("user", body.prompt)], max_tokens=300

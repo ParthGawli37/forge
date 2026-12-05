@@ -39,5 +39,11 @@
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=22"
+  },
+  "pnpm": {
+    "overrides": {
+      "workbox-build>glob": "^14.0.6",
+      "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
+    }
   }
 }

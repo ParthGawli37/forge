@@ -51,6 +51,10 @@ jobs:
         run: uv run mypy
       - name: Architecture boundaries
         run: uv run lint-imports
+      - name: Dependency audit (known vulnerabilities, PyPI advisory data)
+        run: |
+          uv export --format requirements-txt --no-hashes --all-packages --no-emit-workspace -q > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
       - name: Create the non-owner runtime role
         run: >-
           psql "postgresql://forge:forge-ci-only@localhost:5432/forge"
@@ -92,6 +96,8 @@ jobs:
           (cd ../backend && uv run python scripts/export_openapi.py)
           pnpm gen:api
           git diff --exit-code -- openapi.json src/api/schema.d.ts
+      - name: Dependency audit (known vulnerabilities, moderate and above)
+        run: pnpm audit --audit-level moderate
       - name: Lint
         run: pnpm lint
       - name: Type check
