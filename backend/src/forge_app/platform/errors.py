@@ -53,7 +53,13 @@ _HTTP_CODES = {
 
 
 async def _app_error(_: Request, exc: AppError) -> JSONResponse:
-    return JSONResponse(error_body(exc.code, exc.message), status_code=exc.status_code)
+    headers = None
+    retry_after = getattr(exc, "retry_after_seconds", None)
+    if retry_after is not None:
+        headers = {"Retry-After": str(retry_after)}
+    return JSONResponse(
+        error_body(exc.code, exc.message), status_code=exc.status_code, headers=headers
+    )
 
 
 async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:

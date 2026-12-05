@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M4 | 43 passed (21 new: auth integration and security unit); mypy clean; 3 contracts kept; migrations up/down/check | not changed | curl: register 201, me 200, logout 204, me 401, POST without CSRF header 403 | Local |
 | 2026-12-05 | M3 | 22 passed; mypy clean; 3 import contracts kept | 1 passed; build ok | Boundary violation makes CI fail (shown) | Local, then CI on PR #3 |
 | 2026-12-05 | M2 | 14 passed; migrations upgrade/downgrade/check | 1 passed | uvicorn + curl /health 200 | CI on PR #2 |
 | 2026-12-05 | M1 | 2 passed; 2 contracts kept | 1 passed | compose config valid | CI on PR #1 |

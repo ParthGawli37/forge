@@ -8,6 +8,7 @@ the PRD and System Architecture Document (SAD).
 | [0001](adr/0001-modular-monolith-in-a-monorepo.md) | Modular monolith in a monorepo; boundaries enforced by import-linter | Accepted |
 | [0002](adr/0002-async-sqlalchemy-and-explicit-commits.md) | Async SQLAlchemy, Alembic, explicit commits | Accepted |
 | [0003](adr/0003-provider-contract-in-forge-core.md) | Provider-neutral ModelProvider contract inside FORGE CORE | Accepted |
+| [0004](adr/0004-cookie-sessions-not-jwt.md) | Argon2id passwords, server-side sessions in an httpOnly cookie, CSRF header, rate limits | Accepted |
 
 ## MVP scope decisions
 
