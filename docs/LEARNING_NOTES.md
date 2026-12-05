@@ -425,3 +425,39 @@ measuring anything; vocabulary terms overlapping ("Checkout" inside "Checkout v2
 - What is Laplace smoothing and what happens without it?
 - How would you detect that a message is out of scope?
 - What is data leakage in evaluation, and how does this repo guard against it?
+
+## M10b: Responsive layout on every screen
+
+**What.** FORGE adapts to phones (320px up), tablets, laptops and large screens: a Menu button
+on phones, tables that turn into cards, wide controls easy to tap, and readable line lengths on
+big monitors. CI checks every page at five widths.
+
+**Why.** Parth's requirement; an installed PWA lives on phones (ADR 0011).
+
+**How.** `src/index.css` has breakpoints at 640, 1024 and 1600px. `Layout.tsx` adds a top bar
+whose Menu button toggles the nav; the open state is tied to the current path so navigating
+closes it without an effect. The test-case table carries `data-label` on each cell, which CSS
+shows as a label in card mode. Playwright runs `responsive.spec.ts` in five projects after a
+`seed` setup project creates one account and saves its cookies (`storageState`).
+
+**Concepts.** Breakpoints and content-first design; `minmax(0, 1fr)` and why grid/flex items
+overflow without `min-width: 0`; touch target guidance (44px); `aria-expanded`; Playwright
+projects, dependencies and storage state; checking layout by geometry (`scrollWidth`).
+
+**Testing.** For each page and width: no element extends past the viewport, navigation works
+(Menu on phones, sidebar elsewhere), and on touch devices every control is at least 44px.
+Screenshots are attached to the HTML report.
+
+**Common failures.** Flex/grid children refusing to shrink (the step editor overflowed at
+320px until `min-width: 0`); `getByText` matching a hidden nav link; setting state in an effect
+to close a menu (lint flags it; derive it instead); one sign-up per test hitting the rate limit.
+
+**Exercises.**
+1. Remove `min-width: 0` from `.steps li` and run `pnpm e2e --project=phone-small`.
+2. Add a 1024px "small laptop" project and see whether anything breaks.
+3. Add a new page to `PAGES` and make it pass at every width.
+
+**Interview questions.**
+- How do you test responsiveness automatically, and what can't automation judge?
+- Why do flex items overflow their container, and how do you fix it?
+- What makes a touch target accessible?

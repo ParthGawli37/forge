@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Navigate, NavLink, Outlet, useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { useMe } from '../auth/useMe'
 
@@ -9,6 +10,10 @@ export function AppLayout() {
   const { workspaceId } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const location = useLocation()
+  // The phone menu is open only on the page where it was opened, so navigating closes it.
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null)
+  const menuOpen = menuOpenAt === location.pathname
   const logout = useMutation({
     mutationFn: async () => unwrap(await api.POST('/api/v1/auth/logout')),
     onSettled: async () => {
@@ -29,8 +34,20 @@ export function AppLayout() {
 
   return (
     <div className="shell">
-      <nav className="sidebar" aria-label="Main">
+      <header className="topbar">
         <strong className="brand">FORGE</strong>
+        <button
+          type="button"
+          className="menu-button"
+          aria-expanded={menuOpen}
+          aria-controls="main-nav"
+          onClick={() => setMenuOpenAt(menuOpen ? null : location.pathname)}
+        >
+          {menuOpen ? 'Close' : 'Menu'}
+        </button>
+      </header>
+      <nav id="main-nav" className={menuOpen ? 'sidebar open' : 'sidebar'} aria-label="Main">
+        <strong className="brand desktop-only">FORGE</strong>
         <label>
           Workspace
           <select value={current.id} onChange={(e) => navigate(`/w/${e.target.value}`)}>

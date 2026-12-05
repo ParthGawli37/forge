@@ -31,4 +31,7 @@
   decision policy with clarifying questions, references to the project in focus, first
   TESTFORGE skills, eval gate (95% held-out). New requirement from Parth: every screen size;
   planned as M10b.
+- Sent Parth screenshots of the UI at phone and desktop sizes. M10b built: responsive layout
+  with a phone menu, card tables, 44px touch targets, and Playwright checks at five widths.
+  Fixed a nondeterministic order in the assistant's case list found by CI.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

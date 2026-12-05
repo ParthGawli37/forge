@@ -129,7 +129,7 @@ export function ProjectPage() {
       </label>
       <ErrorNote error={cases.error} />
       {cases.data?.items.length === 0 && <p className="empty">No test cases match.</p>}
-      <table className="cases">
+      <table className="cases responsive-table">
         <thead>
           <tr>
             <th>Title</th>
@@ -142,15 +142,15 @@ export function ProjectPage() {
         <tbody>
           {cases.data?.items.map((c) => (
             <tr key={c.id}>
-              <td>
+              <td data-label="Title" className="title-cell">
                 <Link to={`/w/${workspaceId}/projects/${projectId}/cases/${c.id}`}>{c.title}</Link>
               </td>
-              <td>{c.suite_id ? (suiteNames.get(c.suite_id) ?? '') : ''}</td>
-              <td>{c.priority}</td>
-              <td>
+              <td data-label="Suite">{c.suite_id ? (suiteNames.get(c.suite_id) ?? '—') : '—'}</td>
+              <td data-label="Priority">{c.priority}</td>
+              <td data-label="Status">
                 <span className={`badge ${c.status}`}>{c.status}</span>
               </td>
-              <td>{c.steps.length}</td>
+              <td data-label="Steps">{c.steps.length}</td>
             </tr>
           ))}
         </tbody>

@@ -10,7 +10,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Registration reveals whether an email exists (409) | Usability; rate limited | Before public launch, consider email verification flow | M4 |
 | No password reset or email verification yet | Needs an email provider (approval) | M20 or when an email service is approved | M4 |
 | Members are added by email only if they already have an account | No email provider yet (needs approval) | Email invitations when a provider is approved | M5 |
-| Test transactions share one `now()`, so creation-order assertions compare sets | Transaction-per-test design | If ordering tests matter, use `clock_timestamp()` defaults | M5 |
+| Test transactions share one `now()`, so creation-order assertions compare sets (lists now break ties by title) | Transaction-per-test design | If ordering tests matter, use `clock_timestamp()` defaults | M5 |
 | The runtime role can write `alembic_version` | Default privileges cover all tables | Revoke on `alembic_version` in M21 hardening | M5 |
 | Offset pagination, not keyset | Simple; lists are small | Lists reach thousands of rows | M6 |
 | Migrations import the RLS SQL helper from `forge_core.db` | Avoids copy-paste | If the helper must change, copy the old SQL into old migrations first | M6 |
@@ -30,3 +30,5 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Eval set (80 sentences) was used while tuning, so it is not fully blind | Small team, early stage | Add fresh held-out sentences before each tuning round; grow to 300+ | M10 |
 | Project names matched exactly (case-insensitive); no typo tolerance | Simple and predictable | Users misspell names often: add edit-distance matching | M10 |
 | Engine trains at process start | Milliseconds today | Training data grows past a few thousand sentences | M10 |
+| No visual regression baseline (pixel diffs) | Geometry checks catch most breakage | When the design stabilises | M10b |
+| Dark mode follows the OS but has not been reviewed page by page | Low risk | Design pass | M10b |
