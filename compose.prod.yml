@@ -1,0 +1,82 @@
+# Production-shaped stack on one machine (ADR 0028): Postgres, a one-off migration job, the API
+# and Caddy serving the PWA with HTTPS. Nothing here is deployed anywhere by itself.
+#
+#   cp .env.production.example .env.production   # fill in every value
+#   docker compose -f compose.prod.yml --env-file .env.production up -d --build
+#
+# Only Caddy publishes ports. The API and database are reachable only on the internal network.
+name: forge
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      APP_DB_USER: ${APP_DB_USER:?set APP_DB_USER}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # Creates the non-owner runtime role on first start (backend/scripts/db/).
+      - ./backend/scripts/db:/forge-db-scripts:ro
+      - ./backend/scripts/db/initdb-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [internal]
+
+  migrate:
+    build: ./backend
+    image: forge-api:latest
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+      MIGRATION_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    networks: [internal]
+
+  api:
+    image: forge-api:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${APP_DB_USER}:${APP_DB_PASSWORD}@db:5432/${POSTGRES_DB}
+      ENVIRONMENT: production
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      PROVIDER_KEYS_ENCRYPTION_KEY: ${PROVIDER_KEYS_ENCRYPTION_KEY:-}
+      ALLOW_PRIVATE_PROVIDER_URLS: ${ALLOW_PRIVATE_PROVIDER_URLS:-false}
+      # The API is reachable only from Caddy on the internal network, so trust its
+      # X-Forwarded-For (Caddy ignores forwarded headers sent by clients).
+      FORWARDED_ALLOW_IPS: "*"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [internal]
+
+  web:
+    build: ./frontend
+    image: forge-web:latest
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS, e.g. forge.example.com or :80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - caddy-data:/data # TLS certificates; keep across restarts
+      - caddy-config:/config
+    depends_on: [api]
+    networks: [internal]
+
+networks:
+  internal: {}
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

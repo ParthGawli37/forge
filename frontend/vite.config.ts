@@ -21,7 +21,7 @@ export const CSP = [
   "frame-ancestors 'none'",
 ].join('; ')
 
-const SPA_HEADERS = {
+export const SPA_HEADERS = {
   'Content-Security-Policy': CSP,
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
