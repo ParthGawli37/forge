@@ -38,6 +38,8 @@ Last updated: 2026-12-05
 | Entity extraction, Naive Bayes, decision policy, clarifying questions, references | Tested | M10: unit tests; eval 95% (76/80) held-out |
 | TESTFORGE assistant skills (projects, counts, lists, summary) | Tested | M10 integration incl. cross-workspace check |
 | Control-center UI: theme, mission control dashboard, 3D coverage chart, hero card, missions, XP | Tested | M10c: unit tests (stats, projection, fuzzy, capture), component tests, Playwright at 5 widths |
+| HUD mode: holographic panels, tilt, generated QA insight charts, radial quick actions, lite mode | Tested | M10d: unit tests (tilt, 5 insight generators and ranking), component tests (radial menu, toggle persistence), Playwright radial menu at 5 widths |
+| Achievements (8 badges from real work, celebrated once) | Tested | M10d: unit tests for earning rules and seen tracking; shown on mission control |
 | Command palette (Ctrl/⌘+K) | Tested | M10c component test: open, filter, Enter navigates |
 | Quick bug capture: screenshot, annotate, copy report or PNG | Tested | M10c: unit tests for report and files, fallback flow component test, exercised in Chromium with a picked image; screen-share path checked by hand only |
 | Responsive layout across screen sizes | Tested | M10b: Playwright at 320, 390, 820, 1366, 1920 px; no overflow, navigation, 44px touch targets |

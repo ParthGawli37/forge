@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { FxProvider } from '../../components/fx/FxProvider'
@@ -8,6 +8,7 @@ import { useMe } from '../auth/useMe'
 import { canCaptureScreen, grabScreen } from '../capture/capture'
 import { CaptureStudio } from '../capture/CaptureStudio'
 import { CommandPalette } from '../palette/CommandPalette'
+import { ShellContext } from './shellContext'
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -35,6 +36,7 @@ export function AppLayout() {
     },
   })
 
+  const openPalette = useCallback(() => setPaletteOpen(true), [])
   const startCapture = useCallback(async () => {
     setPaletteOpen(false)
     let image: string | null = null
@@ -47,6 +49,8 @@ export function AppLayout() {
     }
     setCapture({ key: Date.now(), image })
   }, [])
+
+  const shell = useMemo(() => ({ openPalette, startCapture: () => void startCapture() }), [openPalette, startCapture])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,6 +80,7 @@ export function AppLayout() {
 
   return (
     <FxProvider>
+      <ShellContext.Provider value={shell}>
       <div className="shell">
         <header className="topbar">
           <strong className="brand">
@@ -170,6 +175,7 @@ export function AppLayout() {
           />
         )}
       </div>
+      </ShellContext.Provider>
     </FxProvider>
   )
 }

@@ -6,6 +6,7 @@
  *   laptop  >= 1024   full sidebar
  *   large   >= 1600   content capped and centred so lines stay readable
  * Motion: every animation is decorative and is switched off under prefers-reduced-motion.
+ * HUD mode (ADR 0014) layers holographic styling on mission control only.
  */
 :root {
   font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -246,6 +247,12 @@ table.cases, table.responsive-table { width: 100%; border-collapse: separate; bo
 .legend li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .legend i { width: 0.7rem; height: 0.7rem; border-radius: 3px; display: inline-block; }
 .legend .ready { background: var(--lime); } .legend .draft { background: var(--amber); } .legend .deprecated { background: var(--slate); }
+.insight-headline { margin: 0.25rem 0 0.75rem; font: 600 0.95rem ui-monospace, monospace; color: var(--cyan); min-height: 1.5em; }
+.caret { display: inline-block; width: 0.55em; height: 1em; margin-left: 2px; vertical-align: -0.15em; background: var(--cyan); animation: blink 1s steps(2) infinite; }
+.insight-tabs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.insight-tabs button { font-size: 0.82rem; padding: 0.3rem 0.7rem; }
+.insight-tabs button[aria-pressed='true'] { color: var(--cyan); border-color: var(--cyan); background: rgb(34 211 238 / 0.1); }
+.alert-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--rose); box-shadow: 0 0 8px var(--rose); animation: blink 1.4s infinite; }
 .hint { font-size: 0.78rem; color: var(--muted); margin: 0.5rem 0 0; }
 .side-stack { display: grid; gap: 0.9rem; align-content: start; }
 .ring-row { display: flex; align-items: center; gap: 1rem; }
@@ -354,7 +361,7 @@ dialog[open] { animation: rise 0.25s var(--ease) both; }
 .toolbar button[aria-pressed='true'] { box-shadow: var(--glow); border-color: var(--cyan); color: var(--cyan); }
 .studio-empty { display: grid; place-items: center; gap: 0.75rem; text-align: center; padding: 3rem 1rem; color: var(--muted); }
 
-.toasts { position: fixed; right: 1rem; bottom: 1rem; display: grid; gap: 0.5rem; z-index: 50; max-width: min(24rem, calc(100vw - 2rem)); }
+.toasts { position: fixed; right: 1rem; top: 1rem; display: grid; gap: 0.5rem; z-index: 50; max-width: min(24rem, calc(100vw - 2rem)); }
 .toast {
   padding: 0.75rem 1rem; border-radius: 12px; background: var(--panel-solid); border: 1px solid rgb(163 230 53 / 0.45);
   box-shadow: 0 10px 40px -10px rgb(163 230 53 / 0.5); animation: toast-in 0.4s var(--ease) both; font-size: 0.92rem;
@@ -362,6 +369,105 @@ dialog[open] { animation: rise 0.25s var(--ease) both; }
 .toast strong { color: var(--lime); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(0.95); } }
 .fx-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
+
+/* ---------- achievements ---------- */
+.achievement-count { font-size: 0.8rem; font-weight: 500; margin-left: 0.4rem; text-shadow: none; }
+.achievements { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: 0.5rem; }
+.achievement { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.55rem 0.65rem; border-radius: 10px; border: 1px dashed var(--line-strong); color: var(--muted); } /* locked: muted colour, not opacity, so text keeps AA contrast */
+.achievement strong { display: block; font-size: 0.86rem; }
+.achievement .hint { display: block; margin: 0.1rem 0 0; }
+.achievement-icon { width: 2rem; height: 2rem; flex: none; border-radius: 50%; display: grid; place-items: center; background: rgb(148 163 184 / 0.12); color: var(--muted); }
+.achievement.earned { color: var(--text); border-style: solid; border-color: rgb(251 191 36 / 0.45); background: rgb(251 191 36 / 0.06); }
+.achievement.earned .achievement-icon { background: radial-gradient(circle, rgb(251 191 36 / 0.35), rgb(251 191 36 / 0.08)); color: var(--amber); box-shadow: 0 0 14px -2px rgb(251 191 36 / 0.7); }
+
+/* ---------- HUD mode (ADR 0014): holographic panels on mission control ---------- */
+.hero-side { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; justify-content: flex-end; }
+.hud-toggle[aria-pressed='true'] { color: var(--cyan); border-color: rgb(34 211 238 / 0.6); box-shadow: var(--glow); }
+.segmented { display: inline-flex; gap: 0.3rem; }
+.segmented button { min-height: var(--tap); padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+.segmented button[aria-pressed='true'] { color: var(--cyan); border-color: var(--cyan); background: rgb(34 211 238 / 0.1); }
+.dash-stage { position: relative; }
+.dash.hud .dash-stage { perspective: 1600px; }
+.dash.hud .dash-stage > .kpis, .dash.hud .dash-stage > .dash-grid {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d;
+  transition: transform 0.3s ease-out; animation: hud-boot 0.9s var(--ease) both;
+}
+.dash.hud .dash-stage > .dash-grid { animation-delay: 0.15s; }
+@keyframes hud-boot {
+  0% { opacity: 0; clip-path: inset(0 0 100% 0); }
+  40% { opacity: 1; }
+  55% { opacity: 0.6; }
+  100% { opacity: 1; clip-path: inset(0); }
+}
+.dash.hud .panel {
+  position: relative;
+  background:
+    repeating-linear-gradient(0deg, rgb(34 211 238 / 0.035) 0 1px, transparent 1px 4px),
+    linear-gradient(160deg, rgb(34 211 238 / 0.10), rgb(15 23 42 / 0.55) 45%, rgb(167 139 250 / 0.08));
+  border-color: rgb(34 211 238 / 0.32);
+  box-shadow: inset 0 0 40px rgb(34 211 238 / 0.06), 0 0 30px -12px rgb(34 211 238 / 0.55);
+  transition: transform 0.3s var(--ease), box-shadow 0.3s, border-color 0.3s;
+}
+/* corner brackets */
+.dash.hud .panel::before {
+  content: ''; position: absolute; inset: 5px; pointer-events: none; border-radius: 10px;
+  --c: rgb(34 211 238 / 0.85);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 16px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 2px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 16px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 2px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 16px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 2px 16px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 16px 2px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 2px 16px no-repeat;
+}
+.dash.hud .panel:hover { transform: translateZ(14px); border-color: rgb(34 211 238 / 0.6); box-shadow: inset 0 0 40px rgb(34 211 238 / 0.1), 0 0 40px -8px rgb(34 211 238 / 0.7); }
+.dash.hud .kpi-value, .dash.hud h2 { text-shadow: 0 0 16px rgb(34 211 238 / 0.55); }
+.dash.hud .eyebrow::before { content: '◉ '; animation: blink 1.6s infinite; }
+.hud-scan {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; border-radius: var(--radius);
+}
+.hud-scan::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 90px;
+  background: linear-gradient(180deg, transparent, rgb(34 211 238 / 0.10) 85%, rgb(34 211 238 / 0.55) 100%);
+  animation: scan 7s linear infinite; transform: translateY(-100px);
+}
+@keyframes scan { to { transform: translateY(calc(100vh + 400px)); } }
+.hud-lite .hud-scan { display: none; }
+
+/* radial quick-action launcher */
+.radial { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 40; }
+.radial-core {
+  width: 3.75rem; height: 3.75rem; border-radius: 50%; padding: 0; position: relative;
+  box-shadow: 0 0 0 1px rgb(34 211 238 / 0.5), 0 0 30px rgb(34 211 238 / 0.6);
+}
+.radial-core .icon { width: 1.5rem; height: 1.5rem; }
+.radial-core::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1px solid rgb(34 211 238 / 0.6);
+  animation: ring-pulse 2.4s ease-out infinite;
+}
+@keyframes ring-pulse { from { transform: scale(0.9); opacity: 0.9; } to { transform: scale(1.5); opacity: 0; } }
+.radial ul { list-style: none; margin: 0; padding: 0; }
+.radial li {
+  position: absolute; right: 0.4rem; bottom: 0.4rem; transform: translate(var(--x), var(--y));
+  animation: radial-in 0.35s var(--ease) both; animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes radial-in { from { transform: translate(0, 0); opacity: 0; } }
+.radial li button {
+  width: 3rem; height: 3rem; border-radius: 50%; padding: 0; position: relative;
+  background: rgb(8 15 30 / 0.92); color: var(--cyan); border: 1px solid rgb(34 211 238 / 0.55);
+  box-shadow: 0 0 18px -4px rgb(34 211 238 / 0.8);
+}
+.radial li button:hover, .radial li button:focus-visible { background: rgb(34 211 238 / 0.18); box-shadow: 0 0 26px -2px rgb(34 211 238 / 0.9); }
+.radial-readout {
+  position: absolute; right: 0; bottom: calc(100% + 9.5rem); margin: 0; white-space: nowrap;
+  font: 600 0.82rem ui-monospace, monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cyan);
+  padding: 0.35rem 0.7rem; border-radius: 8px; background: rgb(2 6 23 / 0.9); border: 1px solid rgb(34 211 238 / 0.5);
+  box-shadow: 0 0 20px -6px rgb(34 211 238 / 0.8);
+}
+.radial-readout span { animation: blink 1s infinite; display: inline-block; }
+.radial-scrim { position: fixed; inset: 0; background: radial-gradient(circle at 100% 100%, rgb(2 6 23 / 0.85), rgb(2 6 23 / 0.35) 60%); z-index: -1; animation: page-in 0.25s both; }
 
 /* ---------- large screens ---------- */
 @media (min-width: 1600px) {
@@ -446,4 +552,4 @@ dialog[open] { animation: rise 0.25s var(--ease) both; }
   animation: spin-slow 10s linear infinite;
 }
 .hero-level span { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--panel-solid); font-weight: 800; font-size: 1.3rem; }
-@media (max-width: 639px) { .hero-badge { width: 100%; } }
+@media (max-width: 639px) { .hero-badge { width: 100%; } .hero-side { width: 100%; flex-direction: column-reverse; align-items: stretch; } }

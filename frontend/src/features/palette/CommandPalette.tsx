@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Icon, type IconName } from '../../components/Icon'
 import { useProjects } from '../dashboard/useWorkspaceStats'
+import { useHudMode } from '../hud/hudMode'
 import { fuzzyScore } from './fuzzy'
 
 export type Command = { id: string; label: string; group: string; icon: IconName; run: () => void }
@@ -26,6 +27,7 @@ export function CommandPalette({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const projects = useProjects(workspaceId)
+  const [hud, setHud] = useHudMode()
 
   useEffect(() => {
     const d = dialog.current
@@ -50,14 +52,16 @@ export function CommandPalette({
       { id: 'assistant', label: 'Assistant', group: 'Go to', icon: 'chat', run: go(`${base}/assistant`) },
       { id: 'knowledge', label: 'Knowledge base', group: 'Go to', icon: 'book', run: go(`${base}/knowledge`) },
       { id: 'design', label: 'Test design techniques', group: 'Go to', icon: 'flask', run: go(`${base}/design`) },
+      { id: 'runs', label: 'Agent runs and approvals', group: 'Go to', icon: 'bolt', run: go(`${base}/runs`) },
       { id: 'capture', label: 'Capture a screenshot for a bug report', group: 'Action', icon: 'camera', run: onCapture },
+      { id: 'hud', label: hud ? 'Turn HUD mode off' : 'Turn HUD mode on', group: 'View', icon: 'hud', run: () => setHud(!hud) },
     ]
     for (const p of projects.data?.items ?? []) {
       list.push({ id: `p-${p.id}`, label: p.name, group: 'Project', icon: 'folder', run: go(`${base}/projects/${p.id}`) })
       list.push({ id: `n-${p.id}`, label: `New test case in ${p.name}`, group: 'Action', icon: 'plus', run: go(`${base}/projects/${p.id}/cases/new`) })
     }
     return list
-  }, [navigate, workspaceId, projects.data, onCapture])
+  }, [navigate, workspaceId, projects.data, onCapture, hud, setHud])
 
   const results = useMemo(() => {
     if (!query.trim()) return commands.filter((c) => !c.id.startsWith('n-')).slice(0, 9)

@@ -1,17 +1,22 @@
-import { lazy, Suspense, type CSSProperties } from 'react'
-import { useParams } from 'react-router'
+import { useMemo, useRef, type CSSProperties } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import { ErrorNote } from '../../components/ErrorNote'
+import { useReducedMotion } from '../../components/fx/motion'
 import { Icon } from '../../components/Icon'
+import { isLiteDevice, tiltFor, useHudMode } from '../hud/hudMode'
+import { RadialMenu, type RadialAction } from '../hud/RadialMenu'
+import { useShell } from '../workspaces/shellContext'
 import { useMe } from '../auth/useMe'
 import { ProjectsPanel } from '../projects/ProjectsPage'
 import { Kpi } from './Kpi'
 import { ReadinessRing } from './ReadinessRing'
+import { generateInsights } from './insights'
+import { InsightPanel } from './InsightPanel'
 import { levelFor, missionsFor, xpFor } from './stats'
+import { useAchievements } from './useAchievements'
 import { useStreak } from './useStreak'
 import { useWorkspaceStats } from './useWorkspaceStats'
 
-// The 3D chart is its own chunk: the dashboard paints first, the chart streams in.
-const Bars3D = lazy(() => import('./Bars3D'))
 
 function greeting(now = new Date()) {
   const h = now.getHours()
@@ -28,14 +33,36 @@ function heroLine(ready: number, draft: number) {
 export function DashboardPage() {
   const { workspaceId = '' } = useParams()
   const me = useMe()
-  const { stats, error } = useWorkspaceStats(workspaceId)
+  const { stats, error, projects, insightCases, isPending } = useWorkspaceStats(workspaceId)
+  const insightSig = JSON.stringify(insightCases)
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate only when the cases change
+  const insights = useMemo(() => generateInsights(insightCases), [insightSig])
+  const navigate = useNavigate()
+  const shell = useShell()
+  const [hud, setHud] = useHudMode()
+  const reduced = useReducedMotion()
+  const lite = useMemo(() => isLiteDevice(), [])
+  const stage = useRef<HTMLDivElement>(null)
+  const tilt = hud && !lite && !reduced
+  const firstProject = projects.data?.items[0]
+  const actions: RadialAction[] = [
+    ...(firstProject
+      ? [{ label: `New case in ${firstProject.name}`, icon: 'plus' as const, run: () => void navigate(`/w/${workspaceId}/projects/${firstProject.id}/cases/new`) }]
+      : []),
+    { label: 'Capture a bug', icon: 'camera', run: shell.startCapture },
+    { label: 'Ask the assistant', icon: 'chat', run: () => void navigate(`/w/${workspaceId}/assistant`) },
+    { label: 'All projects', icon: 'folder', run: () => void navigate(`/w/${workspaceId}/projects`) },
+    { label: 'Search everything', icon: 'search', run: shell.openPalette },
+  ]
   const streak = useStreak(me.data?.id ?? 'anon')
   const xp = xpFor(stats)
   const level = levelFor(xp)
   const missions = missionsFor(stats)
+  const achievements = useAchievements(me.data?.id ?? 'anon', stats, streak, !isPending && !error)
+  const earnedCount = achievements.filter((a) => a.earned).length
 
   return (
-    <section>
+    <section className={['dash', hud && 'hud', hud && (lite || reduced) && 'hud-lite'].filter(Boolean).join(' ')}>
       <header className="hero">
         <div>
           <p className="eyebrow">Mission control</p>
@@ -44,6 +71,10 @@ export function DashboardPage() {
           </h1>
           <p>{heroLine(stats.ready, stats.draft)}</p>
         </div>
+        <div className="hero-side">
+        <button type="button" className="secondary hud-toggle" aria-pressed={hud} onClick={() => setHud(!hud)}>
+          <Icon name="hud" /> HUD mode {hud ? 'on' : 'off'}
+        </button>
         <div className="hero-badge">
           <span className="hero-level" aria-hidden="true">
             <span>{level.level}</span>
@@ -58,9 +89,26 @@ export function DashboardPage() {
             )}
           </div>
         </div>
+        </div>
       </header>
       <ErrorNote error={error} />
 
+      <div
+        className="dash-stage"
+        ref={stage}
+        onPointerMove={(e) => {
+          if (!tilt || e.pointerType !== 'mouse' || !stage.current) return
+          const r = stage.current.getBoundingClientRect()
+          const { rx, ry } = tiltFor(e.clientX - r.left, e.clientY - r.top, r.width, r.height, 3)
+          stage.current.style.setProperty('--rx', `${rx}deg`)
+          stage.current.style.setProperty('--ry', `${ry}deg`)
+        }}
+        onPointerLeave={() => {
+          stage.current?.style.setProperty('--rx', '0deg')
+          stage.current?.style.setProperty('--ry', '0deg')
+        }}
+      >
+      {hud && <div className="hud-scan" aria-hidden="true" />}
       <div className="kpis stagger">
         <Kpi label="Test cases" value={stats.cases} note={`across ${stats.projects} project${stats.projects === 1 ? '' : 's'}`} />
         <Kpi label="Ready to run" value={stats.ready} note={`${Math.round(stats.readiness * 100)}% of active cases`} tone="lime" />
@@ -70,37 +118,7 @@ export function DashboardPage() {
 
       <div className="dash-grid">
         <div className="panel chart-panel">
-          <div className="panel-head">
-            <h2>Coverage in 3D</h2>
-            <ul className="legend" aria-hidden="true">
-              <li><i className="ready" /> Ready</li>
-              <li><i className="draft" /> Draft</li>
-              <li><i className="deprecated" /> Deprecated</li>
-            </ul>
-          </div>
-          {stats.projects === 0 ? (
-            <p className="empty">Create a project and its cases light up here as 3D bars.</p>
-          ) : (
-            <>
-              <Suspense fallback={<div className="chart-wrap" />}>
-                <Bars3D data={stats.perProject} describedBy="coverage-table" />
-              </Suspense>
-              <p className="hint">Drag, or focus and use the arrow keys, to rotate. Hover a bar for its count.</p>
-            </>
-          )}
-          <div className="visually-hidden">
-          <table id="coverage-table">
-            <caption>Test cases by project and status</caption>
-            <thead>
-              <tr><th>Project</th><th>Ready</th><th>Draft</th><th>Deprecated</th></tr>
-            </thead>
-            <tbody>
-              {stats.perProject.map((p) => (
-                <tr key={p.id}><td>{p.name}</td><td>{p.ready}</td><td>{p.draft}</td><td>{p.deprecated}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+          <InsightPanel insights={insights} />
         </div>
 
         <div className="side-stack">
@@ -138,10 +156,32 @@ export function DashboardPage() {
               ))}
             </ul>
           </div>
+          <div className="panel">
+            <h2>
+              Achievements <span className="muted achievement-count">{earnedCount} of {achievements.length}</span>
+            </h2>
+            <ul className="achievements">
+              {achievements.map((a) => (
+                <li key={a.id} className={a.earned ? 'achievement earned' : 'achievement'} title={a.detail}>
+                  <span className="achievement-icon" aria-hidden="true">
+                    <Icon name={a.icon} />
+                  </span>
+                  <span>
+                    <strong>{a.title}</strong>
+                    <span className="visually-hidden">{a.earned ? ', earned' : ', locked'}</span>
+                    <span className="hint">{a.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
 
+      </div>
+
       <ProjectsPanel heading="h2" />
+      {hud && <RadialMenu actions={actions} />}
     </section>
   )
 }

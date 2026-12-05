@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M10d | not changed | 58 passed (new: tilt maths, 8 insight generator tests, 3 achievement tests, radial menu, HUD toggle persistence, generated chart on the dashboard); lint, types ok | Playwright 78 passed after merging M12, DL0 and M13 (new: radial quick actions fit and close at 5 viewports) | Local |
 | 2026-12-05 | DL0 follow-up (design only) | not changed | not changed | Documentation only | CI |
 | 2026-12-05 | DL0 (design only) | not changed | not changed | Documentation only; no code, no tests added or run beyond CI | CI |
 | 2026-12-05 | M13 | 229 passed (4 planner unit; 5 runtime integration incl. chat; isolation +6 routes) | 18 passed | Playwright 68 passed (new: agent run journey; runs and approval pages x 5 viewports). Intent eval 95.1% (98/103) | Local |
