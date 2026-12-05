@@ -11,12 +11,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_core.engine import Engine, TurnEnv
 from forge_core.engine.core_skills import core_skills
+from forge_core.knowledge import SERVICE as KNOWLEDGE
+from forge_core.knowledge.search import SqlKnowledgeSearcher
+from forge_core.knowledge.skill import TOPIC, AskKnowledge
+from testforge import knowledge
 from testforge.assistant import SqlTestforgeReader, testforge_pack
 from testforge.assistant.reader import SERVICE as TESTFORGE
 
 
 def build_engine() -> Engine:
-    return Engine(core_skills(), packs=[testforge_pack()])
+    ask = AskKnowledge(vocabulary={TOPIC: knowledge.topic_terms()})
+    return Engine([*core_skills(), ask], packs=[testforge_pack()])
 
 
 async def build_env(db: AsyncSession, workspace_id: uuid.UUID) -> TurnEnv:
@@ -24,7 +29,8 @@ async def build_env(db: AsyncSession, workspace_id: uuid.UUID) -> TurnEnv:
     reader = SqlTestforgeReader(db, workspace_id)
     projects = await reader.projects()
     return TurnEnv(
-        services={TESTFORGE: reader}, vocabularies={"project": [p.name for p in projects]}
+        services={TESTFORGE: reader, KNOWLEDGE: SqlKnowledgeSearcher(db)},
+        vocabularies={"project": [p.name for p in projects]},
     )
 
 

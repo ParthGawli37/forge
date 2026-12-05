@@ -32,3 +32,8 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Engine trains at process start | Milliseconds today | Training data grows past a few thousand sentences | M10 |
 | No visual regression baseline (pixel diffs) | Geometry checks catch most breakage | When the design stabilises | M10b |
 | Dark mode follows the OS but has not been reviewed page by page | Low risk | Design pass | M10b |
+| 30 knowledge articles, not the planned ~60 | Quality over count for the first pass | Grow to ~60 alongside the Learning Lab (M18) | M11 |
+| Knowledge eval set (40 questions) was written by the same author as the articles, and 4 content gaps were fixed after the first run | Early stage | Collect real questions from use; add them blind before editing articles | M11 |
+| Lexical search only: paraphrases without shared words or aliases are missed | No model needed | Optional embeddings when a provider or local model is configured | M11 |
+| Runtime DB role can write the global knowledge tables | Startup sync uses the app's connection | A second service shares the database: sync with the owner role instead | M11 |
+| "what is the meaning of life" is routed to the knowledge skill (which then says it found nothing) | Honest outcome, one eval miss | Add an out-of-domain check for knowledge questions | M11 |

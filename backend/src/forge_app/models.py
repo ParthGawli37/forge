@@ -8,12 +8,15 @@ from forge_app.platform.auth.models import Session, User
 from forge_app.platform.workspaces.models import Membership, Workspace
 from forge_core.conversation.models import Conversation, Message, Preference
 from forge_core.db import Base
+from forge_core.knowledge.models import KbArticle, KbChunk
 from testforge.models import Project, Suite, TestCase
 
 metadata = Base.metadata
 
 __all__ = [
     "Conversation",
+    "KbArticle",
+    "KbChunk",
     "Membership",
     "Message",
     "Preference",

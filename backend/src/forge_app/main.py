@@ -13,6 +13,8 @@ from forge_app import __version__
 from forge_app.api.testforge import router as testforge_router
 from forge_app.assistant.engine import build_engine
 from forge_app.assistant.router import router as assistant_router
+from forge_app.knowledge import router as knowledge_router
+from forge_app.knowledge import sync_knowledge
 from forge_app.platform import health
 from forge_app.platform.auth.router import router as auth_router
 from forge_app.platform.csrf import CsrfHeaderMiddleware
@@ -36,6 +38,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = create_engine(settings.database_url, echo=settings.sql_echo)
         app.state.engine = engine
         app.state.sessionmaker = create_sessionmaker(engine)
+        if settings.knowledge_sync_on_startup:
+            await sync_knowledge(app.state.sessionmaker)
         try:
             yield
         finally:
@@ -52,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
     )
     app.state.settings = settings
+    # Built (and the knowledge articles parsed) before serving, so a bad article fails fast.
     app.state.assistant = build_engine()
 
     # Added last runs first: the request id wraps everything, and security headers are added to
@@ -65,4 +70,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(workspaces_router, prefix=API_PREFIX)
     app.include_router(testforge_router, prefix=API_PREFIX)
     app.include_router(assistant_router, prefix=API_PREFIX)
+    app.include_router(knowledge_router, prefix=API_PREFIX)
     return app

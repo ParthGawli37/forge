@@ -34,4 +34,9 @@
 - Sent Parth screenshots of the UI at phone and desktop sizes. M10b built: responsive layout
   with a phone menu, card tables, 44px touch targets, and Playwright checks at five widths.
   Fixed a nondeterministic order in the assistant's case list found by CI.
+- M10b merged (PR #13). M11 built: 30 original QA articles, knowledge tables with weighted
+  full-text search, alias lookup and a rare-word fallback, the `ask_knowledge` skill with
+  citations, a search API and a Knowledge page. The retrieval eval found four content gaps
+  (SQL injection, capacity, prioritising under time pressure, "without the code"); fixed in
+  the articles. A UI redesign runs in a separate thread; new pages stay structural.
 - Boundary proof: draft PR #3 with a forbidden import failed CI at the boundaries step; closed.

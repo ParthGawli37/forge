@@ -78,3 +78,13 @@
 {"text": "translate this into french", "intent": "unknown"}
 {"text": "book a flight to delhi", "intent": "unknown"}
 {"text": "what is the meaning of life", "intent": "unknown"}
+{"text": "what is equivalence partitioning", "intent": "ask_knowledge"}
+{"text": "can you explain bva", "intent": "ask_knowledge"}
+{"text": "tell me about exploratory testing please", "intent": "ask_knowledge"}
+{"text": "what's the difference between smoke testing and sanity testing", "intent": "ask_knowledge"}
+{"text": "how do I write a bug report", "intent": "ask_knowledge"}
+{"text": "explain the test pyramid", "intent": "ask_knowledge"}
+{"text": "what are flaky tests", "intent": "ask_knowledge"}
+{"text": "define regression testing", "intent": "ask_knowledge"}
+{"text": "how does pairwise testing work", "intent": "ask_knowledge"}
+{"text": "verification vs validation", "intent": "ask_knowledge"}

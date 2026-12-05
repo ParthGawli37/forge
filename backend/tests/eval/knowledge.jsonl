@@ -1,0 +1,40 @@
+{"question": "what is boundary value analysis", "slug": "boundary-value-analysis"}
+{"question": "which values should I test at the edges of a range", "slug": "boundary-value-analysis"}
+{"question": "how do equivalence classes reduce the number of tests", "slug": "equivalence-partitioning"}
+{"question": "how do I test business rules with many conditions", "slug": "decision-table-testing"}
+{"question": "testing a workflow with states like pending and shipped", "slug": "state-transition-testing"}
+{"question": "too many parameter combinations to test them all", "slug": "pairwise-testing"}
+{"question": "what is a test charter", "slug": "exploratory-testing"}
+{"question": "how do I decide what to test first when time is short", "slug": "risk-based-testing"}
+{"question": "what makes a test case good", "slug": "writing-good-test-cases"}
+{"question": "what should I put in a bug report", "slug": "writing-bug-reports"}
+{"question": "is a crash always high priority", "slug": "severity-vs-priority"}
+{"question": "what happens to a bug after I report it", "slug": "defect-life-cycle"}
+{"question": "difference between smoke and sanity", "slug": "smoke-vs-sanity-testing"}
+{"question": "re-running old tests after a change", "slug": "regression-testing"}
+{"question": "why should most tests be unit tests", "slug": "test-pyramid"}
+{"question": "is performance a functional requirement", "slug": "functional-vs-non-functional"}
+{"question": "what goes into a test plan", "slug": "test-plan-essentials"}
+{"question": "when can we stop testing", "slug": "entry-and-exit-criteria"}
+{"question": "given when then scenarios", "slug": "bdd-and-gherkin"}
+{"question": "how do I test a REST endpoint", "slug": "api-testing-basics"}
+{"question": "how do I write my first playwright test", "slug": "playwright-basics"}
+{"question": "my automated test passes sometimes and fails sometimes", "slug": "flaky-tests"}
+{"question": "how do I check a page works with a screen reader", "slug": "accessibility-testing-basics"}
+{"question": "how many users can the system handle", "slug": "performance-testing-basics"}
+{"question": "how do I test for sql injection", "slug": "security-testing-basics"}
+{"question": "where do I get realistic data for testing", "slug": "test-data-management"}
+{"question": "are we building the right product", "slug": "verification-vs-validation"}
+{"question": "is a code review a kind of testing", "slug": "static-vs-dynamic-testing"}
+{"question": "testing without looking at the code", "slug": "black-box-vs-white-box"}
+{"question": "who signs off before release", "slug": "acceptance-testing"}
+{"question": "which numbers should a QA team report", "slug": "test-metrics"}
+{"question": "explain uat", "slug": "acceptance-testing"}
+{"question": "what is wcag", "slug": "accessibility-testing-basics"}
+{"question": "load vs stress testing", "slug": "performance-testing-basics"}
+{"question": "how to write gherkin", "slug": "bdd-and-gherkin"}
+{"question": "bug life cycle statuses", "slug": "defect-life-cycle"}
+{"question": "what is an off by one error in testing", "slug": "boundary-value-analysis"}
+{"question": "how do I stop tests from depending on each other", "slug": "flaky-tests"}
+{"question": "what is owasp top ten", "slug": "security-testing-basics"}
+{"question": "how do I structure test steps and expected results", "slug": "writing-good-test-cases"}
