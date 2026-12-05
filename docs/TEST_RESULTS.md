@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M22 | 527 passed (new: native engine with all outbound HTTP blocked) | 78 passed | Playwright 150 passed; demo path in Chromium against the production stack behind Caddy (sign-up, cited assistant answer, Playwright import, report, service worker registered, no console errors) | Local |
 | 2026-12-05 | M21 | not changed (526) | 78 passed (2 new: Caddyfile drift check) | Production stack from an empty DB: `smoke-prod.sh` passed (health, headers, SPA fallback, docs hidden, sign-up, CSRF, project as runtime role, spoofed X-Forwarded-For still limited); per-client limits behind Caddy shown with two clients | Local (Docker 29) |
 | 2026-12-05 | M20 | 526 passed (79 role-matrix cases, 2 limit tests, 8 SSRF tests, version-table privilege check) | 76 passed | Playwright 150 passed; pip-audit: no known vulnerabilities; pnpm audit: 0 after overrides (was 4 moderate, build-time only) | Local |
 | 2026-12-05 | M19 | 437 passed (6 report unit, 2 integration; isolation +3 routes) | 76 passed (1 new: report page; project cards show defects and last pass rate) | Playwright 150 passed (import journey now checks the report and downloads the PDF; report page x 5 viewports) | Local |

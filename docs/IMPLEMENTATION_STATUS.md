@@ -87,9 +87,9 @@ Last updated: 2026-12-05
 | Per-user limits on assistant messages, provider check/try, uploads and exports (429 with Retry-After) | Verified (PR #30) | M20: 2 integration tests (shared export budget, other users unaffected; assistant limit) |
 | Runtime role cannot change `alembic_version` | Verified (PR #30) | M20: integration test on the role's privileges after migrations |
 | Dependency audits (pip-audit, pnpm audit) | Verified (PR #30) | M20: both clean locally after pnpm overrides; CI steps added |
-| Production images (API non-root with health check; web on Caddy with CSP and same-origin API) | Tested | M21: built locally and in CI; image runs as uid 10001; 30 knowledge articles packaged |
-| `compose.prod.yml` with migration job and trusted-proxy client IPs | Tested | M21: started from an empty database; `scripts/smoke-prod.sh` passes locally; CI job added; two clients behind Caddy get separate login limits |
-| Caddyfile headers match the SPA policy | Tested | M21: Vitest drift check (`frontend/deploy.test.ts`) |
+| Production images (API non-root with health check; web on Caddy with CSP and same-origin API) | Verified (PR #31) | M21: built locally and in CI; image runs as uid 10001; 30 knowledge articles packaged |
+| `compose.prod.yml` with migration job and trusted-proxy client IPs | Verified (PR #31) | M21: started from an empty database; `scripts/smoke-prod.sh` passes locally; CI job added; two clients behind Caddy get separate login limits |
+| Caddyfile headers match the SPA policy | Verified (PR #31) | M21: Vitest drift check (`frontend/deploy.test.ts`) |
 | Public hosting | Not started | Needs Parth's approval (spend and public deploy); options compared in DEPLOYMENT_GUIDE |
 | Activity page | Verified (PR #21) | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
@@ -111,7 +111,7 @@ Last updated: 2026-12-05
 | # | Criterion | Status | Milestone |
 | --- | --- | --- | --- |
 | 1 | Register and log in | Verified (M4 merged with green CI; register, me, logout checked with curl against uvicorn) | M4 |
-| 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | In progress (understanding tested in M10 at 95%; retrieval verified in M11; test-design reasoning tested in M12; planning in M13) | M10–M13 |
+| 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | Verified (M10 to M13 merged with green CI; M22 acceptance test answers knowledge, test-design, count and follow-up questions and runs an approved agent task with all outbound HTTP blocked and no model connected) | M10–M13, M22 |
 | 3 | Conversational context | Verified (M9 merged; M10 adds references to the project in focus) | M9, M10 |
 | 4 | Retrieve relevant QA knowledge | Verified (M11 merged with green CI; search API, assistant skill with citations, Knowledge page; retrieval gate in CI) | M11 |
 | 5 | Connect an external AI provider | Verified (PR #24; M14: OpenAI-compatible and Anthropic adapters, encrypted keys, check, try, assistant fallback, usage; Playwright against a fake compatible server) | M14 |
@@ -119,4 +119,4 @@ Last updated: 2026-12-05
 | 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |
 | 8 | Record and verify defects | Verified (PR #26; M16: report from a failed result, evidence, fixed and verified builds, reopen; Playwright journey) | M16 |
 | 9 | Import Playwright results | Verified (PR #27; M17: real 1.65.2 report; run, results, grouped draft defects, review; Playwright journey) | M17 |
-| 10 | Installable PWA | Verified in CI and Chromium (manifest with 192/512/maskable icons, service worker registers; install prompt not yet checked on a device) | M7 |
+| 10 | Installable PWA | Verified in CI and Chromium (manifest with 192/512/maskable icons, service worker registers, also behind Caddy in the production stack in M22; install prompt not yet checked on a physical device) | M7, M22 |
