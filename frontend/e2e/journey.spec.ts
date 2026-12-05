@@ -364,6 +364,33 @@ test('a tester imports a Playwright report and approves one draft defect and rej
   expect(problems).toEqual([])
 })
 
+test('a fresher practises in the Learning Lab, learns from feedback, and passes a mission for XP', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Lin')
+  await page.getByRole('link', { name: 'Learning Lab' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Your skills: 0 of 6 missions passed' })).toBeVisible()
+  await page.getByRole('link', { name: 'Read a Playwright failure' }).click()
+
+  await page.getByLabel('Flaky test').check()
+  await page.getByLabel('The network is slow').check()
+  await page.getByLabel('Rerun until it passes').check()
+  await page.getByRole('button', { name: 'Check my answer' }).click()
+  const result = page.getByRole('status', { name: 'Result' })
+  await expect(result.getByRole('heading')).toHaveText(/^Not yet: /)
+  await expect(result).not.toContainText('XP')
+
+  await page.getByLabel('Timeout', { exact: true }).check()
+  await page.getByLabel('The button’s selector changed').check()
+  await page.getByLabel('Update the locator in the test').check()
+  await page.getByRole('button', { name: 'Check my answer' }).click()
+  await expect(result.getByRole('heading')).toHaveText('Passed: 100%')
+  await expect(result).toContainText('+25 XP')
+
+  await page.getByRole('link', { name: '← Learning Lab' }).click()
+  await expect(page.getByRole('heading', { name: 'Your skills: 1 of 6 missions passed' })).toBeVisible()
+  expect(problems).toEqual([])
+})
+
 test('an owner connects their own model and the assistant uses it only when FORGE cannot answer', async ({ page }) => {
   const problems = watchForErrors(page)
   await register(page, 'Alan')

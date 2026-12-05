@@ -41,6 +41,9 @@ export const queryKeys = {
   defects: (workspaceId: string, projectId: string, filter: string) =>
     ['w', workspaceId, 'projects', projectId, 'defects', filter] as const,
   defect: (workspaceId: string, defectId: string) => ['w', workspaceId, 'defects', defectId] as const,
+  /** Prefix of every Learning Lab query (missions, one mission, skill progress). */
+  learning: (workspaceId: string) => ['w', workspaceId, 'learning'] as const,
+  mission: (workspaceId: string, missionId: string) => ['w', workspaceId, 'learning', 'missions', missionId] as const,
   providers: (workspaceId: string) => ['w', workspaceId, 'providers'] as const,
   providerKinds: (workspaceId: string) => ['w', workspaceId, 'providers', 'kinds'] as const,
   providerUsage: (workspaceId: string) => ['w', workspaceId, 'providers', 'usage'] as const,

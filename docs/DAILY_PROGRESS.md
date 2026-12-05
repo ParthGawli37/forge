@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- M18: Learning Lab. Six short missions (boundaries, partitions, bug report, severity and
+  priority, decision table, reading a Playwright failure) with structured answers. Rules grade
+  each answer and the feedback says exactly what to fix. Pass at 70% for 25 XP once. Skill
+  levels come from best scores. Found and fixed an accessibility bug: the result panel's name
+  was the score heading, not "Result". ADR 0025. M17 merged (PR #27); PRD criterion 9 Verified.
 - M17: Playwright import. Upload a JSON report on the Test runs page: it becomes a completed
   run (results per browser, flaky marked, attachment paths kept), and each distinct failure
   becomes one draft defect, with a merge suggestion when an open defect has the same

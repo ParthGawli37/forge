@@ -369,3 +369,25 @@ class DefectAttachment(Base):
         ForeignKey("app_users.id", ondelete="SET NULL")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class LearningAttempt(Base):
+    """One graded attempt at a Learning Lab mission: the answers and the grader's verdict."""
+
+    __tablename__ = "tf_learning_attempts"
+    __table_args__ = (
+        Index("ix_tf_learning_attempts_user", "workspace_id", "user_id", "mission_id"),
+        CheckConstraint("score BETWEEN 0 AND 100", name="score_range"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app_workspaces.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("app_users.id", ondelete="CASCADE"))
+    mission_id: Mapped[str] = mapped_column(String(60))
+    answers: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    score: Mapped[int] = mapped_column(Integer)
+    passed: Mapped[bool]
+    criteria: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

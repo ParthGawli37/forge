@@ -225,6 +225,117 @@
         "title": "AttachmentRead",
         "type": "object"
       },
+      "AttemptCreate": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "maxProperties": 20,
+            "title": "Answers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "AttemptCreate",
+        "type": "object"
+      },
+      "AttemptRead": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "title": "Answers",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionRead"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "passed",
+          "criteria",
+          "answers",
+          "created_at"
+        ],
+        "title": "AttemptRead",
+        "type": "object"
+      },
+      "AttemptResultRead": {
+        "properties": {
+          "answers": {
+            "additionalProperties": true,
+            "title": "Answers",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionRead"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "pass_mark": {
+            "title": "Pass Mark",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "xp_awarded": {
+            "title": "Xp Awarded",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "passed",
+          "criteria",
+          "answers",
+          "created_at",
+          "xp_awarded",
+          "pass_mark"
+        ],
+        "title": "AttemptResultRead",
+        "type": "object"
+      },
       "AuditRead": {
         "properties": {
           "action": {
@@ -740,6 +851,34 @@
           "pass_rate"
         ],
         "title": "CountsRead",
+        "type": "object"
+      },
+      "CriterionRead": {
+        "properties": {
+          "feedback": {
+            "title": "Feedback",
+            "type": "string"
+          },
+          "max_points": {
+            "title": "Max Points",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "points",
+          "max_points",
+          "feedback"
+        ],
+        "title": "CriterionRead",
         "type": "object"
       },
       "DayRead": {
@@ -1940,6 +2079,32 @@
         "title": "KindRead",
         "type": "object"
       },
+      "LearningProgressRead": {
+        "properties": {
+          "missions_passed": {
+            "title": "Missions Passed",
+            "type": "integer"
+          },
+          "missions_total": {
+            "title": "Missions Total",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillRead"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "missions_passed",
+          "missions_total",
+          "skills"
+        ],
+        "title": "LearningProgressRead",
+        "type": "object"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2128,6 +2293,169 @@
           "created_at"
         ],
         "title": "MessageRead",
+        "type": "object"
+      },
+      "MissionRead": {
+        "properties": {
+          "article": {
+            "title": "Article",
+            "type": "string"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "best_attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttemptRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "form": {
+            "title": "Form",
+            "type": "string"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "beginner",
+              "intermediate"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "scenario": {
+            "title": "Scenario",
+            "type": "string"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "skill",
+          "level",
+          "summary",
+          "attempts",
+          "best_score",
+          "passed",
+          "scenario",
+          "task",
+          "hints",
+          "article",
+          "form",
+          "data",
+          "best_attempt"
+        ],
+        "title": "MissionRead",
+        "type": "object"
+      },
+      "MissionSummaryRead": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "best_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "beginner",
+              "intermediate"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "skill",
+          "level",
+          "summary",
+          "attempts",
+          "best_score",
+          "passed"
+        ],
+        "title": "MissionSummaryRead",
         "type": "object"
       },
       "Page_ProjectRead_": {
@@ -2944,6 +3272,34 @@
           "match"
         ],
         "title": "SearchHit",
+        "type": "object"
+      },
+      "SkillRead": {
+        "properties": {
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill",
+          "level",
+          "passed",
+          "total"
+        ],
+        "title": "SkillRead",
         "type": "object"
       },
       "Step": {
@@ -5765,6 +6121,210 @@
         "summary": "Transition Defect",
         "tags": [
           "defects"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/learning/missions": {
+      "get": {
+        "operationId": "list_missions_api_v1_w__workspace_id__learning_missions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MissionSummaryRead"
+                  },
+                  "title": "Response List Missions Api V1 W  Workspace Id  Learning Missions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Missions",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/learning/missions/{mission_id}": {
+      "get": {
+        "operationId": "get_mission_api_v1_w__workspace_id__learning_missions__mission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Mission",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/learning/missions/{mission_id}/attempts": {
+      "post": {
+        "operationId": "submit_attempt_api_v1_w__workspace_id__learning_missions__mission_id__attempts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mission_id",
+            "required": true,
+            "schema": {
+              "title": "Mission Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptResultRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Attempt",
+        "tags": [
+          "learning"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/learning/progress": {
+      "get": {
+        "operationId": "learning_progress_api_v1_w__workspace_id__learning_progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LearningProgressRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Learning Progress",
+        "tags": [
+          "learning"
         ]
       }
     },

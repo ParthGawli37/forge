@@ -51,6 +51,7 @@ export function CommandPalette({
       { id: 'projects', label: 'Projects', group: 'Go to', icon: 'folder', run: go(`${base}/projects`) },
       { id: 'assistant', label: 'Assistant', group: 'Go to', icon: 'chat', run: go(`${base}/assistant`) },
       { id: 'knowledge', label: 'Knowledge base', group: 'Go to', icon: 'book', run: go(`${base}/knowledge`) },
+      { id: 'learn', label: 'Learning Lab missions', group: 'Go to', icon: 'learn', run: go(`${base}/learn`) },
       { id: 'design', label: 'Test design techniques', group: 'Go to', icon: 'flask', run: go(`${base}/design`) },
       { id: 'runs', label: 'Agent runs and approvals', group: 'Go to', icon: 'bolt', run: go(`${base}/runs`) },
       { id: 'activity', label: 'Activity, XP and time log', group: 'Go to', icon: 'trophy', run: go(`${base}/activity`) },

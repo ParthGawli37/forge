@@ -1008,3 +1008,46 @@ same report through the UI.
 - How do you tell a flaky test from a real failure in a Playwright report?
 - How would you deduplicate hundreds of failures into a handful of bugs?
 - Why make import idempotent, and how?
+
+## M18: Learning Lab
+
+**What.** A Learning Lab page lists six practical missions with your skill levels. A mission
+gives a scenario, a task and hints, and links to a knowledge-base article. You answer in a
+structured form (values, partitions, a bug report, ratings, a decision table or multiple
+choice). The result lists each criterion with points and feedback. A first pass at 70% or more
+earns 25 XP.
+
+**Why.** FR-08. The first user is a fresher, so practice with instant, specific feedback is
+worth more than reading alone (ADR 0025).
+
+**How.** `testforge/learning/missions.py` defines missions and their graders.
+`grading.py` holds the criterion and score helpers. `testforge/learning_service.py` stores
+attempts, awards XP through the activity log with a dedupe key, and computes skill levels.
+`forge_app/api/learning.py` serves four routes. The frontend maps each mission's `form` name to
+a component (`formRegistry.ts`).
+
+**Concepts.** Rubrics as code; partial credit; structured input over free text so grading is
+reliable; idempotent rewards with dedupe keys; evidence-based skill levels; accessible live
+results (`role="status"` with a clear accessible name).
+
+**Testing.** Each mission has a model answer in the unit tests that must pass with 100, plus
+wrong answers that must fail with the right feedback, and malformed answers that must be
+refused. Integration tests check XP is awarded once and progress counts. Playwright fails a
+mission, reads the feedback, passes it and sees the XP and the skill count change.
+
+**Common failures.**
+- Grading free text with keywords: easy to game and unfair to good answers.
+- Awarding XP on every pass instead of the first.
+- Feedback that says "wrong" without saying what to fix.
+- Giving an element both `aria-labelledby` and `aria-label`: the first wins, so the name you
+  expect never appears.
+
+**Exercises.**
+1. Add a state-transition mission for the defect life cycle.
+2. Suggest the next mission based on the weakest skill.
+3. Move missions to YAML files with a JSON schema and keep the same tests.
+
+**Interview questions.**
+- How would you test a grading function you wrote?
+- What makes a bug report actionable?
+- Explain the difference between severity and priority with an example.
