@@ -5,6 +5,7 @@ noted as such.
 
 | Date | Milestone | Backend | Frontend | Other | Where |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-05 | M7 | 98 passed (not changed) | 10 passed (auth guard, login, editor, client CSRF and errors, query keys); lint, types, build ok | Chromium against uvicorn + Postgres: register, create project, suite, case with steps, filter, edit, logout; no page errors; service worker registered | Local |
 | 2026-12-05 | M6 | 98 passed (37 new: TESTFORGE CRUD, 2 x 20-route isolation matrix, RLS at the database level) | not changed | — | Local |
 | 2026-12-05 | M5 | 61 passed (18 new: workspaces, roles, isolation matrix, route meta-test, RLS setting, runtime role owns nothing); run 3 times | not changed | Migrations as owner, tests as `forge_app` | Local |
 | 2026-12-05 | M4 | 43 passed (21 new: auth integration and security unit); mypy clean; 3 contracts kept; migrations up/down/check | not changed | curl: register 201, me 200, logout 204, me 401, POST without CSRF header 403 | Local |

@@ -1,0 +1,25 @@
+import { createBrowserRouter, type RouteObject } from 'react-router'
+import { LoginPage, RegisterPage } from './features/auth/AuthPages'
+import { ProjectPage } from './features/projects/ProjectPage'
+import { ProjectsPage } from './features/projects/ProjectsPage'
+import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
+import { AppLayout } from './features/workspaces/Layout'
+
+export const routes: RouteObject[] = [
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  { path: '/', element: <AppLayout /> },
+  {
+    path: '/w/:workspaceId',
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <ProjectsPage /> },
+      { path: 'projects/:projectId', element: <ProjectPage /> },
+      { path: 'projects/:projectId/cases/new', element: <TestCaseEditorPage /> },
+      { path: 'projects/:projectId/cases/:caseId', element: <TestCaseEditorPage /> },
+    ],
+  },
+  { path: '*', element: <p className="center">Page not found.</p> },
+]
+
+export const createRouter = () => createBrowserRouter(routes)

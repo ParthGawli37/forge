@@ -11,6 +11,7 @@ the PRD and System Architecture Document (SAD).
 | [0006](adr/0006-testforge-data-model-and-domain-errors.md) | TESTFORGE data model, composite tenant foreign keys, domain errors in FORGE CORE | Accepted |
 | [0005](adr/0005-workspace-context-and-database-roles.md) | Workspace context, Owner/Member, RLS setting per transaction, non-owner runtime role | Accepted |
 | [0004](adr/0004-cookie-sessions-not-jwt.md) | Argon2id passwords, server-side sessions in an httpOnly cookie, CSRF header, rate limits | Accepted |
+| [0007](adr/0007-frontend-typed-client-and-pwa-caching.md) | Generated typed API client with CI drift check, workspace-first query keys, PWA caches only the app shell | Accepted |
 
 ## MVP scope decisions
 

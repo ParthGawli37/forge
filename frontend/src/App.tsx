@@ -1,8 +1,15 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import { RouterProvider } from 'react-router'
+import { createQueryClient } from './queryClient'
+import { createRouter } from './router'
+
 export function App() {
+  const [queryClient] = useState(createQueryClient)
+  const [router] = useState(createRouter)
   return (
-    <main>
-      <h1>FORGE</h1>
-      <p>TESTFORGE walking skeleton. Screens arrive in milestone 7.</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   )
 }

@@ -254,3 +254,50 @@ tenant; a migration that imports code which later changes.
 - What is the difference between RLS `USING` and `WITH CHECK`?
 - Where should domain errors be defined so that a domain package stays framework-free?
 - When does offset pagination become a problem, and what replaces it?
+
+## M7: Frontend and installable PWA
+
+**What.** A React 19 + Vite PWA: login and register, a signed-in layout with a workspace
+switcher, projects list and create, a project page with suites and a status-filtered test-case
+table, and a test-case editor with ordered steps. A typed API client generated from the backend,
+and a service worker that caches only the app shell.
+
+**Why.** PRD criteria 7 and 10. Generating types from OpenAPI means the compiler catches API
+changes; workspace-first cache keys and logout clearing the cache stop data leaking between
+workspaces or users on one device (ADR 0007).
+
+**How.** `main.tsx` renders `App`, which provides a `QueryClient` and the router (`router.tsx`).
+`/w/:workspaceId` renders `AppLayout`, which loads `/auth/me`: no session → `/login`; unknown
+workspace → the first one you belong to. Pages call `api.GET/POST/PATCH/DELETE` with path
+parameters typed from `schema.d.ts`, `unwrap` turns error bodies into `ApiError`, and mutations
+invalidate the matching query keys. The editor keeps a local draft, drops blank steps, and sends
+steps in display order.
+
+**Concepts.** Server state vs client state; query keys and invalidation by prefix; why the session
+cookie is httpOnly (XSS cannot read it) and why that needs a CSRF header; route guards with
+`<Navigate>`; React `key` to reset form state; service worker precache vs runtime caching;
+web app manifest and maskable icons; contract-first types from OpenAPI.
+
+**Testing.** Vitest with jsdom and Testing Library render the real route table in a memory router
+with `fetch` stubbed per test; unmatched requests throw, so a test cannot pass by accident.
+Tests cover the auth guard (signed out, signed in, foreign workspace), the login request body and
+CSRF header, backend error display, editor step order, and the query-key rule. Then the built app
+was driven in Chromium against uvicorn and Postgres.
+
+**Common failures.** openapi-fetch captures `fetch` when the client is created, so stubbing
+`globalThis.fetch` later does nothing (fixed by passing a wrapper); Node's `Request` rejects
+relative URLs (fixed with `location.origin` as base URL); Workbox `RegExp` routes match the full
+URL, so `/^\/api\//` never matched (fixed with a pathname function); forgetting to invalidate
+filtered lists after a write leaves stale tables.
+
+**Exercises.**
+1. Rename a field in `ProjectRead` in the backend, run the export and `pnpm gen:api`, and read the
+   TypeScript errors.
+2. Change `queryKeys.members` to start with `'members'` and watch the query-key test fail.
+3. Build, open DevTools → Application, and confirm no `/api/` response is in Cache Storage.
+
+**Interview questions.**
+- Why might a PWA deliberately not cache API responses?
+- What does an httpOnly cookie protect against, and what does it not?
+- How do you stop a cache from showing one tenant's data to another in a SPA?
+- What is the difference between precaching and runtime caching in a service worker?
