@@ -99,3 +99,5 @@
 {"text": "give me every combination of these conditions", "intent": "tf_decision_table"}
 {"text": "risk likelihood 3 impact 4", "intent": "tf_risk"}
 {"text": "how risky is likelihood 2 with impact 5", "intent": "tf_risk"}
+{"text": "create boundary test cases for Age between 18 and 65 in Checkout", "intent": "tf_plan_boundary_cases"}
+{"text": "please add test cases for the discount field from 0 to 100 into Payments API", "intent": "tf_plan_boundary_cases"}

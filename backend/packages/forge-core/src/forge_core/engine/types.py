@@ -32,7 +32,15 @@ class DeletePreference:
     key: str | None  # None deletes every preference of the user
 
 
-type Effect = SetPreference | DeletePreference
+@dataclass(frozen=True, slots=True)
+class StartRun:
+    """Ask the host to plan and start an agent run (it stops for approval before writing)."""
+
+    task: str
+    params: Mapping[str, object]
+
+
+type Effect = SetPreference | DeletePreference | StartRun
 
 
 @dataclass(frozen=True, slots=True)

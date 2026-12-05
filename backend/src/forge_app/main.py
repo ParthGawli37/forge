@@ -24,6 +24,8 @@ from forge_app.platform.errors import register_error_handlers
 from forge_app.platform.observability import RequestContextMiddleware, configure_logging
 from forge_app.platform.security_headers import SecurityHeadersMiddleware
 from forge_app.platform.workspaces.router import router as workspaces_router
+from forge_app.runtime import build_planner
+from forge_app.runtime import router as runs_router
 from forge_app.settings import Settings, get_settings
 
 API_PREFIX = "/api/v1"
@@ -59,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     # Built (and the knowledge articles parsed) before serving, so a bad article fails fast.
     app.state.assistant = build_engine()
+    app.state.planner = build_planner()
 
     # Added last runs first: the request id wraps everything, and security headers are added to
     # every response, including CSRF rejections and errors.
@@ -73,4 +76,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(assistant_router, prefix=API_PREFIX)
     app.include_router(knowledge_router, prefix=API_PREFIX)
     app.include_router(techniques_router, prefix=API_PREFIX)
+    app.include_router(runs_router, prefix=API_PREFIX)
     return app

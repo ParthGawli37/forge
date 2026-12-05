@@ -13,6 +13,7 @@ const data = () =>
     projectId: string
     caseId: string
     conversationId: string
+    runId: string
   }
 
 const PHONE_MAX = 639 // matches the phone breakpoint in src/index.css
@@ -91,6 +92,8 @@ const PAGES = [
     ready: heading('Decision table testing'),
   },
   { name: 'test design', path: (d: Data) => `/w/${d.ws}/design`, ready: heading('Test design') },
+  { name: 'runs', path: (d: Data) => `/w/${d.ws}/runs`, ready: heading('Runs') },
+  { name: 'run approval', path: (d: Data) => `/w/${d.ws}/runs/${d.runId}`, ready: heading('Approval needed') },
 ]
 
 for (const p of PAGES) {

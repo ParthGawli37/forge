@@ -9,11 +9,16 @@ from forge_app.platform.workspaces.models import Membership, Workspace
 from forge_core.conversation.models import Conversation, Message, Preference
 from forge_core.db import Base
 from forge_core.knowledge.models import KbArticle, KbChunk
+from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, AuditEvent
 from testforge.models import Project, Suite, TestCase
 
 metadata = Base.metadata
 
 __all__ = [
+    "AgentRun",
+    "AgentStep",
+    "ApprovalRequest",
+    "AuditEvent",
     "Conversation",
     "KbArticle",
     "KbChunk",

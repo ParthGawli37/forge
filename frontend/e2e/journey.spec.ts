@@ -173,3 +173,27 @@ test('a tester generates boundary values and pairwise combinations', async ({ pa
   await expect(page.getByText('6 rows cover every pair (all combinations: 12).')).toBeVisible()
   expect(problems).toEqual([])
 })
+
+test('the agent plans boundary test cases and saves them only after approval', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Katherine')
+  await page.getByLabel('Project name').fill('Checkout')
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Checkout' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Runs', exact: true }).click()
+  await page.getByLabel('Field').fill('Age')
+  await page.getByLabel('Minimum').fill('18')
+  await page.getByLabel('Maximum').fill('65')
+  await page.getByRole('button', { name: 'Plan run', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Approval needed' })).toBeVisible()
+  await expect(page.locator('pre.preview')).toContainText('Age: 17 (just below the minimum)')
+  await page.getByRole('button', { name: 'Approve', exact: true }).click()
+  await expect(page.getByRole('status')).toHaveText('Done')
+  await expect(page.getByText('Created 6 draft test cases')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Projects', exact: true }).click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+  await expect(page.getByText('Age: 18 (the minimum) is accepted')).toBeVisible()
+  expect(problems).toEqual([])
+})

@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from forge_app.assistant.engine import EngineDep, build_env
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
+from forge_app.runtime import PlannerDep, run_starter
 from forge_core.conversation import service
 from forge_core.conversation.service import MAX_MESSAGE
 
@@ -93,6 +94,7 @@ async def send_message(
     ctx: WorkspaceCtx,
     db: DbSession,
     engine: EngineDep,
+    planner: PlannerDep,
 ) -> ExchangeRead:
     exchange = await service.send_message(
         db,
@@ -103,6 +105,7 @@ async def send_message(
         conversation_id=conversation_id,
         text=body.text,
         env=await build_env(db, ctx.workspace_id),
+        start_run=run_starter(db, ctx, planner),
     )
     return ExchangeRead(
         user_message=MessageRead.model_validate(exchange.user_message),
