@@ -10,7 +10,7 @@ import { ActivityPage } from './features/activity/ActivityPage'
 import { TransferPage } from './features/transfer/TransferPage'
 import { ProvidersPage } from './features/providers/ProvidersPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
-import { DefectPage, DefectsPage, NewDefectPage } from './features/defects/DefectPages'
+import { DefectPage, DefectsPage, DraftReviewPage, NewDefectPage } from './features/defects/DefectPages'
 import { TestRunPage, TestRunsPage } from './features/test-runs/TestRunPages'
 import { TestCaseEditorPage } from './features/test-cases/TestCaseEditor'
 import { AppLayout } from './features/workspaces/Layout'
@@ -30,6 +30,7 @@ export const routes: RouteObject[] = [
       { path: 'projects/:projectId/transfer', element: <TransferPage /> },
       { path: 'projects/:projectId/defects', element: <DefectsPage /> },
       { path: 'projects/:projectId/defects/new', element: <NewDefectPage /> },
+      { path: 'projects/:projectId/defects/drafts', element: <DraftReviewPage /> },
       { path: 'projects/:projectId/defects/:defectId', element: <DefectPage /> },
       { path: 'projects/:projectId/test-runs', element: <TestRunsPage /> },
       { path: 'projects/:projectId/test-runs/:testRunId', element: <TestRunPage /> },

@@ -546,6 +546,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/defects/drafts/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Drafts
+         * @description Approve, reject or merge draft defects in one go; nothing changes if any item fails.
+         */
+        post: operations["decide_drafts_api_v1_w__workspace_id__projects__project_id__defects_drafts_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/projects/{project_id}/defects/triage": {
         parameters: {
             query?: never;
@@ -597,6 +617,26 @@ export interface paths {
          * @description Create every case from the file with the confirmed mapping, or nothing at all.
          */
         post: operations["commit_import_api_v1_w__workspace_id__projects__project_id__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/playwright": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Playwright
+         * @description Store the report as a completed test run and propose draft defects for its failures.
+         */
+        post: operations["import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1171,6 +1211,30 @@ export interface components {
             /** Mapping */
             mapping: string;
         };
+        /** Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post */
+        Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post: {
+            /**
+             * Build Label
+             * @default
+             */
+            build_label: string;
+            /**
+             * Environment
+             * @default
+             */
+            environment: string;
+            /**
+             * File
+             * Format: binary
+             * @description Playwright JSON report, at most 20 MB
+             */
+            file: string;
+            /**
+             * Run Name
+             * @default
+             */
+            run_name: string;
+        };
         /** Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post */
         Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post: {
             /**
@@ -1341,6 +1405,35 @@ export interface components {
             /** Xp */
             xp: number;
         };
+        /** DecisionBody */
+        DecisionBody: {
+            /** Items */
+            items: components["schemas"]["DecisionItemBody"][];
+        };
+        /** DecisionItemBody */
+        DecisionItemBody: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "merge";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Merge Into */
+            merge_into?: string | null;
+        };
+        /** DecisionRead */
+        DecisionRead: {
+            /** Approved */
+            approved: string[];
+            /** Merged */
+            merged: string[];
+            /** Rejected */
+            rejected: string[];
+        };
         /** DecisionTableIn */
         DecisionTableIn: {
             /** Conditions */
@@ -1487,6 +1580,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Duplicate Of Id */
+            duplicate_of_id: string | null;
             /**
              * Id
              * Format: uuid
@@ -1614,6 +1709,19 @@ export interface components {
              */
             status: "ok" | "degraded";
         };
+        /** ImportCounts */
+        ImportCounts: {
+            /** Blocked */
+            blocked: number;
+            /** Failed */
+            failed: number;
+            /** Passed */
+            passed: number;
+            /** Skipped */
+            skipped: number;
+            /** Total */
+            total: number;
+        };
         /** ImportPreviewRead */
         ImportPreviewRead: {
             /** Can Import */
@@ -1644,6 +1752,31 @@ export interface components {
             total_cases: number;
             /** Total Steps */
             total_steps: number;
+        };
+        /** ImportRead */
+        ImportRead: {
+            /** Already Proposed */
+            already_proposed: number;
+            counts: components["schemas"]["ImportCounts"];
+            /** Created */
+            created: boolean;
+            /** Drafts Created */
+            drafts_created: number;
+            /** Failure Groups */
+            failure_groups: number;
+            /** Flaky */
+            flaky: number;
+            /** Over Cap */
+            over_cap: number;
+            /** Run Name */
+            run_name: string;
+            /**
+             * Test Run Id
+             * Format: uuid
+             */
+            test_run_id: string;
+            /** Warnings */
+            warnings: string[];
         };
         /** ImportResultRead */
         ImportResultRead: {
@@ -2226,15 +2359,27 @@ export interface components {
         };
         /** TestResultRead */
         TestResultRead: {
+            /** Attachments */
+            attachments: {
+                [key: string]: string;
+            }[];
+            /** Browser */
+            browser: string;
+            /** Duration Ms */
+            duration_ms: number | null;
             /** Executed At */
             executed_at: string | null;
             /** Executed By */
             executed_by: string | null;
+            /** Flaky */
+            flaky: boolean;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /** Location */
+            location: string;
             /** Note */
             note: string;
             /** Position */
@@ -2242,6 +2387,8 @@ export interface components {
             /** Preconditions */
             preconditions: string;
             priority: components["schemas"]["Priority"];
+            /** Retries */
+            retries: number;
             status: components["schemas"]["ResultStatus"];
             /** Step Results */
             step_results: {
@@ -2279,6 +2426,8 @@ export interface components {
         };
         /** TestRunDetailRead */
         TestRunDetailRead: {
+            /** Build Label */
+            build_label: string;
             /** Completed At */
             completed_at: string | null;
             counts: components["schemas"]["CountsRead"];
@@ -2289,8 +2438,12 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Duration Ms */
+            duration_ms: number | null;
             /** Environment */
             environment: string;
+            /** Flaky */
+            flaky: number;
             /**
              * Id
              * Format: uuid
@@ -2305,7 +2458,11 @@ export interface components {
             project_id: string;
             /** Results */
             results: components["schemas"]["TestResultRead"][];
+            /** Source */
+            source: string;
             status: components["schemas"]["TestRunStatus"];
+            /** Tool Version */
+            tool_version: string;
         };
         /**
          * TestRunStatus
@@ -2314,6 +2471,8 @@ export interface components {
         TestRunStatus: "open" | "completed";
         /** TestRunSummaryRead */
         TestRunSummaryRead: {
+            /** Build Label */
+            build_label: string;
             /** Completed At */
             completed_at: string | null;
             counts: components["schemas"]["CountsRead"];
@@ -2324,8 +2483,12 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by: string | null;
+            /** Duration Ms */
+            duration_ms: number | null;
             /** Environment */
             environment: string;
+            /** Flaky */
+            flaky: number;
             /**
              * Id
              * Format: uuid
@@ -2338,7 +2501,11 @@ export interface components {
              * Format: uuid
              */
             project_id: string;
+            /** Source */
+            source: string;
             status: components["schemas"]["TestRunStatus"];
+            /** Tool Version */
+            tool_version: string;
         };
         /** TestRunUpdate */
         TestRunUpdate: {
@@ -3934,6 +4101,42 @@ export interface operations {
             };
         };
     };
+    decide_drafts_api_v1_w__workspace_id__projects__project_id__defects_drafts_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     triage_defect_api_v1_w__workspace_id__projects__project_id__defects_triage_post: {
         parameters: {
             query?: never;
@@ -4029,6 +4232,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResultRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post"];
+            };
+        };
+        responses: {
+            /** @description This file was imported before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
                 };
             };
             /** @description Validation Error */

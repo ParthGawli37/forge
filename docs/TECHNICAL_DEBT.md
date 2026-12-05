@@ -69,3 +69,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Only PNG and text logs are accepted as evidence | Matches the device lab and Playwright import needs | Users want JPEG, video or HAR files | M16 |
 | No comments thread on a defect (only the last decision note) | Activity timeline keeps the history of moves | Teams discuss defects in FORGE | M16 |
 | Duplicate detection is word overlap on title and actual result | Deterministic and explainable | Many false negatives on rephrased reports: add stemming or the knowledge-base search | M16 |
+| Playwright import parses inside the request | 20 MB cap; a few thousand tests take well under a second | Larger suites: background worker with streaming JSON | M17 |
+| Duplicate signatures match exactly | Deterministic and explainable | Same bug with different messages: fuzzy matching (trigram) | M17 |
+| Imported results aren't linked to manual test cases | Names rarely match exactly | Users want coverage across manual and automated tests | M17 |
+| Import rate limit is in-process | One backend process | Several instances: shared limiter | M17 |

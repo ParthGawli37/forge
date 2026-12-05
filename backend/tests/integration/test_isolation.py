@@ -25,6 +25,8 @@ CASE_BODY = {"title": "Stolen", "steps": [{"action": "x"}]}
 # A real upload, so file routes get past body validation and reach the workspace checks.
 UPLOAD: dict[str, object] = {"__upload__": True}
 CSV_FILE = b"Title,Steps\nStolen,Do it\n"
+PLAYWRIGHT: dict[str, object] = {"__playwright__": True}
+REPORT = b'{"config": {"version": "1.65.2"}, "suites": []}'
 ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", W, None),
     ("PATCH", W, {"name": "taken over"}),
@@ -95,6 +97,12 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/defects/{{defect_id}}/attachments", UPLOAD),
     ("GET", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}", None),
     ("DELETE", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}", None),
+    ("POST", f"{W}/projects/{{project_id}}/imports/playwright", PLAYWRIGHT),
+    (
+        "POST",
+        f"{W}/projects/{{project_id}}/defects/drafts/decision",
+        {"items": [{"id": "00000000-0000-4000-8000-000000000001", "decision": "approve"}]},
+    ),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -260,6 +268,10 @@ async def _alice_data_unchanged(world: World) -> None:
 async def _send(
     actor: Actor, method: str, path: str, body: dict[str, object] | None
 ) -> httpx.Response:
+    if body is PLAYWRIGHT:
+        return await actor.client.request(
+            method, path, files={"file": ("results.json", REPORT, "application/json")}
+        )
     if body is UPLOAD:
         return await actor.client.request(
             method,

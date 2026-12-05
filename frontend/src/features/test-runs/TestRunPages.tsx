@@ -101,6 +101,8 @@ export function TestRunsPage() {
         <ErrorNote error={start.error} />
       </form>
 
+      <PlaywrightImport />
+
       <h2>Earlier runs</h2>
       {runs.data?.length === 0 && <p className="muted">No runs yet. Start one above.</p>}
       <ul className="list">
@@ -108,6 +110,7 @@ export function TestRunsPage() {
           <li key={r.id}>
             <Link to={`/w/${workspaceId}/projects/${projectId}/test-runs/${r.id}`}>{r.name}</Link>{' '}
             <span className="muted">
+              {r.source === 'playwright' ? 'Playwright · ' : ''}
               {r.status === 'completed' ? 'Completed' : 'Open'}
               {r.environment ? ` · ${r.environment}` : ''} · {countsLine(r.counts)} · pass rate {percent(r.counts.pass_rate)}
             </span>
@@ -115,6 +118,98 @@ export function TestRunsPage() {
         ))}
       </ul>
     </section>
+  )
+}
+
+/** Upload a Playwright JSON report: it becomes a completed run, and failures become drafts. */
+function PlaywrightImport() {
+  const { workspaceId = '', projectId = '' } = useParams()
+  const queryClient = useQueryClient()
+  const [file, setFile] = useState<File | null>(null)
+  const [runName, setRunName] = useState('')
+  const [environment, setEnvironment] = useState('')
+  const [build, setBuild] = useState('')
+  const upload = useMutation({
+    mutationFn: async (report: File) => {
+      const data = new FormData()
+      data.append('file', report)
+      data.append('run_name', runName)
+      data.append('environment', environment)
+      data.append('build_label', build)
+      return unwrap(
+        await api.POST('/api/v1/w/{workspace_id}/projects/{project_id}/imports/playwright', {
+          params: { path: { workspace_id: workspaceId, project_id: projectId } },
+          body: { file: '', run_name: '', environment: '', build_label: '' },
+          bodySerializer: () => data,
+        }),
+      )
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.testRuns(workspaceId, projectId) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.defectLists(workspaceId, projectId) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.activityAll(workspaceId) })
+    },
+  })
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    if (file) upload.mutate(file)
+  }
+  const done = upload.data
+  return (
+    <form onSubmit={submit} aria-labelledby="import-playwright">
+      <h2 id="import-playwright">Import a Playwright report</h2>
+      <p className="muted">
+        Create one with <code>npx playwright test --reporter=json &gt; results.json</code>. Each distinct failure
+        becomes a draft defect for you to review; nothing becomes a defect until you approve it.
+      </p>
+      <div className="row">
+        <label>
+          Report file
+          <input type="file" accept=".json,application/json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <label>
+          Name for the imported run
+          <input value={runName} maxLength={200} onChange={(e) => setRunName(e.target.value)} />
+        </label>
+        <label>
+          Where it ran (optional)
+          <input value={environment} maxLength={200} onChange={(e) => setEnvironment(e.target.value)} />
+        </label>
+        <label>
+          Build or commit (optional)
+          <input value={build} maxLength={100} onChange={(e) => setBuild(e.target.value)} />
+        </label>
+      </div>
+      <button type="submit" disabled={!file || upload.isPending}>
+        {upload.isPending ? 'Importing…' : 'Import report'}
+      </button>
+      <ErrorNote error={upload.error} />
+      {done && (
+        <div role="status" aria-label="Import result">
+          <p>
+            {done.created ? 'Imported' : 'Already imported'}{' '}
+            <Link to={`/w/${workspaceId}/projects/${projectId}/test-runs/${done.test_run_id}`}>{done.run_name}</Link>:{' '}
+            {done.counts.total} tests, {done.counts.passed} passed, {done.counts.failed} failed, {done.counts.skipped}{' '}
+            skipped, {done.flaky} flaky.
+          </p>
+          {done.created && (
+            <p>
+              {done.failure_groups} distinct failure(s); {done.drafts_created} new draft defect(s)
+              {done.already_proposed ? `, ${done.already_proposed} already waiting for review` : ''}
+              {done.over_cap ? `, ${done.over_cap} not drafted (limit 50)` : ''}.{' '}
+              {done.drafts_created + done.already_proposed > 0 && (
+                <Link to={`/w/${workspaceId}/projects/${projectId}/defects/drafts`}>Review draft defects</Link>
+              )}
+            </p>
+          )}
+          {done.warnings.map((w) => (
+            <p key={w} className="muted">
+              {w}
+            </p>
+          ))}
+        </div>
+      )}
+    </form>
   )
 }
 
@@ -293,8 +388,29 @@ function CasePanel({ result, open, pending, error, onRecord, onMove, environment
       <p className="muted">
         {STATUS_LABEL[result.status]} · {result.priority} priority
         {result.suite_name ? ` · ${result.suite_name}` : ''}
-        {result.test_case_id === null ? ' · the original case was deleted' : ''}
+        {result.test_case_id === null && !result.location ? ' · the original case was deleted' : ''}
       </p>
+      {result.location && (
+        <p className="muted">
+          Imported: {result.location}
+          {result.browser ? ` · ${result.browser}` : ''}
+          {result.duration_ms != null ? ` · ${result.duration_ms} ms` : ''}
+          {result.retries ? ` · ${result.retries + 1} attempts` : ''}
+          {result.flaky ? ' · flaky' : ''}
+        </p>
+      )}
+      {result.attachments.length > 0 && (
+        <details>
+          <summary>Attachments on the machine that ran the tests ({result.attachments.length})</summary>
+          <ul>
+            {result.attachments.map((a) => (
+              <li key={a.path}>
+                <code>{a.path}</code>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {result.preconditions && (
         <p>
           <strong>Preconditions:</strong> {result.preconditions}
@@ -342,7 +458,7 @@ function CasePanel({ result, open, pending, error, onRecord, onMove, environment
           </tbody>
         </table>
       ) : (
-        <p className="muted">This case has no steps.</p>
+        <p className="muted">{result.location ? 'Automated test: no manual steps.' : 'This case has no steps.'}</p>
       )}
       <label>
         Note

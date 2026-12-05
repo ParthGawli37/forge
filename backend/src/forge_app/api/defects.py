@@ -41,6 +41,7 @@ class DefectSummaryRead(BaseModel):
     assignee_id: uuid.UUID | None
     reported_by: uuid.UUID | None
     test_result_id: uuid.UUID | None
+    duplicate_of_id: uuid.UUID | None
     source: str
     reopen_count: int
     created_at: datetime
@@ -54,7 +55,6 @@ class DefectRead(DefectSummaryRead):
     actual_result: str
     environment: str
     test_case_id: uuid.UUID | None
-    duplicate_of_id: uuid.UUID | None
     signature: str | None
     fixed_in: str
     verified_in: str

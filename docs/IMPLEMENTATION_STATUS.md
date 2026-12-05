@@ -68,10 +68,14 @@ Last updated: 2026-12-05
 | Models page | Verified (PR #24) | M14: Vitest (connect, hint only, try, member view), Playwright journey, five viewports |
 | Test runs with case snapshots, results, step outcomes, complete and reopen, RLS | Verified (PR #25) | M15: 7 integration tests, isolation matrix (+8 routes), RLS meta-test, 4 unit tests for counts |
 | Test run pages (start, execute with P/F/B/S keys, progress, pass rate) | Verified (PR #25) | M15: Vitest (start, record with note and step outcome, keyboard, completed view), Playwright journey, two pages x 5 viewports |
-| Defects: per-project numbers, life cycle state machine, fixed and verified builds, reopen count, duplicates, assignee must be a member, RLS | Tested | M16: 6 life-cycle unit tests, 8 integration tests, isolation matrix (+10 routes), RLS meta-test |
-| Defect evidence: PNG screenshots and text log excerpts, safe serving | Tested | M16: unit (PNG by content, canvas limit, binary refused, names), integration (upload, serve with nosniff, delete, permissions) |
-| Triage help: severity suggestion with reasons and likely duplicates | Tested | M16: unit (rules, whole words, ranking), integration (project-scoped, exclude self) |
-| Defect pages and "Report defect" from a failed result | Tested | M16: Vitest (list filters, triage then report, transitions, evidence), Playwright journey (fail, report, attach, fix, verify), three pages x 5 viewports |
+| Defects: per-project numbers, life cycle state machine, fixed and verified builds, reopen count, duplicates, assignee must be a member, RLS | Verified (PR #26) | M16: 6 life-cycle unit tests, 8 integration tests, isolation matrix (+10 routes), RLS meta-test |
+| Defect evidence: PNG screenshots and text log excerpts, safe serving | Verified (PR #26) | M16: unit (PNG by content, canvas limit, binary refused, names), integration (upload, serve with nosniff, delete, permissions) |
+| Triage help: severity suggestion with reasons and likely duplicates | Verified (PR #26) | M16: unit (rules, whole words, ranking), integration (project-scoped, exclude self) |
+| Defect pages and "Report defect" from a failed result | Verified (PR #26) | M16: Vitest (list filters, triage then report, transitions, evidence), Playwright journey (fail, report, attach, fix, verify), three pages x 5 viewports |
+| Playwright JSON report parser, failure signatures, grouping and draft text | Tested | M17: 17 unit tests on a real 1.65.2 report, bad files, Hypothesis property test for normalisation |
+| Playwright import as a completed test run, idempotent by file hash, draft defects with merge suggestions | Tested | M17: 6 integration tests, isolation matrix (+2 routes), rate limit |
+| Draft defect review (approve, reject, merge; atomic; audited) | Tested | M17: integration (atomic failure, 409 on repeat), Vitest, Playwright journey |
+| Import form and draft review page | Tested | M17: Vitest, Playwright journey, two pages x 5 viewports |
 | Activity page | Verified (PR #21) | M13b: Vitest, Playwright journey (XP, timeline, log and delete time), five viewports |
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
@@ -98,6 +102,6 @@ Last updated: 2026-12-05
 | 5 | Connect an external AI provider | Verified (PR #24; M14: OpenAI-compatible and Anthropic adapters, encrypted keys, check, try, assistant fallback, usage; Playwright against a fake compatible server) | M14 |
 | 6 | Agent plans and executes an approved task | Verified (PR #19; M13: boundary and pairwise test-case tasks; stops before writing; approve or reject; audited) | M13, M17 |
 | 7 | Create QA projects and test cases | Verified (API and UI merged with green CI; Playwright journey in M8) | M6, M7 |
-| 8 | Record and verify defects | Tested (M16: report from a failed result, evidence, fixed and verified builds, reopen; Playwright journey) | M16 |
-| 9 | Import Playwright results | Not started (design agreed) | M17 |
+| 8 | Record and verify defects | Verified (PR #26; M16: report from a failed result, evidence, fixed and verified builds, reopen; Playwright journey) | M16 |
+| 9 | Import Playwright results | Tested (M17: real 1.65.2 report; run, results, grouped draft defects, review; Playwright journey) | M17 |
 | 10 | Installable PWA | Verified in CI and Chromium (manifest with 192/512/maskable icons, service worker registers; install prompt not yet checked on a device) | M7 |

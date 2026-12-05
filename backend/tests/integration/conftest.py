@@ -16,6 +16,7 @@ import pytest
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from forge_app.api import playwright as playwright_api
 from forge_app.main import create_app
 from forge_app.platform.auth import router as auth_router
 from forge_app.platform.csrf import CSRF_HEADER
@@ -39,6 +40,7 @@ def reset_rate_limits() -> Iterator[None]:
         auth_router.login_by_ip,
         auth_router.login_by_email,
         auth_router.register_by_ip,
+        playwright_api.imports_by_user,
     ):
         limiter.reset()
 

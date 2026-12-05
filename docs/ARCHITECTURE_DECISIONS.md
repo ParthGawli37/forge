@@ -18,6 +18,15 @@ All interface work also follows the persistent [UX principles](UX_PRINCIPLES.md)
 | [0017](adr/0017-device-lab-local-agent.md) | Device lab as the first toolset of the local agent (FR-09): loopback stream plane with backend-signed tickets, ADB and scrcpy, headless emulator, deterministic exploration capture | Proposed |
 | [0014](adr/0014-hud-mode-holographic-dashboard.md) | HUD mode on mission control: holographic panels, CSS 3D tilt, generated QA insight charts, radial quick actions, lite mode | Accepted |
 | [0016](adr/0016-ux-principles-and-achievements.md) | Persistent UX principles (UX_PRINCIPLES.md); achievements derived from real work, celebrated once | Accepted |
+| [0012](adr/0012-knowledge-base-full-text-search.md) | Knowledge base: original Markdown articles, Postgres full-text search with aliases, cited answers | Accepted |
+| [0015](adr/0015-deterministic-test-design-techniques.md) | QA test-design techniques as pure functions (BVA, partitions, pairwise, decision tables, risk) | Accepted |
+| [0018](adr/0018-agent-runtime-approvals-and-audit.md) | Agent runtime: HTN-lite plans, approval before any write, audit log | Accepted |
+| [0019](adr/0019-qa-activity-tracking-and-server-side-xp.md) | QA activity tracking and server-side XP, streaks and achievements | Accepted |
+| [0020](adr/0020-spreadsheet-import-and-document-export.md) | Spreadsheet import with preview and mapping; export to Excel, CSV, PDF and Word | Accepted |
+| [0021](adr/0021-byok-model-providers.md) | Bring-your-own-key model providers with encrypted keys and a network guard | Accepted |
+| [0022](adr/0022-test-runs-with-case-snapshots.md) | Test runs hold a snapshot of each case; results, completion, pass rate | Accepted |
+| [0023](adr/0023-defects-life-cycle-and-evidence.md) | Defects with a life-cycle state machine, verification builds, PNG and log evidence, triage help | Accepted |
+| [0024](adr/0024-playwright-import-with-draft-defects.md) | Playwright import as a test run; draft defects reviewed by a person in one audited decision | Accepted |
 | [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
 | [0009](adr/0009-native-engine-turn-pipeline-and-memory.md) | Pure engine with effects, skills and packs, frame dialogue state in Postgres, per-user memory | Accepted |
 | [0008](adr/0008-security-headers-and-browser-e2e.md) | Security headers on every API response, strict SPA CSP, Playwright journey in CI | Accepted |
@@ -47,6 +56,7 @@ criteria; hosting under about $25 a month, nothing paid without approval.
 | PRD: enterprise multi-tenancy out of scope | Simple workspace tenancy from day one, with RLS | Retrofitting tenant ids is costly | MVP-003 |
 | PRD FR-02: independent conversation engine | Domain-scoped conversation; open-ended chat only with a model | Honest capability; no pretend chatbot | MVP-001 |
 | Playwright import design D1: owner/editor/viewer | Owner/Member per MVP-003 | The scope ADR governs; the import design adapts in M17 | This page |
+| Playwright import design: import_jobs, draft_defects tables and an agent run with per-item approval | Imports are test runs; drafts are defects in the draft state; one atomic review decision with audit events | The tables from M15 and M16 already hold the data; fewer moving parts, same approval rule | ADR 0024 |
 | PRD: role-based access control | Two workspace roles (Owner, Member) | Enough for teams of 2 to 10; custom roles later | MVP-003 |
 | MVP scope: primary user is a QA team of 2 to 10 | Primary user is an individual QA tester, starting with a fresher (Parth), using multi-user workspaces so teams still work | Parth's answer, 5 Dec 2026 | This page, roadmap |
 | MVP scope: Learning Lab after the 10 PRD criteria | Learning Lab moves up to M18, right after the Playwright import, ahead of reports | A fresher is the first user; learning is core value | Roadmap |

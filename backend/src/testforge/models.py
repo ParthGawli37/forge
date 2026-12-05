@@ -159,6 +159,7 @@ class TestRun(_Timestamps, Base):
             ondelete="CASCADE",
         ),
         Index("ix_tf_test_runs_project", "workspace_id", "project_id", "created_at"),
+        UniqueConstraint("project_id", "file_sha256"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -173,6 +174,15 @@ class TestRun(_Timestamps, Base):
         ForeignKey("app_users.id", ondelete="SET NULL")
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Imported runs (M17): where they came from. Manual runs keep the defaults.
+    source: Mapped[str] = mapped_column(String(20), default="manual", server_default="manual")
+    tool_version: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    build_label: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    flaky: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # SHA-256 of an uploaded report: the same file imported twice returns the first run.
+    file_sha256: Mapped[str | None] = mapped_column(String(64))
 
 
 class TestResult(_Timestamps, Base):
@@ -217,6 +227,18 @@ class TestResult(_Timestamps, Base):
         ForeignKey("app_users.id", ondelete="SET NULL")
     )
     executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Imported results (M17): the tool's test id, file:line, browser project, failure details.
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    location: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    browser: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    retries: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    flaky: Mapped[bool] = mapped_column(default=False, server_default="false")
+    signature: Mapped[str | None] = mapped_column(String(16))
+    # Paths of screenshots, traces and videos as text only; never opened by the server.
+    attachments: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default="[]"
+    )
 
 
 class DefectSeverity(enum.StrEnum):
@@ -275,6 +297,7 @@ class Defect(_Timestamps, Base):
         ),
         Index("ix_tf_defects_project", "workspace_id", "project_id", "status"),
         Index("ix_tf_defects_result", "workspace_id", "test_result_id"),
+        Index("ix_tf_defects_signature", "workspace_id", "project_id", "signature"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

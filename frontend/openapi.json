@@ -301,6 +301,40 @@
         "title": "Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post",
         "type": "object"
       },
+      "Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post": {
+        "properties": {
+          "build_label": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Build Label",
+            "type": "string"
+          },
+          "environment": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Environment",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "Playwright JSON report, at most 20 MB",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "run_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Run Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post",
+        "type": "object"
+      },
       "Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post": {
         "properties": {
           "file": {
@@ -745,6 +779,92 @@
         "title": "DayRead",
         "type": "object"
       },
+      "DecisionBody": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionItemBody"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DecisionBody",
+        "type": "object"
+      },
+      "DecisionItemBody": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "approve",
+              "reject",
+              "merge"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "merge_into": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merge Into"
+          }
+        },
+        "required": [
+          "id",
+          "decision"
+        ],
+        "title": "DecisionItemBody",
+        "type": "object"
+      },
+      "DecisionRead": {
+        "properties": {
+          "approved": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Approved",
+            "type": "array"
+          },
+          "merged": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merged",
+            "type": "array"
+          },
+          "rejected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rejected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "approved",
+          "rejected",
+          "merged"
+        ],
+        "title": "DecisionRead",
+        "type": "object"
+      },
       "DecisionTableIn": {
         "properties": {
           "conditions": {
@@ -1078,6 +1198,7 @@
           "assignee_id",
           "reported_by",
           "test_result_id",
+          "duplicate_of_id",
           "source",
           "reopen_count",
           "created_at",
@@ -1088,7 +1209,6 @@
           "actual_result",
           "environment",
           "test_case_id",
-          "duplicate_of_id",
           "signature",
           "fixed_in",
           "verified_in",
@@ -1144,6 +1264,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "duplicate_of_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicate Of Id"
           },
           "id": {
             "format": "uuid",
@@ -1226,6 +1358,7 @@
           "assignee_id",
           "reported_by",
           "test_result_id",
+          "duplicate_of_id",
           "source",
           "reopen_count",
           "created_at",
@@ -1515,6 +1648,39 @@
         "title": "HealthRead",
         "type": "object"
       },
+      "ImportCounts": {
+        "properties": {
+          "blocked": {
+            "title": "Blocked",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "passed",
+          "failed",
+          "blocked",
+          "skipped"
+        ],
+        "title": "ImportCounts",
+        "type": "object"
+      },
       "ImportPreviewRead": {
         "properties": {
           "can_import": {
@@ -1627,6 +1793,67 @@
           "can_import"
         ],
         "title": "ImportPreviewRead",
+        "type": "object"
+      },
+      "ImportRead": {
+        "properties": {
+          "already_proposed": {
+            "title": "Already Proposed",
+            "type": "integer"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "drafts_created": {
+            "title": "Drafts Created",
+            "type": "integer"
+          },
+          "failure_groups": {
+            "title": "Failure Groups",
+            "type": "integer"
+          },
+          "flaky": {
+            "title": "Flaky",
+            "type": "integer"
+          },
+          "over_cap": {
+            "title": "Over Cap",
+            "type": "integer"
+          },
+          "run_name": {
+            "title": "Run Name",
+            "type": "string"
+          },
+          "test_run_id": {
+            "format": "uuid",
+            "title": "Test Run Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "test_run_id",
+          "run_name",
+          "created",
+          "counts",
+          "flaky",
+          "failure_groups",
+          "drafts_created",
+          "already_proposed",
+          "over_cap",
+          "warnings"
+        ],
+        "title": "ImportRead",
         "type": "object"
       },
       "ImportResultRead": {
@@ -3103,6 +3330,31 @@
       },
       "TestResultRead": {
         "properties": {
+          "attachments": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Attachments",
+            "type": "array"
+          },
+          "browser": {
+            "title": "Browser",
+            "type": "string"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "executed_at": {
             "anyOf": [
               {
@@ -3127,9 +3379,17 @@
             ],
             "title": "Executed By"
           },
+          "flaky": {
+            "title": "Flaky",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
             "type": "string"
           },
           "note": {
@@ -3146,6 +3406,10 @@
           },
           "priority": {
             "$ref": "#/components/schemas/Priority"
+          },
+          "retries": {
+            "title": "Retries",
+            "type": "integer"
           },
           "status": {
             "$ref": "#/components/schemas/ResultStatus"
@@ -3198,7 +3462,13 @@
           "step_results",
           "note",
           "executed_by",
-          "executed_at"
+          "executed_at",
+          "location",
+          "browser",
+          "duration_ms",
+          "retries",
+          "flaky",
+          "attachments"
         ],
         "title": "TestResultRead",
         "type": "object"
@@ -3265,6 +3535,10 @@
       },
       "TestRunDetailRead": {
         "properties": {
+          "build_label": {
+            "title": "Build Label",
+            "type": "string"
+          },
           "completed_at": {
             "anyOf": [
               {
@@ -3297,9 +3571,24 @@
             ],
             "title": "Created By"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "environment": {
             "title": "Environment",
             "type": "string"
+          },
+          "flaky": {
+            "title": "Flaky",
+            "type": "integer"
           },
           "id": {
             "format": "uuid",
@@ -3322,8 +3611,16 @@
             "title": "Results",
             "type": "array"
           },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "status": {
             "$ref": "#/components/schemas/TestRunStatus"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
           }
         },
         "required": [
@@ -3335,6 +3632,11 @@
           "created_by",
           "created_at",
           "completed_at",
+          "source",
+          "tool_version",
+          "build_label",
+          "duration_ms",
+          "flaky",
           "counts",
           "results"
         ],
@@ -3351,6 +3653,10 @@
       },
       "TestRunSummaryRead": {
         "properties": {
+          "build_label": {
+            "title": "Build Label",
+            "type": "string"
+          },
           "completed_at": {
             "anyOf": [
               {
@@ -3383,9 +3689,24 @@
             ],
             "title": "Created By"
           },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
           "environment": {
             "title": "Environment",
             "type": "string"
+          },
+          "flaky": {
+            "title": "Flaky",
+            "type": "integer"
           },
           "id": {
             "format": "uuid",
@@ -3401,8 +3722,16 @@
             "title": "Project Id",
             "type": "string"
           },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
           "status": {
             "$ref": "#/components/schemas/TestRunStatus"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
           }
         },
         "required": [
@@ -3414,6 +3743,11 @@
           "created_by",
           "created_at",
           "completed_at",
+          "source",
+          "tool_version",
+          "build_label",
+          "duration_ms",
+          "flaky",
           "counts"
         ],
         "title": "TestRunSummaryRead",
@@ -6288,6 +6622,70 @@
         ]
       }
     },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/defects/drafts/decision": {
+      "post": {
+        "description": "Approve, reject or merge draft defects in one go; nothing changes if any item fails.",
+        "operationId": "decide_drafts_api_v1_w__workspace_id__projects__project_id__defects_drafts_decision_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Drafts",
+        "tags": [
+          "playwright"
+        ]
+      }
+    },
     "/api/v1/w/{workspace_id}/projects/{project_id}/defects/triage": {
       "post": {
         "description": "Suggest a severity (with reasons) and list open defects that look like the same bug.",
@@ -6505,6 +6903,80 @@
         "summary": "Commit Import",
         "tags": [
           "transfer"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/playwright": {
+      "post": {
+        "description": "Store the report as a completed test run and propose draft defects for its failures.",
+        "operationId": "import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRead"
+                }
+              }
+            },
+            "description": "This file was imported before"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Playwright",
+        "tags": [
+          "playwright"
         ]
       }
     },

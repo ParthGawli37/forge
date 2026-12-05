@@ -32,7 +32,8 @@ Each milestone is one pull request that leaves `main` green.
 | M13c | Import and export: Excel/CSV test-case import with preview and column mapping; export to Excel, CSV, PDF and Word (Parth, 5 Dec 2026; ADR 0020) | Verified (PR #22) |
 | M14 | Bring-your-own-key models: OpenAI-compatible and Anthropic adapters, encrypted keys, Owner-managed connections, check and try, assistant falls back to the model, usage log, Models page (ADR 0021) | Verified (PR #24) |
 | M15 | Test runs: start from ready cases with a snapshot, record pass, fail, blocked or skipped with notes and step outcomes, complete or reopen, pass rate, run pages with keyboard shortcuts (ADR 0022) | Verified (PR #25) |
-| M16 | Defects: life cycle with verification builds and reopen count, PNG and log evidence, report from a failed result, severity and duplicate suggestions, defect pages (ADR 0023) | In progress |
+| M16 | Defects: life cycle with verification builds and reopen count, PNG and log evidence, report from a failed result, severity and duplicate suggestions, defect pages (ADR 0023) | Verified (PR #26) |
+| M17 | Playwright import: real-report parser, failure signatures and grouping, completed run with results, draft defects with merge suggestions, atomic review with audit (ADR 0024) | In progress |
 
 ## Phase 3: walking skeleton
 

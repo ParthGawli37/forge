@@ -1,6 +1,6 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { test as setup } from '@playwright/test'
-import { DATA, STORAGE } from './paths.ts'
+import { DATA, REPORT, STORAGE } from './paths.ts'
 
 const H = { 'x-forge-csrf': '1' }
 
@@ -69,10 +69,20 @@ setup('seed an account with sample data', async ({ page, baseURL }) => {
     })
   }
 
+  const imported = await (
+    await page.request.post(api(`/w/${ws}/projects/${project.id}/imports/playwright`), {
+      headers: H,
+      multipart: {
+        file: { name: 'results.json', mimeType: 'application/json', buffer: readFileSync(REPORT) },
+        run_name: 'Nightly regression',
+      },
+    })
+  ).json()
+
   mkdirSync('e2e/.auth', { recursive: true })
   writeFileSync(
     DATA,
-    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id, testRunId: testRun.id, defectId: defect.id }),
+    JSON.stringify({ ws, projectId: project.id, caseId, conversationId: conversation.id, runId: run.id, testRunId: testRun.id, defectId: defect.id, importedRunId: imported.test_run_id }),
   )
   await page.context().storageState({ path: STORAGE })
 })

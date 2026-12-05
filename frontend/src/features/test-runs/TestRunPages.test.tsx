@@ -13,10 +13,12 @@ const counts = (over: Partial<Record<string, number | null>> = {}) => ({
 const result = (n: number, title: string, steps: { id: string; action: string; expected: string }[] = []) => ({
   id: `r${n}`, test_case_id: `c${n}`, position: n, title, preconditions: '', steps, priority: 'high',
   suite_name: 'Smoke', status: 'untested', step_results: {}, note: '', executed_by: null, executed_at: null,
+  location: '', browser: '', duration_ms: null, retries: 0, flaky: false, attachments: [],
 })
 const run = (status = 'open') => ({
   id: RUN, project_id: PROJECT, name: 'Release 1', environment: 'staging', status, created_by: me.id,
   created_at: '2026-12-05T10:00:00Z', completed_at: null, counts: counts(),
+  source: 'manual', tool_version: '', build_label: '', duration_ms: null, flaky: 0,
   results: [result(1, 'Pay by card', [{ id: 's1', action: 'Pay', expected: 'Receipt shown' }]), result(2, 'Refund')],
 })
 
@@ -91,5 +93,40 @@ describe('test runs pages', () => {
     expect(await screen.findByRole('button', { name: 'Reopen run' })).toBeDefined()
     expect(screen.queryByRole('group', { name: 'Record result' })).toBeNull()
     expect(screen.getByText('This run is completed. Reopen it to change results.')).toBeDefined()
+  })
+
+  it('imports a Playwright report and links to the drafts', async () => {
+    const forms: FormData[] = []
+    mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      route('GET', projectUrl, () => json({ id: PROJECT, name: 'Checkout', description: '', created_at: '', updated_at: '' })),
+      route('GET', `${projectUrl}/test-runs`, () => json([])),
+      route('POST', `${projectUrl}/imports/playwright`, async (request) => {
+        forms.push(await request.formData())
+        return json(
+          {
+            test_run_id: RUN, run_name: 'Nightly', created: true,
+            counts: { total: 14, passed: 8, failed: 4, blocked: 0, skipped: 2 },
+            flaky: 2, failure_groups: 2, drafts_created: 2, already_proposed: 0, over_cap: 0, warnings: [],
+          },
+          201,
+        )
+      }),
+    )
+    renderAt(`/w/${WS}/projects/${PROJECT}/test-runs`)
+    const user = userEvent.setup()
+
+    const file = new File(['{}'], 'results.json', { type: 'application/json' })
+    await user.upload(await screen.findByLabelText('Report file'), file)
+    await user.type(screen.getByLabelText('Build or commit (optional)'), '1.4.2')
+    await user.click(screen.getByRole('button', { name: 'Import report' }))
+
+    const status = await screen.findByRole('status', { name: 'Import result' })
+    expect(within(status).getByText(/14 tests, 8 passed, 4 failed, 2 skipped, 2 flaky/)).toBeDefined()
+    expect(within(status).getByRole('link', { name: 'Review draft defects' }).getAttribute('href')).toBe(
+      `/w/${WS}/projects/${PROJECT}/defects/drafts`,
+    )
+    expect(forms[0].get('build_label')).toBe('1.4.2')
+    expect(forms[0].get('file')).toBeTruthy()
   })
 })
