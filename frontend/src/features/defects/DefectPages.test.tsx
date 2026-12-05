@@ -10,12 +10,12 @@ const defectUrl = `/api/v1/w/${WS}/defects/${DEFECT}`
 const members = [{ user_id: me.id, display_name: 'Ada', email: me.email, role: 'owner' }]
 const summary = {
   id: DEFECT, project_id: PROJECT, number: 1, key: 'DEF-1', title: 'Coupon zeroes total', severity: 'major',
-  priority: 'high', status: 'new', assignee_id: me.id, reported_by: me.id, test_result_id: null, source: 'manual',
+  priority: 'high', status: 'new', assignee_id: me.id, reported_by: me.id, test_result_id: null, duplicate_of_id: null, source: 'manual',
   reopen_count: 0, created_at: '', updated_at: '',
 }
 const defect = (over: Record<string, unknown> = {}) => ({
   ...summary, description: '', steps_to_reproduce: '1. Apply SAVE10', expected_result: 'Total -10%',
-  actual_result: 'Total 0', environment: 'staging', test_case_id: null, duplicate_of_id: null, signature: null,
+  actual_result: 'Total 0', environment: 'staging', test_case_id: null, signature: null,
   fixed_in: '', verified_in: '', resolution_note: '', closed_at: null,
   allowed_transitions: ['open', 'in_progress', 'rejected', 'deferred'], attachments: [], ...over,
 })
@@ -37,6 +37,7 @@ describe('defect helpers', () => {
       {
         id: 'r1', test_case_id: 'c1', position: 1, title: 'Pay by card', preconditions: 'Logged in', priority: 'high',
         suite_name: '', status: 'failed', note: '', executed_by: null, executed_at: null,
+        location: '', browser: '', duration_ms: null, retries: 0, flaky: false, attachments: [],
         steps: [
           { id: 's1', action: 'Add item', expected: 'Cart 1' },
           { id: 's2', action: 'Pay', expected: 'Receipt' },
@@ -135,5 +136,40 @@ describe('defect pages', () => {
     expect(img.getAttribute('src')).toBe(`${defectUrl}/attachments/a1`)
     expect(await screen.findByText('TypeError: total')).toBeDefined()
     expect(screen.getByText(/2 KB · 4×3/)).toBeDefined()
+  })
+
+  it('reviews drafts: suggested merge preselected, decisions sent together', async () => {
+    const bodies: unknown[] = []
+    const draft = (id: string, key: string, duplicate: string | null) => ({
+      ...summary, id, key, title: `${key} draft`, status: 'draft', source: 'playwright', duplicate_of_id: duplicate,
+    })
+    mockApi(
+      ...common,
+      route('GET', `${projectUrl}/defects`, (request) => {
+        const statuses = new URL(request.url).searchParams.getAll('status')
+        return statuses[0] === 'draft'
+          ? json({ items: [draft('d1', 'DEF-4', null), draft('d2', 'DEF-5', DEFECT)], total: 2, limit: 200, offset: 0 })
+          : json({ items: [summary], total: 1, limit: 200, offset: 0 })
+      }),
+      route('POST', `${projectUrl}/defects/drafts/decision`, async (request) => {
+        bodies.push(await request.json())
+        return json({ approved: ['DEF-4'], rejected: [], merged: ['DEF-5'] })
+      }),
+    )
+    renderAt(`/w/${WS}/projects/${PROJECT}/defects/drafts`)
+    const user = userEvent.setup()
+
+    const decision5 = (await screen.findByLabelText('Decision for DEF-5')) as HTMLSelectElement
+    expect(decision5.value).toBe('merge')
+    expect((await screen.findByLabelText('Merge DEF-5 into') as HTMLSelectElement).value).toBe(DEFECT)
+    await user.click(screen.getByRole('button', { name: 'Submit decisions for 2 draft(s)' }))
+
+    expect(await screen.findByRole('status', { name: 'Review result' })).toBeDefined()
+    expect(bodies[0]).toEqual({
+      items: [
+        { id: 'd1', decision: 'approve', merge_into: null },
+        { id: 'd2', decision: 'merge', merge_into: DEFECT },
+      ],
+    })
   })
 })

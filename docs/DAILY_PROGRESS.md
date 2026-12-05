@@ -2,6 +2,11 @@
 
 ## 2026-12-05
 
+- M17: Playwright import. Upload a JSON report on the Test runs page: it becomes a completed
+  run (results per browser, flaky marked, attachment paths kept), and each distinct failure
+  becomes one draft defect, with a merge suggestion when an open defect has the same
+  signature. Review approves, rejects or merges drafts in one audited decision. Tested against
+  a real Playwright 1.65.2 report. PRD criterion 9 is Tested. ADR 0024. M16 merged (PR #26).
 - M16: defects. Report from a failed test result (steps and note carried over), PNG and log
   evidence, life cycle with fixed-in and verified-in builds, reopen count, duplicates, assignee
   checked by a database key to memberships. Deterministic triage suggests a severity with

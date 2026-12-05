@@ -1,0 +1,1083 @@
+{
+  "config": {
+    "argv": [
+      "/opt/node22/bin/node",
+      "/tmp/pwsample/node_modules/@playwright/test/cli.js",
+      "test",
+      "--reporter=json"
+    ],
+    "configFile": "/tmp/pwsample/playwright.config.ts",
+    "rootDir": "/tmp/pwsample/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/tmp/pwsample/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/tmp/pwsample/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 3000
+      },
+      {
+        "outputDir": "/tmp/pwsample/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/tmp/pwsample/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 3000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/tmp/pwsample/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "desktop",
+        "testDir": "/tmp/pwsample/tests",
+        "snapshotDir": "/tmp/pwsample/tests",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 3000,
+        "use": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "launchOptions": {
+            "executablePath": "/opt/pw-browsers/chromium"
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/tmp/pwsample/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "mobile",
+        "testDir": "/tmp/pwsample/tests",
+        "snapshotDir": "/tmp/pwsample/tests",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 3000,
+        "use": {
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "launchOptions": {
+            "executablePath": "/opt/pw-browsers/chromium"
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "mobile"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 2,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "checkout.spec.ts",
+      "file": "checkout.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Checkout",
+          "file": "checkout.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shows the checkout heading",
+              "ok": true,
+              "tags": [
+                "smoke"
+              ],
+              "tests": [
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 139,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:55.011Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 111,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:55.648Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "25ab1bfc84c57e3e3a45-f0bd412e1e10ff290baf",
+              "file": "checkout.spec.ts",
+              "line": 6,
+              "column": 3
+            },
+            {
+              "title": "applies a coupon to the total",
+              "ok": false,
+              "tags": [
+                "smoke"
+              ],
+              "tests": [
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 643,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 42,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#apply'\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'Total: 90.00'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 42,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n\n  12 |     await page.setContent(PAGE)\n  13 |     await page.click('#apply')\n> 14 |     await expect(page.locator('#total')).toHaveText('Total: 90.00', { timeout: 500 })\n     |                                          ^\n  15 |   })\n  16 |\n  17 |   test('pays with a saved card', async ({ page }) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:55.284Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-applies-a-coupon-to-the-total-desktop/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 42,
+                        "line": 14
+                      }
+                    },
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 653,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 42,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#apply'\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'Total: 90.00'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 42,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n\n  12 |     await page.setContent(PAGE)\n  13 |     await page.click('#apply')\n> 14 |     await expect(page.locator('#total')).toHaveText('Total: 90.00', { timeout: 500 })\n     |                                          ^\n  15 |   })\n  16 |\n  17 |   test('pays with a saved card', async ({ page }) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-05T19:02:56.266Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-applies-a-coupon-to-the-total-desktop-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 42,
+                        "line": 14
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                },
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 620,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 42,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#apply'\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'Total: 90.00'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 42,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n\n  12 |     await page.setContent(PAGE)\n  13 |     await page.click('#apply')\n> 14 |     await expect(page.locator('#total')).toHaveText('Total: 90.00', { timeout: 500 })\n     |                                          ^\n  15 |   })\n  16 |\n  17 |   test('pays with a saved card', async ({ page }) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:55.874Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-applies-a-coupon-to-the-total-mobile/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 42,
+                        "line": 14
+                      }
+                    },
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 651,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 42,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#apply'\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'Total: 90.00'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 42,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('#total')\nExpected: \u001b[32m\"Total: \u001b[7m9\u001b[27m0.00\"\u001b[39m\nReceived: \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout:  500ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('#total') with timeout 500ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    7 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n\n  12 |     await page.setContent(PAGE)\n  13 |     await page.click('#apply')\n> 14 |     await expect(page.locator('#total')).toHaveText('Total: 90.00', { timeout: 500 })\n     |                                          ^\n  15 |   })\n  16 |\n  17 |   test('pays with a saved card', async ({ page }) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:14:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-05T19:02:56.834Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-applies-a-coupon-to-the-total-mobile-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 42,
+                        "line": 14
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "25ab1bfc84c57e3e3a45-7eca2a276fc1c049175e",
+              "file": "checkout.spec.ts",
+              "line": 11,
+              "column": 3
+            },
+            {
+              "title": "pays with a saved card",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 604,
+                      "error": {
+                        "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n",
+                        "stack": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 16,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#pay-btn'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'shows a receipt (flaky)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 16,
+                            "line": 19
+                          },
+                          "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n\n  17 |   test('pays with a saved card', async ({ page }) => {\n  18 |     await page.setContent(PAGE)\n> 19 |     await page.click('#pay-btn', { timeout: 500 })\n     |                ^\n  20 |   })\n  21 |\n  22 |   test('shows a receipt (flaky)', async ({ page }, info) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:57.401Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-pays-with-a-saved-card-desktop/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 16,
+                        "line": 19
+                      }
+                    },
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 601,
+                      "error": {
+                        "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n",
+                        "stack": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 16,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#pay-btn'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'shows a receipt (flaky)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 16,
+                            "line": 19
+                          },
+                          "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n\n  17 |   test('pays with a saved card', async ({ page }) => {\n  18 |     await page.setContent(PAGE)\n> 19 |     await page.click('#pay-btn', { timeout: 500 })\n     |                ^\n  20 |   })\n  21 |\n  22 |   test('shows a receipt (flaky)', async ({ page }, info) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-05T19:02:58.436Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-pays-with-a-saved-card-desktop-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 16,
+                        "line": 19
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                },
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 601,
+                      "error": {
+                        "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n",
+                        "stack": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 16,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#pay-btn'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'shows a receipt (flaky)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 16,
+                            "line": 19
+                          },
+                          "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n\n  17 |   test('pays with a saved card', async ({ page }) => {\n  18 |     await page.setContent(PAGE)\n> 19 |     await page.click('#pay-btn', { timeout: 500 })\n     |                ^\n  20 |   })\n  21 |\n  22 |   test('shows a receipt (flaky)', async ({ page }, info) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:57.945Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-pays-with-a-saved-card-mobile/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 16,
+                        "line": 19
+                      }
+                    },
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 611,
+                      "error": {
+                        "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n",
+                        "stack": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 16,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'pays with a saved card'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mclick(\u001b[32m'#pay-btn'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m500\u001b[39m })\n \u001b[90m    |\u001b[39m                \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'shows a receipt (flaky)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 16,
+                            "line": 19
+                          },
+                          "message": "TimeoutError: page.click: Timeout 500ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('#pay-btn')\u001b[22m\n\n\n  17 |   test('pays with a saved card', async ({ page }) => {\n  18 |     await page.setContent(PAGE)\n> 19 |     await page.click('#pay-btn', { timeout: 500 })\n     |                ^\n  20 |   })\n  21 |\n  22 |   test('shows a receipt (flaky)', async ({ page }, info) => {\n    at /tmp/pwsample/tests/checkout.spec.ts:19:16"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-05T19:02:58.960Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-pays-with-a-saved-card-mobile-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 16,
+                        "line": 19
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "25ab1bfc84c57e3e3a45-686f14066665c830a88c",
+              "file": "checkout.spec.ts",
+              "line": 17,
+              "column": 3
+            },
+            {
+              "title": "shows a receipt (flaky)",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 9,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 105,
+                      "error": {
+                        "message": "Error: fails on the first attempt only\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m",
+                        "stack": "Error: fails on the first attempt only\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n    at /tmp/pwsample/tests/checkout.spec.ts:24:59",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 59,
+                          "line": 24
+                        },
+                        "snippet": " \u001b[90m 22 |\u001b[39m   test(\u001b[32m'shows a receipt (flaky)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m {\n \u001b[90m 23 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 24 |\u001b[39m     expect(info\u001b[33m.\u001b[39mretry\u001b[33m,\u001b[39m \u001b[32m'fails on the first attempt only'\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\n \u001b[90m    |\u001b[39m                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 25 |\u001b[39m   })\n \u001b[90m 26 |\u001b[39m\n \u001b[90m 27 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m'refunds an order'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {})"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 59,
+                            "line": 24
+                          },
+                          "message": "Error: fails on the first attempt only\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  22 |   test('shows a receipt (flaky)', async ({ page }, info) => {\n  23 |     await page.setContent(PAGE)\n> 24 |     expect(info.retry, 'fails on the first attempt only').toBeGreaterThan(0)\n     |                                                           ^\n  25 |   })\n  26 |\n  27 |   test.skip('refunds an order', async () => {})\n    at /tmp/pwsample/tests/checkout.spec.ts:24:59"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:02:59.458Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-shows-a-receipt-flaky--desktop/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 59,
+                        "line": 24
+                      }
+                    },
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 136,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-05T19:03:00.010Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "flaky"
+                },
+                {
+                  "timeout": 3000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 11,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 126,
+                      "error": {
+                        "message": "Error: fails on the first attempt only\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m",
+                        "stack": "Error: fails on the first attempt only\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n    at /tmp/pwsample/tests/checkout.spec.ts:24:59",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 59,
+                          "line": 24
+                        },
+                        "snippet": " \u001b[90m 22 |\u001b[39m   test(\u001b[32m'shows a receipt (flaky)'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m {\n \u001b[90m 23 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 24 |\u001b[39m     expect(info\u001b[33m.\u001b[39mretry\u001b[33m,\u001b[39m \u001b[32m'fails on the first attempt only'\u001b[39m)\u001b[33m.\u001b[39mtoBeGreaterThan(\u001b[35m0\u001b[39m)\n \u001b[90m    |\u001b[39m                                                           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 25 |\u001b[39m   })\n \u001b[90m 26 |\u001b[39m\n \u001b[90m 27 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m'refunds an order'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {})"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 59,
+                            "line": 24
+                          },
+                          "message": "Error: fails on the first attempt only\n\n\u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBeGreaterThan\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m\n\nExpected: > \u001b[32m0\u001b[39m\nReceived:   \u001b[31m0\u001b[39m\n\n  22 |   test('shows a receipt (flaky)', async ({ page }, info) => {\n  23 |     await page.setContent(PAGE)\n> 24 |     expect(info.retry, 'fails on the first attempt only').toBeGreaterThan(0)\n     |                                                           ^\n  25 |   })\n  26 |\n  27 |   test.skip('refunds an order', async () => {})\n    at /tmp/pwsample/tests/checkout.spec.ts:24:59"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:03:00.062Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-shows-a-receipt-flaky--mobile/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 59,
+                        "line": 24
+                      }
+                    },
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 89,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-05T19:03:00.629Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "flaky"
+                }
+              ],
+              "id": "25ab1bfc84c57e3e3a45-7508aa45f794c62902d6",
+              "file": "checkout.spec.ts",
+              "line": 22,
+              "column": 3
+            },
+            {
+              "title": "refunds an order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 3000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:03:00.280Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "line": 27,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                },
+                {
+                  "timeout": 3000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "line": 27,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:03:00.860Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "line": 27,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "25ab1bfc84c57e3e3a45-c8fc31a8f9555d82ee64",
+              "file": "checkout.spec.ts",
+              "line": 27,
+              "column": 8
+            },
+            {
+              "title": "known bug: currency symbol",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 3000,
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "location": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "line": 30,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 385,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#total')\nExpected substring: \u001b[32m\"$\"\u001b[39m\nReceived string:    \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout: 300ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('#total') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    6 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#total')\nExpected substring: \u001b[32m\"$\"\u001b[39m\nReceived string:    \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout: 300ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('#total') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    6 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:32:42",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 42,
+                          "line": 32
+                        },
+                        "snippet": " \u001b[90m 30 |\u001b[39m     test\u001b[33m.\u001b[39mfail()\n \u001b[90m 31 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 32 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[32m'$'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m300\u001b[39m })\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 33 |\u001b[39m   })\n \u001b[90m 34 |\u001b[39m })\n \u001b[90m 35 |\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 42,
+                            "line": 32
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#total')\nExpected substring: \u001b[32m\"$\"\u001b[39m\nReceived string:    \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout: 300ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('#total') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    6 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n\n  30 |     test.fail()\n  31 |     await page.setContent(PAGE)\n> 32 |     await expect(page.locator('#total')).toContainText('$', { timeout: 300 })\n     |                                          ^\n  33 |   })\n  34 | })\n  35 |\n    at /tmp/pwsample/tests/checkout.spec.ts:32:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:03:00.281Z",
+                      "annotations": [
+                        {
+                          "type": "fail",
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "line": 30,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-known-bug-currency-symbol-desktop/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 42,
+                        "line": 32
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 3000,
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "location": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "line": 30,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 12,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 371,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#total')\nExpected substring: \u001b[32m\"$\"\u001b[39m\nReceived string:    \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout: 300ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('#total') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    6 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#total')\nExpected substring: \u001b[32m\"$\"\u001b[39m\nReceived string:    \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout: 300ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('#total') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    6 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n    at /tmp/pwsample/tests/checkout.spec.ts:32:42",
+                        "location": {
+                          "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                          "column": 42,
+                          "line": 32
+                        },
+                        "snippet": " \u001b[90m 30 |\u001b[39m     test\u001b[33m.\u001b[39mfail()\n \u001b[90m 31 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[33mPAGE\u001b[39m)\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 32 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'#total'\u001b[39m))\u001b[33m.\u001b[39mtoContainText(\u001b[32m'$'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m300\u001b[39m })\n \u001b[90m    |\u001b[39m                                          \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 33 |\u001b[39m   })\n \u001b[90m 34 |\u001b[39m })\n \u001b[90m 35 |\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "column": 42,
+                            "line": 32
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoContainText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator: locator('#total')\nExpected substring: \u001b[32m\"$\"\u001b[39m\nReceived string:    \u001b[31m\"Total: 0.00\"\u001b[39m\nTimeout: 300ms\n\nCall log:\n\u001b[2m  - Expect \"toContainText\" locator('#total') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('#total')\u001b[22m\n\u001b[2m    6 × locator resolved to <p id=\"total\">Total: 0.00</p>\u001b[22m\n\u001b[2m      - unexpected value \"Total: 0.00\"\u001b[22m\n\n\n  30 |     test.fail()\n  31 |     await page.setContent(PAGE)\n> 32 |     await expect(page.locator('#total')).toContainText('$', { timeout: 300 })\n     |                                          ^\n  33 |   })\n  34 | })\n  35 |\n    at /tmp/pwsample/tests/checkout.spec.ts:32:42"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-05T19:03:00.860Z",
+                      "annotations": [
+                        {
+                          "type": "fail",
+                          "location": {
+                            "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                            "line": 30,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/tmp/pwsample/test-results/checkout-Checkout-known-bug-currency-symbol-mobile/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/tmp/pwsample/tests/checkout.spec.ts",
+                        "column": 42,
+                        "line": 32
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "25ab1bfc84c57e3e3a45-ba3ea51b306a5daa69f2",
+              "file": "checkout.spec.ts",
+              "line": 29,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "login.spec.ts",
+      "file": "login.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "logs in with a valid password",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 3000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 141,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T19:02:55.054Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 3000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 13,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 101,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-05T19:03:01.020Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "41d3fd2474a19feb00a1-c19fc6d53778f4eab6c7",
+          "file": "login.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-05T19:02:54.725Z",
+    "duration": 6587.9169999999995,
+    "expected": 6,
+    "skipped": 2,
+    "unexpected": 4,
+    "flaky": 2
+  }
+}

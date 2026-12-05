@@ -37,6 +37,11 @@ class TestRunRead(BaseModel):
     created_by: uuid.UUID | None
     created_at: datetime
     completed_at: datetime | None
+    source: str
+    tool_version: str
+    build_label: str
+    duration_ms: int | None
+    flaky: int
 
 
 class TestRunSummaryRead(TestRunRead):
@@ -65,6 +70,12 @@ class TestResultRead(BaseModel):
     note: str
     executed_by: uuid.UUID | None
     executed_at: datetime | None
+    location: str
+    browser: str
+    duration_ms: int | None
+    retries: int
+    flaky: bool
+    attachments: list[dict[str, str]]
 
 
 class TestRunDetailRead(TestRunSummaryRead):

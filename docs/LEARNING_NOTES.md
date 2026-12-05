@@ -962,3 +962,49 @@ links across projects, evidence headers and triage. The isolation matrix covers 
 - What is the difference between severity and priority? Give an example where they disagree.
 - Why should a tester, not the developer, verify a fix?
 - How do you store and serve user-uploaded files safely?
+
+## M17: Import Playwright results
+
+**What.** On a project's Test runs page, upload the JSON file from
+`npx playwright test --reporter=json`. FORGE stores a completed run with every test per
+browser, marks flaky tests, and turns each distinct failure into one draft defect. On
+**Review draft defects** you approve, reject or merge each draft; nothing becomes a defect
+before that.
+
+**Why.** PRD criterion 9 and FR-07, following the import design doc, simplified now that test
+runs and defects exist (ADR 0024).
+
+**How.** `testforge/playwright/report.py` flattens the report (final attempt wins, secrets
+redacted, limits enforced). `drafts.py` computes failure signatures, groups failures and
+writes draft text from templates. `testforge/playwright_service.py` stores the run, proposes
+drafts, and applies review decisions atomically with audit events.
+`forge_app/api/playwright.py` serves the upload and the decision.
+
+**Concepts.** Parsing untrusted JSON safely (size, depth and count limits; ignore unknown
+fields); idempotency by content hash; normalising volatile text to build a stable signature;
+grouping as deterministic "native intelligence"; property-based testing with Hypothesis;
+human-in-the-loop approval with all-or-nothing transactions and row locks; audit trails.
+
+**Testing.** Unit tests run on a real report from a small sample Playwright project (in
+`backend/tests/fixtures/playwright/`). They also cover bad files, redaction, signature
+stability and draft text, plus a property test that normalising twice changes nothing.
+Integration tests prove the run and results, idempotency, no re-drafting, merge suggestions,
+atomic decisions, the 409 on a repeat decision, and the rate limit. Playwright imports the
+same report through the UI.
+
+**Common failures.**
+- Taking the first attempt instead of the final one, so flaky tests count as failures.
+- Treating `test.fail()` as a failure.
+- One draft per test instead of per failure.
+- Signatures that include durations or ids, so nothing groups.
+- Storing the raw report with its tokens.
+
+**Exercises.**
+1. Link imported results to manual cases with the same title.
+2. Add a CI endpoint with a project token that wraps the same import service.
+3. Group near-identical messages with trigram similarity.
+
+**Interview questions.**
+- How do you tell a flaky test from a real failure in a Playwright report?
+- How would you deduplicate hundreds of failures into a handful of bugs?
+- Why make import idempotent, and how?

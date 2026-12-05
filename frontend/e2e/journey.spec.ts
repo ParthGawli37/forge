@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { REPORT } from './paths.ts'
 
 const PASSWORD = 'correct horse battery staple'
 const uniqueEmail = (who: string) => `${who}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`
@@ -332,6 +333,34 @@ test('a tester reports a defect from a failed result, attaches evidence, and ver
   await page.getByRole('link', { name: '← Defects' }).click()
   await page.getByLabel('Show').selectOption('done')
   await expect(page.getByRole('link', { name: 'Apply coupon: app crashes and total is 0' })).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('a tester imports a Playwright report and approves one draft defect and rejects the other', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Katherine')
+  await page.getByLabel('Project name').fill('Checkout')
+  await page.getByRole('button', { name: 'Create project', exact: true }).click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+  await page.getByRole('link', { name: 'Test runs' }).click()
+
+  await page.getByLabel('Report file').setInputFiles(REPORT)
+  await page.getByLabel('Name for the imported run').fill('Nightly')
+  await page.getByRole('button', { name: 'Import report' }).click()
+  const result = page.getByRole('status', { name: 'Import result' })
+  await expect(result).toContainText('14 tests, 8 passed, 4 failed, 2 skipped, 2 flaky')
+  await expect(result).toContainText('2 distinct failure(s); 2 new draft defect(s)')
+
+  await result.getByRole('link', { name: 'Review draft defects' }).click()
+  await expect(page.getByRole('heading', { name: 'Review draft defects' })).toBeVisible()
+  await page.getByLabel('Decision for DEF-2').selectOption('reject')
+  await page.getByRole('button', { name: 'Submit decisions for 2 draft(s)' }).click()
+  await expect(page.getByRole('status', { name: 'Review result' })).toHaveText('Approved 1, merged 0, rejected 1.')
+  await expect(page.getByText('No drafts waiting for review.')).toBeVisible()
+
+  await page.getByRole('link', { name: '← Defects' }).click()
+  await expect(page.locator('table tbody tr')).toHaveCount(1)
+  await expect(page.locator('table tbody tr')).toContainText('DEF-1')
   expect(problems).toEqual([])
 })
 

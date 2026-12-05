@@ -74,6 +74,7 @@ export function DefectsPage() {
       ),
   })
   const members = useMembers(workspaceId)
+  const drafts = useDrafts(workspaceId, projectId)
   const nameOf = (id: string | null) => members.data?.find((m) => m.user_id === id)?.display_name ?? ''
 
   return (
@@ -83,9 +84,16 @@ export function DefectsPage() {
       </p>
       <div className="page-head">
         <h1>Defects</h1>
-        <Link className="button" to={`/w/${workspaceId}/projects/${projectId}/defects/new`}>
-          Report defect
-        </Link>
+        <div className="row">
+          {Boolean(drafts.data?.total) && (
+            <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/defects/drafts`}>
+              Review {drafts.data?.total} draft(s)
+            </Link>
+          )}
+          <Link className="button" to={`/w/${workspaceId}/projects/${projectId}/defects/new`}>
+            Report defect
+          </Link>
+        </div>
       </div>
       <div className="row">
         <label className="filter">
@@ -150,6 +158,138 @@ export function DefectsPage() {
           Showing the newest {list.data.items.length} of {list.data.total}. Narrow the filters to see others.
         </p>
       )}
+    </section>
+  )
+}
+
+function useDrafts(workspaceId: string, projectId: string) {
+  return useQuery({
+    queryKey: queryKeys.defects(workspaceId, projectId, 'drafts'),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/w/{workspace_id}/projects/{project_id}/defects', {
+          params: { path: { workspace_id: workspaceId, project_id: projectId }, query: { status: ['draft'], limit: 200 } },
+        }),
+      ),
+  })
+}
+
+type Choice = 'approve' | 'reject' | 'merge'
+
+/**
+ * Review draft defects proposed by a Playwright import: approve each as a real defect, reject it,
+ * or merge it into an existing defect. One decision for all drafts on the page; all or nothing.
+ */
+export function DraftReviewPage() {
+  const { workspaceId = '', projectId = '' } = useParams()
+  const queryClient = useQueryClient()
+  const drafts = useDrafts(workspaceId, projectId)
+  const open = useQuery({
+    queryKey: queryKeys.defects(workspaceId, projectId, 'merge-targets'),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/w/{workspace_id}/projects/{project_id}/defects', {
+          params: {
+            path: { workspace_id: workspaceId, project_id: projectId },
+            query: { status: [...ACTIVE, 'deferred'], limit: 200 },
+          },
+        }),
+      ),
+  })
+  const [choices, setChoices] = useState<Record<string, Choice>>({})
+  const [targets, setTargets] = useState<Record<string, string>>({})
+  const choiceOf = (d: Schemas['DefectSummaryRead']): Choice => choices[d.id] ?? (d.duplicate_of_id ? 'merge' : 'approve')
+  const targetOf = (d: Schemas['DefectSummaryRead']) => targets[d.id] ?? d.duplicate_of_id ?? ''
+  const decide = useMutation({
+    mutationFn: async () =>
+      unwrap(
+        await api.POST('/api/v1/w/{workspace_id}/projects/{project_id}/defects/drafts/decision', {
+          params: { path: { workspace_id: workspaceId, project_id: projectId } },
+          body: {
+            items: (drafts.data?.items ?? []).map((d) => ({
+              id: d.id,
+              decision: choiceOf(d),
+              merge_into: choiceOf(d) === 'merge' ? targetOf(d) || null : null,
+            })),
+          },
+        }),
+      ),
+    onSuccess: async () => {
+      setChoices({})
+      setTargets({})
+      await queryClient.invalidateQueries({ queryKey: queryKeys.defectLists(workspaceId, projectId) })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.activityAll(workspaceId) })
+    },
+  })
+  const items = drafts.data?.items ?? []
+  const missingTarget = items.some((d) => choiceOf(d) === 'merge' && !targetOf(d))
+  const result = decide.data
+  return (
+    <section>
+      <p>
+        <Link to={`/w/${workspaceId}/projects/${projectId}/defects`}>← Defects</Link>
+      </p>
+      <h1>Review draft defects</h1>
+      <p className="muted">
+        FORGE grouped failures by their error and location and wrote one draft per distinct failure. Open a draft to
+        edit it before deciding.
+      </p>
+      <ErrorNote error={drafts.error ?? open.error} />
+      {result && (
+        <p role="status" aria-label="Review result">
+          Approved {result.approved.length}, merged {result.merged.length}, rejected {result.rejected.length}.
+        </p>
+      )}
+      {drafts.data && items.length === 0 && <p className="muted">No drafts waiting for review.</p>}
+      {items.length > 0 && (
+        <>
+          <ul className="list">
+            {items.map((d) => (
+              <li key={d.id}>
+                <p>
+                  <Link to={`/w/${workspaceId}/projects/${projectId}/defects/${d.id}`}>
+                    {d.key} {d.title}
+                  </Link>{' '}
+                  <span className="muted">
+                    · {d.severity} severity · {d.priority} priority
+                  </span>
+                </p>
+                <div className="row">
+                  <label>
+                    Decision for {d.key}
+                    <select value={choiceOf(d)} onChange={(e) => setChoices((c) => ({ ...c, [d.id]: e.target.value as Choice }))}>
+                      <option value="approve">Approve as a new defect</option>
+                      <option value="merge">Merge into an existing defect</option>
+                      <option value="reject">Reject</option>
+                    </select>
+                  </label>
+                  {choiceOf(d) === 'merge' && (
+                    <label>
+                      Merge {d.key} into
+                      <select value={targetOf(d)} onChange={(e) => setTargets((t) => ({ ...t, [d.id]: e.target.value }))}>
+                        <option value="">Choose a defect</option>
+                        {open.data?.items.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.key} {o.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                {d.duplicate_of_id && (
+                  <p className="muted">Same failure signature as an open defect, so merge is suggested.</p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <button type="button" disabled={decide.isPending || missingTarget} onClick={() => decide.mutate()}>
+            Submit decisions for {items.length} draft(s)
+          </button>
+          {missingTarget && <p className="muted">Choose a defect for every merge.</p>}
+        </>
+      )}
+      <ErrorNote error={decide.error} />
     </section>
   )
 }

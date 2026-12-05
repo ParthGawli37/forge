@@ -142,7 +142,10 @@ async def create_defect(
     status: DefectStatus = DefectStatus.NEW,
     source: str = "manual",
     signature: str | None = None,
+    commit: bool = True,
 ) -> DefectDetail:
+    """Report a defect. With ``commit=False`` (bulk imports) it only flushes, and drafts leave
+    the timeline to the caller's own summary event."""
     await get_project(db, workspace_id, project_id)
     if not title.strip():
         raise InvalidError("Give the defect a title.")
@@ -198,6 +201,8 @@ async def create_defect(
     )
     db.add(defect)
     await _flush(db)
+    if not commit:
+        return DefectDetail(defect, [], lifecycle.allowed(defect.status))
     await activity.record(
         db,
         workspace_id=workspace_id,
