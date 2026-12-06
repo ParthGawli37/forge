@@ -114,6 +114,11 @@ export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
                   {h.last_pass_rate === null ? 'no completed run yet' : `last run ${percent(h.last_pass_rate)} passed`}
                 </p>
               )}
+              {h && h.flaky_tests > 0 && (
+                <Link className="verdict flaky" to={`/w/${workspaceId}/projects/${p.id}/flaky`}>
+                  {h.flaky_tests} flaky test{h.flaky_tests === 1 ? '' : 's'}
+                </Link>
+              )}
             </li>
           )
         })}

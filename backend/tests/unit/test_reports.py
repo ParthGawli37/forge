@@ -1,8 +1,10 @@
 """Report metrics are pure functions: every number below is worked out by hand."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+from testforge.flakiness.detection import Finding, analyse
 from testforge.reports.metrics import (
     TREND_RUNS,
     CaseRow,
@@ -14,6 +16,7 @@ from testforge.reports.metrics import (
     insights,
     run_trend,
 )
+from tests.unit.test_flakiness import exe
 
 NOW = datetime(2026, 12, 5, 12, 0, tzinfo=UTC)  # a Saturday
 IST = ZoneInfo("Asia/Kolkata")
@@ -84,9 +87,26 @@ def test_defect_metrics_count_weeks_in_the_users_time_zone_and_skip_drafts() -> 
     assert utc.weekly[-1].opened == 0 and utc.weekly[-2].opened == 1
 
 
-def test_flaky_ranking_is_stable() -> None:
-    top = flaky_top(["b", "a", "b", "c", "a", "b"])
-    assert [(f.title, f.count) for f in top] == [("b", 3), ("a", 2), ("c", 1)]
+def _finding(title: str, score: int, verdict: str = "flaky") -> Finding:
+    history = [exe(p, title=title) for p in [True, False] * 3]
+    found = analyse(history)
+    return replace(found, score=score, verdict=verdict)  # type: ignore[arg-type]
+
+
+def test_flaky_ranking_takes_flaky_and_suspect_by_score() -> None:
+    top = flaky_top(
+        [
+            _finding("b", 50),
+            _finding("a", 80),
+            _finding("c", 20, "suspect"),
+            _finding("d", 0, "stable"),
+        ]
+    )
+    assert [(f.title, f.score, f.verdict) for f in top] == [
+        ("a", 80, "flaky"),
+        ("b", 50, "flaky"),
+        ("c", 20, "suspect"),
+    ]
 
 
 def test_insights_name_the_evidence_and_put_urgent_first() -> None:
@@ -99,14 +119,16 @@ def test_insights_name_the_evidence_and_put_urgent_first() -> None:
         now=NOW,
         tz=IST,
     )
-    found = insights(cases, trend, defects, flaky_top(["Login"]))
+    found = insights(cases, trend, defects, flaky_top([_finding("Login", 64)]))
     assert [i.level for i in found][:2] == ["warning", "warning"]
     assert found[0].text == "1 critical defect(s) still open."
     assert found[1].text == "Pass rate fell from 100% to 70% in the latest run."
     assert found[1].reasons == ["R1 → R2"]
     texts = [i.text for i in found]
     assert "1 ready case(s) have never been run." in texts
-    assert "'Login' was flaky 1 time(s) in imported runs." in texts
+    flaky = next(i for i in found if "flaky" in i.text)
+    assert flaky.text == "'Login' looks flaky (score 64 of 100)."
+    assert flaky.level == "warning" and flaky.reasons[0].startswith("Outcome changed")
     assert "100% of fixed defects were reopened." in texts
     assert "1 case(s) lack steps or expected results." in texts
 

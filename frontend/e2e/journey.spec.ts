@@ -367,10 +367,20 @@ test('a tester imports a Playwright report and approves one draft defect and rej
   await expect(page.getByRole('heading', { level: 1, name: 'Report: Checkout' })).toBeVisible()
   const trend = page.getByRole('region', { name: 'Pass rate in the latest completed runs' })
   await expect(trend.getByRole('row', { name: /Nightly/ })).toContainText('67%')
-  await expect(page.getByRole('region', { name: 'Findings' })).toContainText('was flaky 2 time(s) in imported runs')
+  await expect(page.getByRole('region', { name: 'Findings' })).toContainText(
+    "'Checkout > shows a receipt (flaky)' on desktop looks flaky (score 100 of 100).",
+  )
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'PDF' }).click()
   expect((await download).suggestedFilename()).toMatch(/^Checkout-report-\d{4}-\d{2}-\d{2}\.pdf$/)
+
+  // The flaky test radar scores the retried test in both browsers, with evidence and a next step.
+  await page.getByRole('link', { name: 'Open the flaky test radar' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Flaky test radar' })).toBeVisible()
+  const desktop = page.getByRole('meter', { name: 'Checkout > shows a receipt (flaky) (desktop) flakiness score' })
+  await expect(desktop).toHaveAttribute('aria-valuenow', '100')
+  await expect(page.getByText('Passed only on a retry in 1 of 1 run.').first()).toBeVisible()
+  await expect(page.getByText('Investigate:').first()).toBeVisible()
   expect(problems).toEqual([])
 })
 

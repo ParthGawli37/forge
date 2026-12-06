@@ -4,7 +4,7 @@ Statuses: **Not started**, **In progress**, **Implemented** (code exists), **Tes
 (automated tests pass), **Verified** (tests pass in CI on `main` and behaviour was checked by
 running it), **Blocked**. Code existing is never enough for "Tested".
 
-Last updated: 2026-12-05
+Last updated: 2026-12-06
 
 ## Foundation
 
@@ -81,6 +81,9 @@ Last updated: 2026-12-05
 | Learning Lab and mission pages | Verified (PR #28) | M18: Vitest (list with skills, submit and feedback), Playwright journey (fail, read feedback, pass, +25 XP), two pages x 5 viewports |
 | Report metrics: readiness, latest result per case, run trend, defect flow per week (user's time zone), median time to close, reopen rate, flaky tests, rule-based findings | Verified (PR #29) | M19: 6 unit tests with hand-worked numbers (time-zone week boundary, drafts and deprecated cases left out, thresholds) |
 | Project report and workspace overview API, Excel/PDF/Word report export | Verified (PR #29) | M19: 2 integration tests (real import plus manual runs and a defect; exports carry the same numbers; formula guard), isolation matrix (+3 routes) |
+| Flaky test detector: identity, retry, same-build and flip signals, noisy-OR score, verdicts, confidence, causes, next step (ADR 0029) | Tested | M23: 16 unit tests with hand-worked scores (regression vs flaky, retry with little history, browser-specific, 30-run window, quarantine needs confidence) |
+| Flaky tests API, report and overview use the detector | Tested | M23: 2 integration tests (real Playwright import plus manual runs; counts, order, evidence, 404), isolation matrix (+1 route), report and overview tests updated |
+| Flaky test radar page, test-case badges, project-card flaky count | Tested | M23: Vitest (4 radar tests, report link), Playwright journey (import, report finding, radar), radar page x 5 viewports, all local |
 | Report page and project-card health line | Verified (PR #29) | M19: Vitest (report page, project cards), Playwright (report after an import, PDF download), report page x 5 viewports |
 | Role matrix: Member gets 403 on owner-only and author-or-owner routes, never on others | Verified (PR #30) | M20: 79 integration cases (every workspace route) plus a classification check |
 | SSRF guard treats every non-global address as private (100.64.0.0/10, unique-local, mapped IPv4) | Verified (PR #30) | M20: 8 new forge-core tests incl. 100.100.100.200 and metadata in IPv6 forms |

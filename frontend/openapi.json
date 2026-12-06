@@ -1885,20 +1885,270 @@
         "title": "ExchangeRead",
         "type": "object"
       },
+      "FlakinessRead": {
+        "properties": {
+          "analysed": {
+            "title": "Analysed",
+            "type": "integer"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/FlakyCountsRead"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FlakyFindingRead"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/FlakyRulesRead"
+          }
+        },
+        "required": [
+          "project_id",
+          "analysed",
+          "counts",
+          "rules",
+          "findings"
+        ],
+        "title": "FlakinessRead",
+        "type": "object"
+      },
+      "FlakyCountsRead": {
+        "properties": {
+          "failing": {
+            "title": "Failing",
+            "type": "integer"
+          },
+          "flaky": {
+            "title": "Flaky",
+            "type": "integer"
+          },
+          "insufficient": {
+            "title": "Insufficient",
+            "type": "integer"
+          },
+          "stable": {
+            "title": "Stable",
+            "type": "integer"
+          },
+          "suspect": {
+            "title": "Suspect",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "flaky",
+          "suspect",
+          "failing",
+          "stable",
+          "insufficient"
+        ],
+        "title": "FlakyCountsRead",
+        "type": "object"
+      },
+      "FlakyFindingRead": {
+        "properties": {
+          "browser": {
+            "title": "Browser",
+            "type": "string"
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "conflicting_builds": {
+            "title": "Conflicting Builds",
+            "type": "integer"
+          },
+          "executions": {
+            "title": "Executions",
+            "type": "integer"
+          },
+          "failures": {
+            "title": "Failures",
+            "type": "integer"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "passes": {
+            "title": "Passes",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "recommendation": {
+            "$ref": "#/components/schemas/RecommendationRead"
+          },
+          "retried_passes": {
+            "title": "Retried Passes",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "signals": {
+            "$ref": "#/components/schemas/SignalsRead"
+          },
+          "test_case_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Case Id"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/TimelinePointRead"
+            },
+            "title": "Timeline",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "transitions": {
+            "title": "Transitions",
+            "type": "integer"
+          },
+          "verdict": {
+            "enum": [
+              "flaky",
+              "suspect",
+              "failing",
+              "stable",
+              "insufficient"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "browser",
+          "location",
+          "test_case_id",
+          "score",
+          "verdict",
+          "confidence",
+          "executions",
+          "passes",
+          "failures",
+          "retried_passes",
+          "transitions",
+          "conflicting_builds",
+          "signals",
+          "reasons",
+          "hints",
+          "recommendation",
+          "timeline",
+          "last_at"
+        ],
+        "title": "FlakyFindingRead",
+        "type": "object"
+      },
+      "FlakyRulesRead": {
+        "properties": {
+          "flaky_score": {
+            "title": "Flaky Score",
+            "type": "integer"
+          },
+          "min_executions": {
+            "title": "Min Executions",
+            "type": "integer"
+          },
+          "suspect_score": {
+            "title": "Suspect Score",
+            "type": "integer"
+          },
+          "window": {
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "window",
+          "min_executions",
+          "flaky_score",
+          "suspect_score"
+        ],
+        "title": "FlakyRulesRead",
+        "type": "object"
+      },
       "FlakyTestRead": {
         "properties": {
-          "count": {
-            "title": "Count",
+          "browser": {
+            "title": "Browser",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
             "type": "integer"
           },
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "verdict": {
+            "title": "Verdict",
+            "type": "string"
           }
         },
         "required": [
           "title",
-          "count"
+          "browser",
+          "score",
+          "verdict",
+          "reasons"
         ],
         "title": "FlakyTestRead",
         "type": "object"
@@ -3004,6 +3254,10 @@
             "title": "Critical Defects",
             "type": "integer"
           },
+          "flaky_tests": {
+            "title": "Flaky Tests",
+            "type": "integer"
+          },
           "last_pass_rate": {
             "anyOf": [
               {
@@ -3049,7 +3303,8 @@
           "active_defects",
           "critical_defects",
           "last_pass_rate",
-          "last_run_at"
+          "last_run_at",
+          "flaky_tests"
         ],
         "title": "ProjectOverviewRead",
         "type": "object"
@@ -3262,6 +3517,31 @@
           "max"
         ],
         "title": "RangeIn",
+        "type": "object"
+      },
+      "RecommendationRead": {
+        "properties": {
+          "action": {
+            "enum": [
+              "quarantine",
+              "investigate",
+              "monitor",
+              "fix",
+              "none"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "text"
+        ],
+        "title": "RecommendationRead",
         "type": "object"
       },
       "RegisterRequest": {
@@ -3584,6 +3864,29 @@
           "match"
         ],
         "title": "SearchHit",
+        "type": "object"
+      },
+      "SignalsRead": {
+        "properties": {
+          "flip": {
+            "title": "Flip",
+            "type": "number"
+          },
+          "retry": {
+            "title": "Retry",
+            "type": "number"
+          },
+          "same_build": {
+            "title": "Same Build",
+            "type": "number"
+          }
+        },
+        "required": [
+          "retry",
+          "same_build",
+          "flip"
+        ],
+        "title": "SignalsRead",
         "type": "object"
       },
       "SkillRead": {
@@ -4550,6 +4853,46 @@
           "created_at"
         ],
         "title": "TimeEntryRead",
+        "type": "object"
+      },
+      "TimelinePointRead": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "build": {
+            "title": "Build",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "passed",
+              "failed",
+              "retried"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "run_name": {
+            "title": "Run Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "run_name",
+          "build",
+          "at",
+          "outcome"
+        ],
+        "title": "TimelinePointRead",
         "type": "object"
       },
       "TransitionBody": {
@@ -7781,6 +8124,59 @@
         "summary": "Export Cases",
         "tags": [
           "transfer"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/flaky-tests": {
+      "get": {
+        "operationId": "get_flaky_tests_api_v1_w__workspace_id__projects__project_id__flaky_tests_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlakinessRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Flaky Tests",
+        "tags": [
+          "flaky tests"
         ]
       }
     },

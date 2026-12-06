@@ -12,7 +12,7 @@ const report = {
   ],
   defects: { total: 1, active: 1, active_by_severity: { critical: 1, major: 0, minor: 0, trivial: 0 }, by_status: { new: 1 },
     weekly: [{ week_start: '2026-11-30', opened: 1, closed: 0 }], median_days_to_close: null, reopened: 0, resolved: 0, reopen_rate: null },
-  flaky: [{ title: 'login works', count: 2 }],
+  flaky: [{ title: 'login works', browser: 'webkit', score: 64, verdict: 'flaky', reasons: [] }],
   insights: [
     { level: 'warning', text: '1 critical defect(s) still open.', reasons: ['severity = critical'] },
     { level: 'info', text: '1 ready case(s) have never been run.', reasons: [] },
@@ -35,7 +35,10 @@ describe('project report', () => {
     const trend = screen.getByRole('region', { name: 'Pass rate in the latest completed runs' })
     expect(within(trend).getAllByRole('row')).toHaveLength(3)
     expect(within(trend).getByRole('meter', { name: 'R2 pass rate' })).toBeDefined()
-    expect(screen.getByText('login works: flaky 2 time(s)')).toBeDefined()
+    expect(screen.getByText('login works (webkit): flaky, score 64 of 100')).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Open the flaky test radar' }).getAttribute('href')).toBe(
+      `/w/${WS}/projects/${PROJECT}/flaky`,
+    )
     const pdf = screen.getByRole('link', { name: 'PDF' })
     expect(pdf.getAttribute('href')).toContain(`/projects/${PROJECT}/report/export?format=pdf`)
     const sent = requests.find((r) => r.url.includes('/report'))

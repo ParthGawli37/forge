@@ -104,6 +104,7 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/learning/progress", None),
     ("GET", f"{W}/projects/{{project_id}}/report", None),
     ("GET", f"{W}/projects/{{project_id}}/report/export", None),
+    ("GET", f"{W}/projects/{{project_id}}/flaky-tests", None),
     ("GET", f"{W}/reports/overview", None),
     (
         "POST",

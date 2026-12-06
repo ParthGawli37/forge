@@ -671,6 +671,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/flaky-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Flaky Tests */
+        get: operations["get_flaky_tests_api_v1_w__workspace_id__projects__project_id__flaky_tests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/projects/{project_id}/imports": {
         parameters: {
             query?: never;
@@ -1920,12 +1937,106 @@ export interface components {
             reply: components["schemas"]["MessageRead"];
             user_message: components["schemas"]["MessageRead"];
         };
-        /** FlakyTestRead */
-        FlakyTestRead: {
-            /** Count */
-            count: number;
+        /** FlakinessRead */
+        FlakinessRead: {
+            /** Analysed */
+            analysed: number;
+            counts: components["schemas"]["FlakyCountsRead"];
+            /** Findings */
+            findings: components["schemas"]["FlakyFindingRead"][];
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            rules: components["schemas"]["FlakyRulesRead"];
+        };
+        /** FlakyCountsRead */
+        FlakyCountsRead: {
+            /** Failing */
+            failing: number;
+            /** Flaky */
+            flaky: number;
+            /** Insufficient */
+            insufficient: number;
+            /** Stable */
+            stable: number;
+            /** Suspect */
+            suspect: number;
+        };
+        /** FlakyFindingRead */
+        FlakyFindingRead: {
+            /** Browser */
+            browser: string;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "low" | "medium" | "high";
+            /** Conflicting Builds */
+            conflicting_builds: number;
+            /** Executions */
+            executions: number;
+            /** Failures */
+            failures: number;
+            /** Hints */
+            hints: string[];
+            /** Key */
+            key: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Location */
+            location: string;
+            /** Passes */
+            passes: number;
+            /** Reasons */
+            reasons: string[];
+            recommendation: components["schemas"]["RecommendationRead"];
+            /** Retried Passes */
+            retried_passes: number;
+            /** Score */
+            score: number;
+            signals: components["schemas"]["SignalsRead"];
+            /** Test Case Id */
+            test_case_id: string | null;
+            /** Timeline */
+            timeline: components["schemas"]["TimelinePointRead"][];
             /** Title */
             title: string;
+            /** Transitions */
+            transitions: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "flaky" | "suspect" | "failing" | "stable" | "insufficient";
+        };
+        /** FlakyRulesRead */
+        FlakyRulesRead: {
+            /** Flaky Score */
+            flaky_score: number;
+            /** Min Executions */
+            min_executions: number;
+            /** Suspect Score */
+            suspect_score: number;
+            /** Window */
+            window: number;
+        };
+        /** FlakyTestRead */
+        FlakyTestRead: {
+            /** Browser */
+            browser: string;
+            /** Reasons */
+            reasons: string[];
+            /** Score */
+            score: number;
+            /** Title */
+            title: string;
+            /** Verdict */
+            verdict: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2341,6 +2452,8 @@ export interface components {
             active_defects: number;
             /** Critical Defects */
             critical_defects: number;
+            /** Flaky Tests */
+            flaky_tests: number;
             /** Last Pass Rate */
             last_pass_rate: number | null;
             /** Last Run At */
@@ -2436,6 +2549,16 @@ export interface components {
              * @default true
              */
             three_point: boolean;
+        };
+        /** RecommendationRead */
+        RecommendationRead: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "quarantine" | "investigate" | "monitor" | "fix" | "none";
+            /** Text */
+            text: string;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -2568,6 +2691,15 @@ export interface components {
             snippet: string;
             /** Title */
             title: string;
+        };
+        /** SignalsRead */
+        SignalsRead: {
+            /** Flip */
+            flip: number;
+            /** Retry */
+            retry: number;
+            /** Same Build */
+            same_build: number;
         };
         /** SkillRead */
         SkillRead: {
@@ -2932,6 +3064,28 @@ export interface components {
             note: string;
             /** Project Id */
             project_id: string | null;
+        };
+        /** TimelinePointRead */
+        TimelinePointRead: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Build */
+            build: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "passed" | "failed" | "retried";
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Run Name */
+            run_name: string;
         };
         /** TransitionBody */
         TransitionBody: {
@@ -4730,6 +4884,38 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_flaky_tests_api_v1_w__workspace_id__projects__project_id__flaky_tests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlakinessRead"];
                 };
             };
             /** @description Validation Error */

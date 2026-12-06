@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { useFlakyTests } from '../flaky/useFlakyTests'
 
 type StatusFilter = Schemas['TestCaseStatus'] | 'all'
 const STATUSES: StatusFilter[] = ['all', 'draft', 'ready', 'deprecated']
@@ -38,6 +39,13 @@ export function ProjectPage() {
         }),
       ),
   })
+
+  const flaky = useFlakyTests(workspaceId, projectId)
+  const flakyByCase = new Map(
+    (flaky.data?.findings ?? [])
+      .filter((f) => f.test_case_id && (f.verdict === 'flaky' || f.verdict === 'suspect'))
+      .map((f) => [f.test_case_id, f]),
+  )
 
   const addSuite = useMutation({
     mutationFn: async () =>
@@ -124,6 +132,9 @@ export function ProjectPage() {
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/report`}>
             Report
           </Link>
+          <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/flaky`}>
+            Flaky tests{flaky.data && flaky.data.counts.flaky > 0 ? ` (${flaky.data.counts.flaky})` : ''}
+          </Link>
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/transfer`}>
             Import or export
           </Link>
@@ -159,6 +170,14 @@ export function ProjectPage() {
             <tr key={c.id}>
               <td data-label="Title" className="title-cell">
                 <Link to={`/w/${workspaceId}/projects/${projectId}/cases/${c.id}`}>{c.title}</Link>
+                {flakyByCase.has(c.id) && (
+                  <Link
+                    className={`verdict ${flakyByCase.get(c.id)?.verdict}`}
+                    to={`/w/${workspaceId}/projects/${projectId}/flaky`}
+                  >
+                    {flakyByCase.get(c.id)?.verdict === 'flaky' ? 'Flaky' : 'Suspect'} · {flakyByCase.get(c.id)?.score}
+                  </Link>
+                )}
               </td>
               <td data-label="Suite">{c.suite_id ? (suiteNames.get(c.suite_id) ?? '—') : '—'}</td>
               <td data-label="Priority">

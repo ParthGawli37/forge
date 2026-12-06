@@ -3,6 +3,7 @@ import { AssistantPage } from './features/assistant/AssistantPage'
 import { LoginPage, RegisterPage } from './features/auth/AuthPages'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ArticlePage, KnowledgePage } from './features/knowledge/KnowledgePage'
+import { FlakyPage } from './features/flaky/FlakyPage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
 import { RunPage, RunsPage } from './features/runs/RunsPage'
@@ -31,6 +32,7 @@ export const routes: RouteObject[] = [
       { path: 'projects/:projectId/cases/new', element: <TestCaseEditorPage /> },
       { path: 'projects/:projectId/transfer', element: <TransferPage /> },
       { path: 'projects/:projectId/report', element: <ReportPage /> },
+      { path: 'projects/:projectId/flaky', element: <FlakyPage /> },
       { path: 'projects/:projectId/defects', element: <DefectsPage /> },
       { path: 'projects/:projectId/defects/new', element: <NewDefectPage /> },
       { path: 'projects/:projectId/defects/drafts', element: <DraftReviewPage /> },

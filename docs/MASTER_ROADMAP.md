@@ -38,7 +38,8 @@ Each milestone is one pull request that leaves `main` green.
 | M19 | Reports: project report (case readiness, latest results, run trend, defect flow, flaky tests, rule-based findings), Excel/PDF/Word export, workspace overview on project cards (ADR 0026) | Verified (PR #29) |
 | M20 | Security pass: role matrix test over every route, SSRF fix for shared address space, per-user limits on model calls, uploads and exports, schema version locked to the migration role, dependency audits in CI (ADR 0027) | Verified (PR #30) |
 | M21 | Production images (API, Caddy web), one-machine `compose.prod.yml`, smoke test in CI, trusted-proxy client IPs, deployment guide with hosting comparison; nothing hosted (ADR 0028) | Verified (PR #31) |
-| M22 | Final review: acceptance criteria check (criterion 2 proved with outbound HTTP blocked), MVP completion report, demo guide walked through on the production stack | In progress |
+| M22 | Final review: acceptance criteria check (criterion 2 proved with outbound HTTP blocked), MVP completion report, demo guide walked through on the production stack | Verified (PR #32) |
+| M23 | Flaky test detection: scores each test's history from manual and imported runs (retry, same-build and flip signals), verdicts, likely causes and next steps; Flaky test radar page, test-case badges, project-card count, report uses the same detector (Parth, 6 Dec 2026; ADR 0029) | Tested |
 
 ## Phase 3: walking skeleton
 

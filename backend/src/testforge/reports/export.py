@@ -102,7 +102,8 @@ def sections(r: "ProjectReport") -> list[Section]:
     out.append(
         Section(
             "Flaky tests in recent runs",
-            [["Test", "Times flaky"]] + [[f.title, str(f.count)] for f in r.flaky],
+            [["Test", "Browser", "Flakiness score", "Verdict"]]
+            + [[f.title, f.browser, str(f.score), f.verdict] for f in r.flaky],
         )
     )
     return out
