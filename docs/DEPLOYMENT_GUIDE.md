@@ -23,9 +23,53 @@ the frontend with Vite.
 | `ALLOW_PRIVATE_PROVIDER_URLS` | No | `true` | Lets provider addresses point at this machine or a private network (Ollama, LM Studio). Defaults to true only when `ENVIRONMENT=local` |
 | `REGISTER_LIMIT_PER_HOUR` | No | `10` | Sign-ups per client IP per hour. Raised only for automated end-to-end runs |
 | `FORWARDED_ALLOW_IPS` | Behind a proxy | `*` in `compose.prod.yml` | Read by uvicorn: which peers may set `X-Forwarded-For`. The image defaults to `127.0.0.1`. Use `*` only when the API is reachable solely from the reverse proxy (as in the compose file), otherwise clients could fake their IP and dodge the login limits |
+| `PASSWORD_AUTH_ENABLED` | No | `true` | Email and password sign-up and login. `false` = Google only (needs Google configured). The API refuses to start with no sign-in method |
+| `GOOGLE_CLIENT_ID` | For Google sign-in | `1234-abc.apps.googleusercontent.com` | From your Google Cloud OAuth client (below). Google is offered only when this, the secret and `PUBLIC_BASE_URL` are all set |
+| `GOOGLE_CLIENT_SECRET` | For Google sign-in | (secret) | Stays on the server; never sent to the browser or logged |
+| `PUBLIC_BASE_URL` | For Google sign-in | `https://forge.example.com` | The address people open FORGE at. The Google redirect URI is `PUBLIC_BASE_URL` + `/api/v1/auth/google/callback` |
+| `LOCAL_MODE` | No | `false` | `true` skips the login page: every visit is the install's owner. Only for one person on their own computer, with the port bound to `127.0.0.1`. Never on a server |
+| `LOCAL_OWNER_NAME` | No | `Parth` | Name of the owner account local mode creates on an empty database |
 | `SITE_ADDRESS` | For `compose.prod.yml` | `forge.example.com` | Caddy's site address. A domain gets automatic HTTPS (Let's Encrypt); `:80` is for a local check only |
 
 Secrets come only from the environment. Nothing secret is committed or sent to the frontend.
+
+## Sign in with Google (M24, ADR 0030)
+
+FORGE talks to Google itself: no Google script on the page, and the client secret stays on the
+server. Creating the OAuth client is done in your own Google account (free); FORGE never does it.
+
+1. Open <https://console.cloud.google.com/>, create (or pick) a project, for example "FORGE".
+2. **APIs & Services → OAuth consent screen** (called **Google Auth Platform** in newer
+   consoles): choose **External**, enter the app name "FORGE", your support email and developer
+   email. Scopes: `openid`, `email`, `profile` only (no sensitive scopes, so no Google review).
+   While the app is in **Testing**, add each Google account that may sign in under
+   **Test users**; publish it when anyone should be able to sign in.
+3. **Credentials → Create credentials → OAuth client ID**, type **Web application**.
+   - **Authorized JavaScript origins:** not needed (FORGE has no Google script). Leave empty.
+   - **Authorized redirect URIs:** exactly `PUBLIC_BASE_URL/api/v1/auth/google/callback`, for
+     example `http://localhost:8080/api/v1/auth/google/callback` for the local production
+     stack, `http://localhost:5173/api/v1/auth/google/callback` for Vite development, or
+     `https://forge.example.com/api/v1/auth/google/callback` when hosted. Google allows
+     `http` only for `localhost`.
+4. Copy the client ID and secret into your env file (`.env.demo`, `.env.production` or `.env`):
+
+   ```bash
+   GOOGLE_CLIENT_ID=1234-abc.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=...
+   PUBLIC_BASE_URL=http://localhost:8080
+   ```
+
+5. Restart the API (`docker compose -f compose.prod.yml --env-file .env.demo up -d api`).
+   `GET /api/v1/auth/methods` now shows `"google": true` and the login page shows
+   **Continue with Google**.
+6. Check: sign in with a test user; you land on mission control. An account that already has a
+   password with the same email is not merged: log in with the password, open **Account** and
+   press **Connect Google**.
+7. Optional, hosted only: `PASSWORD_AUTH_ENABLED=false` for Google-only sign-in.
+
+If Google says `redirect_uri_mismatch`, the redirect URI in step 3 and `PUBLIC_BASE_URL` differ
+(scheme, port or trailing path). Errors on FORGE's side come back to the login page with a plain
+message; the API logs `google_sign_in_refused` with a reason code and never a token or email.
 
 ## Headers the frontend host must send
 

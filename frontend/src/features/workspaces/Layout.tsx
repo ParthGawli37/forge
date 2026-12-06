@@ -4,6 +4,7 @@ import { Navigate, NavLink, Outlet, useLocation, useNavigate, useParams } from '
 import { api, unwrap } from '../../api/client'
 import { FxProvider } from '../../components/fx/FxProvider'
 import { Icon } from '../../components/Icon'
+import { useAuthMethods } from '../auth/useAuthMethods'
 import { useMe } from '../auth/useMe'
 import { canCaptureScreen, grabScreen } from '../capture/capture'
 import { CaptureStudio } from '../capture/CaptureStudio'
@@ -18,6 +19,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
  */
 export function AppLayout() {
   const me = useMe()
+  const methods = useAuthMethods()
   const { workspaceId } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -143,9 +145,15 @@ export function AppLayout() {
             <span className="who">
               {me.data.display_name} · {current.role === 'owner' ? 'Owner' : 'Member'}
             </span>
-            <button type="button" className="secondary" onClick={() => logout.mutate()}>
-              <Icon name="logout" /> Log out
-            </button>
+            <NavLink to="/account" className="nav-link">
+              <Icon name="user" /> Account
+            </NavLink>
+            {/* Local mode signs straight back in, so logging out would do nothing. */}
+            {!methods.data?.local && (
+              <button type="button" className="secondary" onClick={() => logout.mutate()}>
+                <Icon name="logout" /> Log out
+              </button>
+            )}
           </div>
         </nav>
         <div className="main-col">

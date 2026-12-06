@@ -7,7 +7,7 @@ which is better than silently connecting to the wrong database.
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -39,6 +39,24 @@ class Settings(BaseSettings):
     # Sign-ups allowed per client IP per hour. Raise only for automated end-to-end runs.
     register_limit_per_hour: int = Field(default=10, ge=1, le=1000)
 
+    # Email and password sign-in. Turn off for a hosted install that signs in with Google only;
+    # keep on for self-hosted, offline and demo installs (ADR 0030).
+    password_auth_enabled: bool = True
+
+    # Sign in with Google (OpenID Connect, ADR 0030). Enabled only when all three are set.
+    # Create the OAuth client in Google Cloud Console (docs/DEPLOYMENT_GUIDE.md).
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    # The address users open FORGE at, e.g. https://forge.example.com or http://localhost:8080.
+    # The Google redirect URI is built from it, never from the request's Host header.
+    public_base_url: str | None = None
+
+    # Single-user local mode (ADR 0030): no login page; every visit is signed in as the local
+    # owner. Only for FORGE running on your own computer. Requests from public addresses or
+    # for a non-localhost host name are refused even when this is on.
+    local_mode: bool = False
+    local_owner_name: str = Field(default="Local owner", min_length=1, max_length=100)
+
     # Bring-your-own-key model providers (ADR 0021). Keys are encrypted with this AES-256 key:
     # urlsafe base64 of 32 random bytes; comma-separate several, newest first, to rotate.
     # Without it, connections that need no key (Ollama) still work; keys can't be saved.
@@ -53,6 +71,38 @@ class Settings(BaseSettings):
         if value is not None and not value.startswith("postgresql+asyncpg://"):
             raise ValueError("DATABASE_URL must use the postgresql+asyncpg:// driver")
         return value
+
+    @field_validator("public_base_url")
+    @classmethod
+    def _check_public_base_url(cls, value: str | None) -> str | None:
+        if value is None or value == "":
+            return None
+        if not value.startswith(("https://", "http://")) or "?" in value or "#" in value:
+            raise ValueError("PUBLIC_BASE_URL must be an http(s) address without query or fragment")
+        return value.rstrip("/")
+
+    @field_validator("google_client_id")
+    @classmethod
+    def _blank_is_unset(cls, value: str | None) -> str | None:
+        return value.strip() or None if value is not None else None
+
+    @model_validator(mode="after")
+    def _some_way_to_sign_in(self) -> "Settings":
+        if not (self.password_auth_enabled or self.google_enabled or self.local_mode):
+            raise ValueError(
+                "No sign-in method: keep PASSWORD_AUTH_ENABLED=true, configure Google "
+                "(GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, PUBLIC_BASE_URL) or set LOCAL_MODE=true"
+            )
+        return self
+
+    @property
+    def google_enabled(self) -> bool:
+        secret = self.google_client_secret.get_secret_value() if self.google_client_secret else ""
+        return bool(self.google_client_id and secret and self.public_base_url)
+
+    @property
+    def google_redirect_uri(self) -> str:
+        return f"{self.public_base_url}/api/v1/auth/google/callback"
 
     @property
     def private_provider_urls_allowed(self) -> bool:

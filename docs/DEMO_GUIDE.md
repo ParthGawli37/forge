@@ -30,6 +30,20 @@ demo data.
 
 For development with live reload, follow the README's "First run" instead.
 
+**No login while you try FORGE (local mode).** Add these lines to `.env.demo` and change
+`HTTP_PORT` so only this computer can reach FORGE:
+
+```bash
+LOCAL_MODE=true
+LOCAL_OWNER_NAME=Your name
+HTTP_PORT=127.0.0.1:8080
+```
+
+Then `docker compose -f compose.prod.yml --env-file .env.demo up -d`. Opening
+<http://localhost:8080> goes straight to mission control as the install's owner (your first
+account if you already made one). Turn it off again before anyone else could reach the port.
+To sign in with Google instead, see DEPLOYMENT_GUIDE "Sign in with Google".
+
 ## 2. The tour
 
 | # | Do this | What you should see | PRD |

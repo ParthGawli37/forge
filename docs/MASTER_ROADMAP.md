@@ -40,6 +40,7 @@ Each milestone is one pull request that leaves `main` green.
 | M21 | Production images (API, Caddy web), one-machine `compose.prod.yml`, smoke test in CI, trusted-proxy client IPs, deployment guide with hosting comparison; nothing hosted (ADR 0028) | Verified (PR #31) |
 | M22 | Final review: acceptance criteria check (criterion 2 proved with outbound HTTP blocked), MVP completion report, demo guide walked through on the production stack | Verified (PR #32) |
 | M23 | Flaky test detection: scores each test's history from manual and imported runs (retry, same-build and flip signals), verdicts, likely causes and next steps; Flaky test radar page, test-case badges, project-card count, report uses the same detector (Parth, 6 Dec 2026; ADR 0029) | Tested |
+| M24 | Sign in with Google (OIDC, PKCE, server-side; connect from Account; no linking by email), password switch, single-user local mode for localhost (Parth, 6 Dec 2026; ADR 0030) | Tested |
 
 ## Phase 3: walking skeleton
 

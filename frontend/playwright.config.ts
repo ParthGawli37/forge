@@ -55,7 +55,14 @@ export default defineConfig({
       command: 'uv run uvicorn forge_app.main:create_app --factory --port 8000',
       cwd: '../backend',
       // Each journey signs up a fresh user; the production default is 10 per IP per hour.
-      env: { REGISTER_LIMIT_PER_HOUR: '100' },
+      // A dummy Google client so the login page shows the Google button (never clicked: the real
+      // Google flow is tested in the backend against a fake Google).
+      env: {
+        REGISTER_LIMIT_PER_HOUR: '100',
+        GOOGLE_CLIENT_ID: 'e2e-dummy.apps.googleusercontent.com',
+        GOOGLE_CLIENT_SECRET: 'e2e-dummy-secret',
+        PUBLIC_BASE_URL: 'http://localhost:4173',
+      },
       url: 'http://localhost:8000/api/v1/health',
       reuseExistingServer: !CI,
       timeout: 60_000,
