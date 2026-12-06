@@ -25,7 +25,8 @@ in Excel, PDF and Word, with reports included later.
       user's time zone.
     - Median days to close counts only defects that are closed, not rejected.
     - Reopen rate is defects reopened at least once over defects ever fixed.
-  - **Flaky tests:** titles flaky in the last 20 runs, counted per browser result.
+  - **Flaky tests:** titles flaky in the last 20 runs, counted per browser result. (Replaced
+    by the detector in ADR 0029 on 6 Dec 2026.)
 - **Findings come from fixed rules**, most urgent first, and each one names its evidence:
   - critical defects open
   - the pass rate moved by 10 points or more between the last two runs

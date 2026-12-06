@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from forge_app import __version__
 from forge_app.activity import router as activity_router
 from forge_app.api.defects import router as defects_router
+from forge_app.api.flakiness import router as flakiness_router
 from forge_app.api.learning import router as learning_router
 from forge_app.api.playwright import router as playwright_router
 from forge_app.api.reports import router as reports_router
@@ -97,4 +98,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(playwright_router, prefix=API_PREFIX)
     app.include_router(learning_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)
+    app.include_router(flakiness_router, prefix=API_PREFIX)
     return app

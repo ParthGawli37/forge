@@ -8,6 +8,8 @@ export const queryKeys = {
   overview: (workspaceId: string) => ['w', workspaceId, 'reports', 'overview'] as const,
   report: (workspaceId: string, projectId: string) =>
     ['w', workspaceId, 'projects', projectId, 'report'] as const,
+  flaky: (workspaceId: string, projectId: string) =>
+    ['w', workspaceId, 'projects', projectId, 'flaky-tests'] as const,
   project: (workspaceId: string, projectId: string) =>
     ['w', workspaceId, 'projects', projectId] as const,
   suites: (workspaceId: string, projectId: string) =>

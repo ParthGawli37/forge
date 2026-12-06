@@ -68,11 +68,18 @@ async def test_project_report_and_overview_reflect_stored_work(app: FastAPI) -> 
     assert defects["total"] == 1, "draft defects from the import are not counted"
     assert defects["active_by_severity"]["critical"] == 1
     assert len(defects["weekly"]) == 8 and defects["weekly"][-1]["opened"] == 1
-    assert [f["count"] for f in report["flaky"]] == [2], "one flaky test, in two browsers"
+    flaky = [(f["title"], f["browser"], f["score"], f["verdict"]) for f in report["flaky"]]
+    assert flaky == [
+        ("Checkout > shows a receipt (flaky)", "desktop", 100, "flaky"),
+        ("Checkout > shows a receipt (flaky)", "mobile", 100, "flaky"),
+    ], "one test that passed on retry, in two browsers"
     texts = [i["text"] for i in report["insights"]]
     assert texts[0] == "1 critical defect(s) still open."
     assert "Pass rate fell from 100% to 50% in the latest run." in texts
     assert "1 ready case(s) have never been run." in texts
+    assert (
+        "'Checkout > shows a receipt (flaky)' on desktop looks flaky (score 100 of 100)." in texts
+    )
 
     overview = (await ada.client.get(f"{ws}/reports/overview")).json()
     assert [(o["name"], o["active_cases"], o["ready_cases"]) for o in overview] == [
@@ -82,6 +89,7 @@ async def test_project_report_and_overview_reflect_stored_work(app: FastAPI) -> 
     checkout = overview[1]
     assert (checkout["active_defects"], checkout["critical_defects"]) == (1, 1)
     assert checkout["last_pass_rate"] == 0.5 and checkout["last_run_at"]
+    assert checkout["flaky_tests"] == 2 and overview[0]["flaky_tests"] == 0
     assert overview[0]["project_id"] == empty["id"] and overview[0]["last_pass_rate"] is None
 
 

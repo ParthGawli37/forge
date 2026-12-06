@@ -59,7 +59,10 @@ class DefectMetricsRead(BaseModel):
 
 class FlakyTestRead(BaseModel):
     title: str
-    count: int
+    browser: str
+    score: int
+    verdict: str
+    reasons: list[str]
 
 
 class InsightRead(BaseModel):
@@ -89,6 +92,7 @@ class ProjectOverviewRead(BaseModel):
     critical_defects: int
     last_pass_rate: float | None
     last_run_at: datetime | None
+    flaky_tests: int
 
 
 @router.get("/projects/{project_id}/report")

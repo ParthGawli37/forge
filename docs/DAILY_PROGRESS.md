@@ -1,5 +1,15 @@
 # Daily progress
 
+## 2026-12-06
+
+- M23: flaky test detection (Parth's request). Each test's last 30 passed or failed runs,
+  manual and imported, give three signals: passed on a retry, both outcomes on one build, and
+  result flips beyond the first. A noisy-OR score, fixed thresholds and a small decision policy
+  give a verdict (flaky, suspect, failing, stable), confidence, likely causes and a next step.
+  A regression is reported as failing, not flaky. New Flaky test radar page per project,
+  badges on test cases, a count on project cards; the report now uses the same detector. No
+  migration. ADR 0029.
+
 ## 2026-12-05
 
 - M22: final review. All 10 PRD acceptance criteria are Verified. Criterion 2 is now proved by

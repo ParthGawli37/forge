@@ -13,6 +13,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from testforge.defects.lifecycle import ACTIVE
+from testforge.flakiness.detection import Finding
 from testforge.models import DefectSeverity, DefectStatus, Priority, TestCaseStatus
 
 TREND_RUNS = 10
@@ -174,14 +175,19 @@ def defect_metrics(rows: Sequence[DefectRow], *, now: datetime, tz: ZoneInfo) ->
 @dataclass(frozen=True)
 class FlakyTest:
     title: str
-    count: int
+    browser: str
+    score: int
+    verdict: str
+    reasons: list[str] = field(default_factory=list)
 
 
-def flaky_top(titles: Sequence[str]) -> list[FlakyTest]:
-    """Titles of results marked flaky, most frequent first (ties by title)."""
-    counts = Counter(titles)
-    ranked = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[:FLAKY_TOP]
-    return [FlakyTest(t, c) for t, c in ranked]
+def flaky_top(findings: Sequence[Finding]) -> list[FlakyTest]:
+    """The highest-scoring flaky and suspect tests from the detector (ADR 0029)."""
+    ranked = [f for f in findings if f.verdict in ("flaky", "suspect")]
+    ranked.sort(key=lambda f: (-f.score, f.title, f.browser))
+    return [
+        FlakyTest(f.title, f.browser, f.score, f.verdict, f.reasons) for f in ranked[:FLAKY_TOP]
+    ]
 
 
 @dataclass(frozen=True)
@@ -230,12 +236,14 @@ def insights(
                 ["status = ready", "no executed result in any run"],
             )
         )
-    if flaky:
+    worst = next((f for f in flaky if f.verdict == "flaky"), None)
+    if worst:
+        where = f" on {worst.browser}" if worst.browser else ""
         out.append(
             Insight(
-                "info",
-                f"'{flaky[0].title}' was flaky {flaky[0].count} time(s) in imported runs.",
-                ["passed only after a retry"],
+                "warning",
+                f"'{worst.title}'{where} looks flaky (score {worst.score} of 100).",
+                worst.reasons[:2],
             )
         )
     rate = defects.reopen_rate

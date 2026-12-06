@@ -82,4 +82,6 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Cost limits (model calls, uploads, exports) are in-process | One backend process | Several instances: shared limiter (Redis or Postgres) | M20 |
 | One-machine deployment; no high availability | Fits a pilot and the budget (ADR 0028) | Users need uptime guarantees: managed Postgres plus two API instances with shared limiters |
 | Backups are a documented cron, not automated in the stack | Depends on where backups go | Hosting is approved: add a backup container or use the provider's snapshots |
+| Quarantine is a recommendation only; no quarantine flag that leaves a test out of pass rates | Avoids a schema change and a reporting policy decision in M23 (ADR 0029) | Teams want to quarantine from the UI: add a flag with owner and expiry, and show quarantined tests separately in reports | M23 |
+| Flaky detection runs on every radar, report and overview request | One narrow query per project, fine at MVP sizes | Slow overview on many projects: cache per project and invalidate on new results | M23 |
 | OpenAPI JSON stays reachable in production (docs UI is hidden) | Harmless schema, useful for clients | Policy requires hiding it |

@@ -16,7 +16,9 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from testforge import flakiness_service
 from testforge.defects.lifecycle import ACTIVE
+from testforge.flakiness.detection import detect
 from testforge.models import (
     Defect,
     DefectSeverity,
@@ -47,8 +49,6 @@ from testforge.reports.metrics import (
     run_trend,
 )
 from testforge.service import get_project
-
-FLAKY_WINDOW_RUNS = 20
 
 
 @dataclass(frozen=True)
@@ -133,22 +133,6 @@ async def _run_rows(db: AsyncSession, ws: uuid.UUID, project_id: uuid.UUID) -> l
     ]
 
 
-async def _flaky_titles(db: AsyncSession, ws: uuid.UUID, project_id: uuid.UUID) -> list[str]:
-    recent = (
-        select(TestRun.id)
-        .where(TestRun.workspace_id == ws, TestRun.project_id == project_id)
-        .order_by(TestRun.created_at.desc())
-        .limit(FLAKY_WINDOW_RUNS)
-        .scalar_subquery()
-    )
-    rows = await db.scalars(
-        select(TestResult.title).where(
-            TestResult.workspace_id == ws, TestResult.flaky.is_(True), TestResult.run_id.in_(recent)
-        )
-    )
-    return list(rows)
-
-
 async def project_report(
     db: AsyncSession, workspace_id: uuid.UUID, project_id: uuid.UUID, *, tz: ZoneInfo
 ) -> ProjectReport:
@@ -169,7 +153,9 @@ async def project_report(
         )
     ]
     defects = defect_metrics(defect_rows, now=now, tz=tz)
-    flaky = flaky_top(await _flaky_titles(db, workspace_id, project_id))
+    flaky = flaky_top(
+        detect(await flakiness_service.executions(db, workspace_id, project_id)).findings
+    )
     open_runs = await db.scalar(
         select(func.count()).where(
             TestRun.workspace_id == workspace_id,
@@ -199,6 +185,7 @@ class ProjectOverview:
     critical_defects: int
     last_pass_rate: float | None
     last_run_at: datetime | None
+    flaky_tests: int
 
 
 async def overview(db: AsyncSession, workspace_id: uuid.UUID) -> list[ProjectOverview]:
@@ -255,6 +242,12 @@ async def overview(db: AsyncSession, workspace_id: uuid.UUID) -> list[ProjectOve
         ran = c["passed"] + c["failed"] + c["blocked"]
         return round(c["passed"] / ran, 4) if ran else None
 
+    # One narrow query per project for the detector (ADR 0029); fine at MVP sizes.
+    flaky: dict[uuid.UUID, int] = {}
+    for pid in (p for p, _ in projects if p in last_runs):
+        found = detect(await flakiness_service.executions(db, ws, pid))
+        flaky[pid] = found.counts["flaky"]
+
     return [
         ProjectOverview(
             project_id=pid,
@@ -265,6 +258,7 @@ async def overview(db: AsyncSession, workspace_id: uuid.UUID) -> list[ProjectOve
             critical_defects=defects[pid][DefectSeverity.CRITICAL],
             last_pass_rate=pass_rate(pid),
             last_run_at=last_runs[pid][1] if pid in last_runs else None,
+            flaky_tests=flaky.get(pid, 0),
         )
         for pid, name in projects
     ]

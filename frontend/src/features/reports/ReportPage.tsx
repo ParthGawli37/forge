@@ -196,16 +196,22 @@ function ReportBody({ report: r }: { report: Report }) {
       <section aria-labelledby="flaky">
         <h2 id="flaky">Flaky tests in recent runs</h2>
         {r.flaky.length === 0 ? (
-          <p className="empty">No flaky tests recorded.</p>
+          <p className="empty">No flaky or suspect tests in the run history.</p>
         ) : (
           <ul className="list">
             {r.flaky.map((f) => (
-              <li key={f.title}>
-                {f.title}: flaky {f.count} time(s)
+              <li key={`${f.title}|${f.browser}`}>
+                {f.title}
+                {f.browser ? ` (${f.browser})` : ''}: {f.verdict}, score {f.score} of 100
               </li>
             ))}
           </ul>
         )}
+        <p>
+          <Link to="../flaky" relative="path">
+            Open the flaky test radar
+          </Link>
+        </p>
       </section>
     </>
   )

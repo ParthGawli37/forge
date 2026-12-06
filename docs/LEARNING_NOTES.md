@@ -1226,3 +1226,62 @@ missing empty state.
 **Interview questions.**
 - How do you show a requirement is met, not just implemented?
 - How would you test that a feature works offline or without a third-party service?
+
+## M23: Flaky test detection
+
+**What.** Every project has a Flaky test radar. It scores each test's recent history from
+manual runs and imported Playwright reports, says whether the test is flaky, suspect, failing
+or stable, shows the evidence (an outcome strip, reasons, three signals), suggests likely
+causes and recommends a next step. Test cases get a badge, project cards a count, and the
+project report uses the same detector.
+
+**Why.** A flaky test passes and fails without any code change. Teams start ignoring red builds,
+and real bugs slip through. Before M23 FORGE only counted Playwright's own retry flag, which
+misses manual and single-attempt flakiness and cannot tell flaky from broken (ADR 0029).
+
+**How.** `testforge/flakiness_service.py` loads passed and failed results of the last 60 runs in
+one query and builds `Execution` rows. `testforge/flakiness/detection.py` is pure: it groups
+executions by test identity, keeps the last 30, computes the retry, same-build and flip signals,
+combines them with a noisy-OR, applies thresholds, and writes reasons, hints and a
+recommendation. `forge_app/api/flakiness.py` serves it; `FlakyPage.tsx` shows it.
+
+**Concepts.**
+- Flaky versus failing versus regression: flakiness is *inconsistency* under the same
+  conditions, not a high failure rate. PPPPFFFF is a regression; PFPFPF is flaky.
+- Holding conditions constant: a retry in the same job and two runs of the same build are the
+  strongest evidence, because the code did not change.
+- Noisy-OR: combining independent pieces of evidence as 1 − Π(1 − sᵢ). Any strong signal is
+  enough and the total stays below 1.
+- Confidence from sample size, and a decision policy that refuses drastic actions on little
+  evidence.
+- Test identity across runs: test case ids for manual tests, the tool's stable test id per
+  browser for automation.
+
+**Testing.** Unit tests build histories as strings ("PFPF", "PR" for a pass on retry) and check
+scores worked out by hand: a regression scores 0 and is failing, a fix is stable, one retry in
+two runs scores 50, a same-build conflict plus one extra flip scores 75, only the last 30 runs
+count, quarantine needs medium confidence. An integration test imports the real Playwright
+report, records four manual runs and checks counts, ordering, evidence and the 404 across
+workspaces. The Playwright journey opens the radar after an import, and the radar page is
+checked at five screen sizes.
+
+**Common failures.**
+- Calling a regression flaky because its overall pass rate is 50%.
+- Treating blocked or skipped results as failures.
+- Merging the same test's histories across browsers, so chromium passing and webkit failing in
+  one run looks like a flip.
+- Quarantining after one bad run, or quarantining forever with no owner.
+- Ordering by run creation time when results were executed at different times.
+
+**Exercises.**
+1. Add a time-of-day signal: failures clustered in nightly runs suggest environment load.
+2. Add a quarantine flag with an owner and an expiry date, and leave quarantined tests out of
+   the pass rate with a visible note.
+3. Link imported results to manual test cases by title and show one combined history.
+4. Weight recent executions more than old ones and explain the change in the ADR.
+
+**Interview questions.**
+- How do you tell a flaky test from a real regression?
+- Why are retries dangerous as a fix for flakiness?
+- What evidence would make you quarantine a test, and how do you make sure it comes back?
+- How would you find the root cause of a test that only fails on one browser?
