@@ -31,4 +31,12 @@ class UserRead(BaseModel):
 
 
 class MeRead(UserRead):
+    # "password" and/or linked identity providers such as "google".
+    sign_in_methods: list[str]
     workspaces: list[WorkspaceRead]
+
+
+class MethodsRead(BaseModel):
+    password: bool
+    google: bool
+    local: bool

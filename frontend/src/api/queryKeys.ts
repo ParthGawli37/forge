@@ -4,6 +4,7 @@
  */
 export const queryKeys = {
   me: ['me'] as const,
+  authMethods: ['auth-methods'] as const,
   projects: (workspaceId: string) => ['w', workspaceId, 'projects'] as const,
   overview: (workspaceId: string) => ['w', workspaceId, 'reports', 'overview'] as const,
   report: (workspaceId: string, projectId: string) =>

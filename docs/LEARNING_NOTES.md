@@ -1285,3 +1285,72 @@ checked at five screen sizes.
 - Why are retries dangerous as a fix for flakiness?
 - What evidence would make you quarantine a test, and how do you make sure it comes back?
 - How would you find the root cause of a test that only fails on one browser?
+
+## M24: Sign in with Google and local mode
+
+**What.** A "Continue with Google" button on the login page, an Account page to connect Google
+to an existing account, a switch to turn passwords off, and a local mode that skips the login
+page for one person on their own computer (ADR 0030).
+
+**Why.** Parth wanted to sign in with his Google account instead of a password, and no login at
+all while he tries FORGE on his PC. Federated sign-in removes password reuse and resets for
+users; local mode removes friction for a single-user evaluation without removing authentication
+from the product.
+
+**How.** `platform/auth/google.py` is a small OpenID Connect client: it builds the
+authorization URL, exchanges the code (with the client secret and PKCE verifier) and verifies the
+ID token with PyJWT against Google's keys. `service.py` stores the pending sign-in
+(`app_oauth_states`), consumes it once, and signs in, creates or links a user through
+`app_user_identities`. `router.py` has `/auth/google/start`, `/auth/google/callback`,
+`/auth/methods` and `/auth/local`. The frontend only links to `/start`; the backend's redirects
+do the rest, and the result is the same session cookie as a password login.
+
+**Concepts.**
+- OAuth 2.0 is about *authorization* (access tokens); OpenID Connect adds *authentication*: an
+  ID token, a signed JWT that says who the user is, for whom (`aud`), from whom (`iss`), until
+  when (`exp`).
+- Authorization code flow: the browser carries only a short-lived code; tokens travel
+  server-to-server. PKCE (a secret verifier and its SHA-256 challenge) makes a stolen code
+  useless to anyone who did not start the flow.
+- `state` against CSRF, bound to the browser by a cookie; `nonce` ties the ID token to this
+  sign-in so an old token cannot be replayed.
+- JWT pitfalls: never trust the token's `alg` (`none`, RS256/HS256 confusion); always check
+  audience, otherwise a token issued to another app logs in to yours.
+- Identity is the provider's `sub`, not the email. Linking by unverified email enables
+  pre-account takeover.
+- Open redirects: only same-site paths after sign-in.
+
+**Testing.** A fake Google (`tests/fake_google.py`) serves the token and key endpoints through
+`httpx.MockTransport` and signs real RS256 tokens with its own key, so the production
+verification code runs. Unit tests break each claim in turn, forge tokens (wrong key, `alg:
+none`, HS256 with the public key, edited payload), rotate keys and check the RFC 7636 test
+vector. Integration tests drive the real app and database through start and callback: new
+account, returning user after an email change, a callback from another browser (login CSRF),
+replay, expiry, cancel, unverified email, an existing password account, linking rules, local
+mode guards. Vitest checks the button, Account page and local entry.
+
+**Common failures.**
+- `redirect_uri_mismatch`: the URI registered at Google differs from `PUBLIC_BASE_URL` +
+  callback path (http vs https, port).
+- Building the redirect URI from the Host header: an attacker can make Google send codes to
+  their host.
+- Merging accounts by email, or accepting `email_verified: "true"` (a string) as verified.
+- Using a `fetch()` for the start step: the browser must navigate so Google's page shows.
+- A SameSite=Strict state cookie: it is not sent on the redirect back from Google, so every
+  sign-in fails.
+- Leaving local mode on with the port open to the network.
+
+**Exercises.**
+1. Add "Disconnect Google", refusing it when it would leave the account with no sign-in method.
+2. Let a Google-only user set a password, with re-authentication through Google first.
+3. Add a second provider (Microsoft Entra ID) behind the same identity table and compare what
+   changes.
+4. Write a test that proves no token or email reaches the logs during a failed sign-in.
+
+**Interview questions.**
+- What is the difference between OAuth 2.0 and OpenID Connect?
+- Why does PKCE matter even for a server with a client secret?
+- What do `state` and `nonce` each protect against?
+- Which ID token claims must you check, and what goes wrong if you skip `aud`?
+- Why should you not link a social login to an existing account by email alone?
+

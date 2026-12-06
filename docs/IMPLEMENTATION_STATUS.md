@@ -81,6 +81,10 @@ Last updated: 2026-12-06
 | Learning Lab and mission pages | Verified (PR #28) | M18: Vitest (list with skills, submit and feedback), Playwright journey (fail, read feedback, pass, +25 XP), two pages x 5 viewports |
 | Report metrics: readiness, latest result per case, run trend, defect flow per week (user's time zone), median time to close, reopen rate, flaky tests, rule-based findings | Verified (PR #29) | M19: 6 unit tests with hand-worked numbers (time-zone week boundary, drafts and deprecated cases left out, thresholds) |
 | Project report and workspace overview API, Excel/PDF/Word report export | Verified (PR #29) | M19: 2 integration tests (real import plus manual runs and a defect; exports carry the same numbers; formula guard), isolation matrix (+3 routes) |
+| Sign in with Google: OIDC code flow with PKCE, state bound to the browser, nonce, RS256 ID token checks, match by `sub`, no linking by email (ADR 0030) | Tested | M24: 37 unit tests against a fake Google signing real RS256 tokens (audience, issuer, expiry, azp, nonce, wrong key, alg none, HS256 confusion, tampering, key rotation, PKCE RFC vector, open-redirect paths); 21 integration tests (sign-up, return by `sub`, login CSRF, replay, expiry, cancel, unverified email, no takeover of a password account, connect from Account, one-to-one links). Live Google not yet exercised: needs Parth's OAuth client |
+| Password sign-in switch (`PASSWORD_AUTH_ENABLED`) and `/auth/methods` | Tested | M24: integration (403 when off), settings refuse an install with no sign-in method |
+| Local mode: no login page for one person on their own computer, localhost and private clients only | Tested | M24: 5 integration tests (off by default, owner created then reused, existing owner chosen, public client, other host names and LAN address refused, CSRF header needed) |
+| Login page Google button, Account page, local-mode auto entry | Tested | M24: 8 Vitest tests (button and href, Google only, hidden when not set up, callback error text, connect, connected, local entry, refusal) |
 | Flaky test detector: identity, retry, same-build and flip signals, noisy-OR score, verdicts, confidence, causes, next step (ADR 0029) | Tested | M23: 16 unit tests with hand-worked scores (regression vs flaky, retry with little history, browser-specific, 30-run window, quarantine needs confidence) |
 | Flaky tests API, report and overview use the detector | Tested | M23: 2 integration tests (real Playwright import plus manual runs; counts, order, evidence, 404), isolation matrix (+1 route), report and overview tests updated |
 | Flaky test radar page, test-case badges, project-card flaky count | Tested | M23: Vitest (4 radar tests, report link), Playwright journey (import, report finding, radar), radar page x 5 viewports, all local |
@@ -113,7 +117,7 @@ Last updated: 2026-12-06
 
 | # | Criterion | Status | Milestone |
 | --- | --- | --- | --- |
-| 1 | Register and log in | Verified (M4 merged with green CI; register, me, logout checked with curl against uvicorn) | M4 |
+| 1 | Register and log in | Verified (M4 merged with green CI; register, me, logout checked with curl against uvicorn). M24 adds Google sign-in (Tested) beside passwords | M4, M24 |
 | 2 | Native FORGE engine without an external API (as defined in MVP ADR-001) | Verified (M10 to M13 merged with green CI; M22 acceptance test answers knowledge, test-design, count and follow-up questions and runs an approved agent task with all outbound HTTP blocked and no model connected) | M10–M13, M22 |
 | 3 | Conversational context | Verified (M9 merged; M10 adds references to the project in focus) | M9, M10 |
 | 4 | Retrieve relevant QA knowledge | Verified (M11 merged with green CI; search API, assistant skill with citations, Knowledge page; retrieval gate in CI) | M11 |

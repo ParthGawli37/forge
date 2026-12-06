@@ -85,3 +85,7 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Quarantine is a recommendation only; no quarantine flag that leaves a test out of pass rates | Avoids a schema change and a reporting policy decision in M23 (ADR 0029) | Teams want to quarantine from the UI: add a flag with owner and expiry, and show quarantined tests separately in reports | M23 |
 | Flaky detection runs on every radar, report and overview request | One narrow query per project, fine at MVP sizes | Slow overview on many projects: cache per project and invalidate on new results | M23 |
 | OpenAPI JSON stays reachable in production (docs UI is hidden) | Harmless schema, useful for clients | Policy requires hiding it |
+| No way to disconnect Google or set a password on a Google-only account | Keeps M24 to sign-in and connecting; both need re-authentication rules | Users ask, or before a hosted launch | M24 |
+| Google sign-in limiter is in-process, like the login limiters | One backend instance; pending sign-ins are already in Postgres | A second instance is deployed | M24 |
+| Local mode trusts the Host header and private client addresses | Defence in depth for a single-user computer, not authentication | Never: local mode must stay off on any reachable install (documented) | M24 |
+| Google sign-in not yet exercised against the real Google | Needs Parth's OAuth client (external account step) | Parth creates the client; then run the DEPLOYMENT_GUIDE check | M24 |

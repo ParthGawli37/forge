@@ -25,6 +25,7 @@ from forge_app.assistant.router import router as assistant_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
 from forge_app.platform import health
+from forge_app.platform.auth.google import GoogleOidcClient
 from forge_app.platform.auth.router import register_by_ip
 from forge_app.platform.auth.router import router as auth_router
 from forge_app.platform.csrf import CsrfHeaderMiddleware
@@ -75,6 +76,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.assistant = build_engine()
     app.state.planner = build_planner()
     app.state.provider_settings = build_provider_settings(settings)
+    app.state.google_oidc = (
+        GoogleOidcClient(
+            client_id=settings.google_client_id,
+            client_secret=settings.google_client_secret.get_secret_value(),
+            redirect_uri=settings.google_redirect_uri,
+        )
+        if settings.google_enabled
+        and settings.google_client_id
+        and settings.google_client_secret is not None
+        else None
+    )
 
     # Added last runs first: the request id wraps everything, and security headers are added to
     # every response, including CSRF rejections and errors.

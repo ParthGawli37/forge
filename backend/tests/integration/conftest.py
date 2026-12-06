@@ -41,6 +41,7 @@ def reset_rate_limits() -> Iterator[None]:
         auth_router.login_by_ip,
         auth_router.login_by_email,
         auth_router.register_by_ip,
+        auth_router.google_by_ip,
         playwright_api.imports_by_user,
         *limits.ALL,
     ):

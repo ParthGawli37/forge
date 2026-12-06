@@ -39,7 +39,7 @@ async function expectNoHorizontalOverflow(page: Page) {
 
 async function expectTouchTargets(page: Page) {
   const small = await page.evaluate((min) => {
-    return [...document.querySelectorAll<HTMLElement>('button, input, select, textarea, a.button')]
+    return [...document.querySelectorAll<HTMLElement>('button, input, select, textarea, a.button, a.google-button')]
       .filter((el) => el.offsetParent !== null)
       .filter((el) => el.getBoundingClientRect().height < min - 0.5)
       .map((el) => `${el.tagName.toLowerCase()} "${el.textContent?.trim() || el.getAttribute('aria-label')}"`)
@@ -144,9 +144,19 @@ test('login fits the screen', async ({ browser }, info) => {
   const page = await context.newPage()
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Log in to FORGE' })).toBeVisible()
+  // The e2e backend has a (dummy) Google client, so the Google button is part of the check.
+  await expect(page.getByRole('link', { name: 'Continue with Google' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
   if (info.project.use.hasTouch) await expectTouchTargets(page)
   await context.close()
+})
+
+test('account fits the screen', async ({ page }, info) => {
+  await page.goto('/account')
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Connect Google' })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  if (info.project.use.hasTouch) await expectTouchTargets(page)
 })
 
 test('HUD quick actions fit the screen', async ({ page }, info) => {

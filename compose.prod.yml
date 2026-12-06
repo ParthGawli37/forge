@@ -51,6 +51,14 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
       PROVIDER_KEYS_ENCRYPTION_KEY: ${PROVIDER_KEYS_ENCRYPTION_KEY:-}
       ALLOW_PRIVATE_PROVIDER_URLS: ${ALLOW_PRIVATE_PROVIDER_URLS:-false}
+      # Sign-in methods (ADR 0030, docs/DEPLOYMENT_GUIDE.md "Sign in with Google").
+      PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-true}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      # Single-user, no login page. Only for FORGE on your own computer.
+      LOCAL_MODE: ${LOCAL_MODE:-false}
+      LOCAL_OWNER_NAME: ${LOCAL_OWNER_NAME:-Local owner}
       # The API is reachable only from Caddy on the internal network, so trust its
       # X-Forwarded-For (Caddy ignores forwarded headers sent by clients).
       FORWARDED_ALLOW_IPS: "*"

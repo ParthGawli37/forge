@@ -2,6 +2,16 @@
 
 ## 2026-12-06
 
+- M24: sign in with Google and a local mode (Parth's request). "Continue with Google" is the
+  first button on the login page: OpenID Connect with PKCE, the code exchanged server-side,
+  the ID token verified (signature, issuer, audience, expiry, nonce), the flow bound to the
+  browser by a state cookie. Accounts match on Google's account id, and an existing password
+  account is never taken over by email: its owner connects Google from the new Account page.
+  Email and password stay as a fallback and can be switched off. `LOCAL_MODE=true` skips the
+  login page for one person on their own computer (localhost only), as Parth asked while he
+  tries the product. Two tables, one migration. ADR 0030. Creating the Google OAuth client is
+  Parth's step (DEPLOYMENT_GUIDE).
+
 - M23: flaky test detection (Parth's request). Each test's last 30 passed or failed runs,
   manual and imported, give three signals: passed on a retry, both outcomes on one build, and
   result flips beyond the first. A noisy-OR score, fixed thresholds and a small decision policy
