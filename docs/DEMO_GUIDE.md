@@ -31,12 +31,14 @@ demo data.
 For development with live reload, follow the README's "First run" instead.
 
 **No login while you try FORGE (local mode).** Add these lines to `.env.demo` and change
-`HTTP_PORT` so only this computer can reach FORGE:
+`HTTP_PORT` and `HTTPS_PORT` so only this computer can reach FORGE (both ports, or another
+device on your Wi-Fi could reach the other one):
 
 ```bash
 LOCAL_MODE=true
 LOCAL_OWNER_NAME=Your name
 HTTP_PORT=127.0.0.1:8080
+HTTPS_PORT=127.0.0.1:8443
 ```
 
 Then `docker compose -f compose.prod.yml --env-file .env.demo up -d`. Opening

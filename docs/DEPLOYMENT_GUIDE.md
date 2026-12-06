@@ -27,7 +27,7 @@ the frontend with Vite.
 | `GOOGLE_CLIENT_ID` | For Google sign-in | `1234-abc.apps.googleusercontent.com` | From your Google Cloud OAuth client (below). Google is offered only when this, the secret and `PUBLIC_BASE_URL` are all set |
 | `GOOGLE_CLIENT_SECRET` | For Google sign-in | (secret) | Stays on the server; never sent to the browser or logged |
 | `PUBLIC_BASE_URL` | For Google sign-in | `https://forge.example.com` | The address people open FORGE at. The Google redirect URI is `PUBLIC_BASE_URL` + `/api/v1/auth/google/callback` |
-| `LOCAL_MODE` | No | `false` | `true` skips the login page: every visit is the install's owner. Only for one person on their own computer, with the port bound to `127.0.0.1`. Never on a server |
+| `LOCAL_MODE` | No | `false` | `true` skips the login page: every visit is the install's owner. Only for one person on their own computer, with both `HTTP_PORT` and `HTTPS_PORT` bound to `127.0.0.1`. Never on a server |
 | `LOCAL_OWNER_NAME` | No | `Parth` | Name of the owner account local mode creates on an empty database |
 | `SITE_ADDRESS` | For `compose.prod.yml` | `forge.example.com` | Caddy's site address. A domain gets automatic HTTPS (Let's Encrypt); `:80` is for a local check only |
 
