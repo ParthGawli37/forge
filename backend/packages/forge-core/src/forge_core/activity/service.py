@@ -7,6 +7,8 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from functools import cache
+from importlib import resources
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -62,9 +64,28 @@ async def record(
     await db.execute(stmt.on_conflict_do_nothing(index_elements=["workspace_id", "dedupe_key"]))
 
 
+@cache
+def _zone_links() -> dict[str, str]:
+    """Legacy zone name -> current name, from the IANA links in the ``tzdata`` package."""
+    text = resources.files("tzdata.zoneinfo").joinpath("tzdata.zi").read_text(encoding="utf-8")
+    links: dict[str, str] = {}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) == 3 and parts[0] == "L":
+            links[parts[2]] = parts[1]
+    return links
+
+
 def zone(name: str) -> ZoneInfo:
+    """The zone for a browser-supplied IANA name, under its current name.
+
+    Browsers still send legacy names (Chrome on Windows in India sends Asia/Calcutta). Slim
+    Debian images, the API's and Postgres', no longer ship them, so the name is resolved to the
+    current one (Asia/Kolkata) before Python or SQL sees it.
+    """
     try:
-        return ZoneInfo(name)
+        ZoneInfo(name)
+        return ZoneInfo(_zone_links().get(name, name))
     except (ZoneInfoNotFoundError, ValueError):
         raise InvalidError(f"Unknown time zone {name!r}.") from None
 
