@@ -105,3 +105,10 @@ Local agent features beyond the device lab (FR-09 terminal operations and local 
 conversation without a model, notifications, custom roles, SSO, billing, enterprise multi-tenancy,
 mobile automation, recruitment marketplace (MVP scope doc). Each is recorded in [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md)
 or [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md) when its decision is taken.
+
+## Proposed next: product direction (awaiting Parth's approval)
+
+The 7 Dec 2026 audit ([docs/design/product-audit-2026-12.md](design/product-audit-2026-12.md))
+proposes phases P1 Mission engine, P2 Workspace shell, P3 Execution contract and Claude
+Assisted (MCP), P4 Requirements and Documentation Studio, P5 Model routing, P6 Native devices
+(device lab DL1 to DL3), P7 Academy modes. Nothing here is scheduled until Parth approves.
