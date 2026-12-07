@@ -319,8 +319,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Rename Workspace */
-        patch: operations["rename_workspace_api_v1_w__workspace_id__patch"];
+        /**
+         * Update Workspace
+         * @description Rename the workspace or change how much its runs may do without asking.
+         */
+        patch: operations["update_workspace_api_v1_w__workspace_id__patch"];
         trace?: never;
     };
     "/api/v1/w/{workspace_id}/activity": {
@@ -1561,6 +1564,8 @@ export interface components {
             /** Seq */
             seq: number;
         };
+        /** @enum {string} */
+        AutonomyLevel: "assist" | "supervised" | "autonomous";
         /** Body_add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post */
         Body_add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post: {
             /**
@@ -2804,6 +2809,8 @@ export interface components {
         Role: "owner" | "member";
         /** RunCreate */
         RunCreate: {
+            /** @default supervised */
+            autonomy: components["schemas"]["AutonomyLevel"];
             /** Params */
             params: {
                 [key: string]: unknown;
@@ -2817,6 +2824,8 @@ export interface components {
             approvals: components["schemas"]["ApprovalRead"][];
             /** Audit */
             audit: components["schemas"]["AuditRead"][];
+            /** Autonomy */
+            autonomy: string;
             /** Control */
             control: string | null;
             /**
@@ -2853,6 +2862,8 @@ export interface components {
         };
         /** RunRead */
         RunRead: {
+            /** Autonomy */
+            autonomy: string;
             /** Control */
             control: string | null;
             /**
@@ -3439,14 +3450,21 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Max Autonomy */
+            max_autonomy: string;
             /** Name */
             name: string;
             role: components["schemas"]["Role"];
         };
-        /** WorkspaceUpdate */
+        /**
+         * WorkspaceUpdate
+         * @description Owner-only. Either field may be left out.
+         */
         WorkspaceUpdate: {
+            /** Max Autonomy */
+            max_autonomy?: ("assist" | "supervised" | "autonomous") | null;
             /** Name */
-            name: string;
+            name?: string | null;
         };
         /** StepRead */
         forge_app__api__test_runs__StepRead: {
@@ -3459,6 +3477,8 @@ export interface components {
         };
         /** StepRead */
         forge_app__runtime__StepRead: {
+            /** Effect */
+            effect: string;
             /** Ordinal */
             ordinal: number;
             /** Status */
@@ -3987,7 +4007,7 @@ export interface operations {
             };
         };
     };
-    rename_workspace_api_v1_w__workspace_id__patch: {
+    update_workspace_api_v1_w__workspace_id__patch: {
         parameters: {
             query?: never;
             header?: never;

@@ -29,6 +29,7 @@ const RUN = '66666666-6666-4666-8666-666666666666'
 const base = {
   id: RUN,
   task: 'boundary_test_cases',
+  autonomy: 'supervised',
   title: 'Create boundary-value test cases for a numeric field',
   error: null,
   current_activity: null,
@@ -38,7 +39,7 @@ const base = {
   params: {},
 }
 const step = (ordinal: number, status: string, writes = false, summary: string | null = null) => ({
-  ordinal, tool: `t${ordinal}`, why: '', writes, status, summary,
+  ordinal, tool: `t${ordinal}`, why: '', writes, effect: writes ? 'write_reversible' : 'read', status, summary,
 })
 
 describe('run page', () => {
@@ -152,5 +153,48 @@ describe('run page', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Retry from the failed step' }))
     expect((await screen.findByRole('status', { name: 'Run status' })).textContent).toBe('Queued')
     expect(posted()).toEqual(['retry'])
+  })
+})
+
+describe('starting a run', () => {
+  const project = { id: 'p1', name: 'Checkout' }
+  function serve(cap: string, role = 'owner') {
+    const who = { ...me, workspaces: [{ ...me.workspaces[0], role, max_autonomy: cap }] }
+    return mockApi(
+      route('GET', '/api/v1/auth/me', () => json(who)),
+      route('GET', `/api/v1/w/${WS}/runs`, () => json([])),
+      route('GET', `/api/v1/w/${WS}/projects`, () => json({ items: [project], total: 1 })),
+      route('POST', `/api/v1/w/${WS}/runs`, () => json({ ...base, status: 'queued', steps: [], approvals: [], audit: [] }, 201)),
+      route('GET', `/api/v1/w/${WS}/runs/${RUN}`, () => json({ ...base, status: 'queued', steps: [], approvals: [], audit: [] })),
+      route('PATCH', `/api/v1/w/${WS}`, () => json({ ...who.workspaces[0], max_autonomy: 'autonomous' })),
+    )
+  }
+
+  it('offers only the levels the workspace allows and sends the chosen one', async () => {
+    vi.stubGlobal('EventSource', FakeEventSource)
+    const requests = serve('supervised', 'member')
+    const user = userEvent.setup()
+    renderAt(`/w/${WS}/runs`)
+    const autonomous = await screen.findByRole('radio', { name: /Autonomous/ })
+    expect((autonomous as HTMLInputElement).disabled).toBe(true)
+    expect(screen.getByText('A workspace owner can allow this.', { exact: false })).toBeDefined()
+    expect((screen.getByRole('radio', { name: /Supervised/ }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.queryByRole('combobox', { name: /Workspace limit/ })).toBeNull() // members cannot change it
+    await user.click(screen.getByRole('radio', { name: /Assist/ }))
+    await screen.findByRole('option', { name: 'Checkout' })
+    await user.click(screen.getByRole('button', { name: 'Plan run' }))
+    await screen.findByRole('status', { name: 'Run status' })
+    const post = requests.find((r) => r.method === 'POST')
+    expect((await post?.json())?.autonomy).toBe('assist')
+  })
+
+  it('lets an owner raise the workspace limit', async () => {
+    const requests = serve('supervised')
+    renderAt(`/w/${WS}/runs`)
+    const limit = await screen.findByRole('combobox', { name: /Workspace limit/ })
+    await userEvent.setup().selectOptions(limit, 'autonomous')
+    await vi.waitFor(() => expect(requests.some((r) => r.method === 'PATCH')).toBe(true))
+    const patch = requests.find((r) => r.method === 'PATCH')
+    expect(await patch?.json()).toEqual({ max_autonomy: 'autonomous' })
   })
 })

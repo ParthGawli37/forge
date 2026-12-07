@@ -2,6 +2,13 @@
 
 ## 2026-12-07
 
+- M27: autonomy levels. Every tool now declares an effect (read, reversible write, final
+  write, external) and every run an autonomy level (Assist, Supervised, Autonomous). The worker
+  applies the policy in code: Supervised asks once for all planned drafts, Autonomous saves
+  drafts by itself and audits each, and nothing final ever runs without a person. Owners set
+  the workspace limit; the Runs page has the picker. Fixed a bug from M26 where a run approved
+  three times was given up as if it had crashed the worker. ADR 0033.
+
 - Parth approved the audit's plan order. P1 started with M26: agent runs now execute in a
   background worker instead of inside a web request. Postgres is the queue (leases, `SKIP
   LOCKED`, a small claim function), each step is its own transaction, a dead worker's run is

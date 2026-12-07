@@ -379,6 +379,14 @@
         "title": "AuditRead",
         "type": "object"
       },
+      "AutonomyLevel": {
+        "enum": [
+          "assist",
+          "supervised",
+          "autonomous"
+        ],
+        "type": "string"
+      },
       "Body_add_attachment_api_v1_w__workspace_id__defects__defect_id__attachments_post": {
         "properties": {
           "file": {
@@ -3713,6 +3721,10 @@
       },
       "RunCreate": {
         "properties": {
+          "autonomy": {
+            "$ref": "#/components/schemas/AutonomyLevel",
+            "default": "supervised"
+          },
           "params": {
             "additionalProperties": true,
             "maxProperties": 20,
@@ -3748,6 +3760,10 @@
             },
             "title": "Audit",
             "type": "array"
+          },
+          "autonomy": {
+            "title": "Autonomy",
+            "type": "string"
           },
           "control": {
             "anyOf": [
@@ -3827,6 +3843,7 @@
           "task",
           "title",
           "status",
+          "autonomy",
           "error",
           "current_activity",
           "control",
@@ -3842,6 +3859,10 @@
       },
       "RunRead": {
         "properties": {
+          "autonomy": {
+            "title": "Autonomy",
+            "type": "string"
+          },
           "control": {
             "anyOf": [
               {
@@ -3908,6 +3929,7 @@
           "task",
           "title",
           "status",
+          "autonomy",
           "error",
           "current_activity",
           "control",
@@ -5347,6 +5369,10 @@
             "title": "Id",
             "type": "string"
           },
+          "max_autonomy": {
+            "title": "Max Autonomy",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -5358,23 +5384,45 @@
         "required": [
           "id",
           "name",
-          "role"
+          "role",
+          "max_autonomy"
         ],
         "title": "WorkspaceRead",
         "type": "object"
       },
       "WorkspaceUpdate": {
+        "description": "Owner-only. Either field may be left out.",
         "properties": {
+          "max_autonomy": {
+            "anyOf": [
+              {
+                "enum": [
+                  "assist",
+                  "supervised",
+                  "autonomous"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Autonomy"
+          },
           "name": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
-        "required": [
-          "name"
-        ],
         "title": "WorkspaceUpdate",
         "type": "object"
       },
@@ -5403,6 +5451,10 @@
       },
       "forge_app__runtime__StepRead": {
         "properties": {
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
           "ordinal": {
             "title": "Ordinal",
             "type": "integer"
@@ -5440,6 +5492,7 @@
           "tool",
           "why",
           "writes",
+          "effect",
           "status",
           "summary"
         ],
@@ -6164,7 +6217,8 @@
         ]
       },
       "patch": {
-        "operationId": "rename_workspace_api_v1_w__workspace_id__patch",
+        "description": "Rename the workspace or change how much its runs may do without asking.",
+        "operationId": "update_workspace_api_v1_w__workspace_id__patch",
         "parameters": [
           {
             "in": "path",
@@ -6209,7 +6263,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Rename Workspace",
+        "summary": "Update Workspace",
         "tags": [
           "workspaces"
         ]

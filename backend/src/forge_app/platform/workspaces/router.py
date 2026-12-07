@@ -21,7 +21,7 @@ router = APIRouter(tags=["workspaces"])
 @router.get("/workspaces", response_model=list[WorkspaceRead])
 async def list_my_workspaces(user: CurrentUser, db: DbSession) -> list[WorkspaceRead]:
     rows = await repository.list_workspaces_for_user(db, user.id)
-    return [WorkspaceRead(id=ws.id, name=ws.name, role=role) for ws, role in rows]
+    return [WorkspaceRead.of(ws, role) for ws, role in rows]
 
 
 @router.post("/workspaces", response_model=WorkspaceRead, status_code=status.HTTP_201_CREATED)
@@ -30,21 +30,24 @@ async def create_workspace(
 ) -> WorkspaceRead:
     workspace = await service.create_workspace(db, owner=user, name=body.name)
     await db.commit()
-    return WorkspaceRead(id=workspace.id, name=workspace.name, role=Role.OWNER)
+    return WorkspaceRead.of(workspace, Role.OWNER)
 
 
 @router.get("/w/{workspace_id}", response_model=WorkspaceRead)
 async def get_workspace(ctx: WorkspaceCtx, db: DbSession) -> WorkspaceRead:
     for workspace, role in await repository.list_workspaces_for_user(db, ctx.user.id):
         if workspace.id == ctx.workspace_id:
-            return WorkspaceRead(id=workspace.id, name=workspace.name, role=role)
+            return WorkspaceRead.of(workspace, role)
     raise HTTPException(status.HTTP_404_NOT_FOUND, "Workspace not found.")  # pragma: no cover
 
 
 @router.patch("/w/{workspace_id}", response_model=WorkspaceRead)
-async def rename_workspace(body: WorkspaceUpdate, ctx: OwnerCtx, db: DbSession) -> WorkspaceRead:
-    workspace = await service.rename(db, ctx.workspace_id, body.name)
-    return WorkspaceRead(id=workspace.id, name=workspace.name, role=ctx.role)
+async def update_workspace(body: WorkspaceUpdate, ctx: OwnerCtx, db: DbSession) -> WorkspaceRead:
+    """Rename the workspace or change how much its runs may do without asking."""
+    workspace = await service.update(
+        db, ctx.workspace_id, name=body.name, max_autonomy=body.max_autonomy
+    )
+    return WorkspaceRead.of(workspace, ctx.role)
 
 
 @router.get("/w/{workspace_id}/members", response_model=list[MemberRead])

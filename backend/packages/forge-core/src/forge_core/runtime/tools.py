@@ -1,9 +1,15 @@
-"""Tools: the actions a run can take. A tool that ``writes`` always needs approval first."""
+"""Tools: the actions a run can take, each with an ``effect`` that the autonomy policy reads
+(``policy.py``, ADR 0033): ``read`` changes nothing; ``write_reversible`` creates or changes
+something a person can undo (drafts); ``write_final`` is hard to undo (closing, deleting,
+sending); ``external`` reaches outside FORGE (a model, a website, a local agent)."""
 
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
+
+type Effect = Literal["read", "write_reversible", "write_final", "external"]
+EFFECTS: tuple[Effect, ...] = ("read", "write_reversible", "write_final", "external")
 
 
 @dataclass(frozen=True, slots=True)
@@ -35,6 +41,6 @@ class Tool(Protocol):
     @property
     def description(self) -> str: ...
     @property
-    def writes(self) -> bool: ...
+    def effect(self) -> Effect: ...
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput: ...

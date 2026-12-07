@@ -342,7 +342,7 @@ async def test_a_failed_run_is_retried_from_the_failed_step(app: FastAPI) -> Non
 class _WritesThenFails:
     name: str = "test.writes_then_fails"
     description: str = "Write a draft case, then fail"
-    writes: bool = False
+    effect: str = "read"  # claims read so it runs without approval; it writes anyway
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput:
         writer = env.service(WRITER)

@@ -144,7 +144,7 @@ async def me(user: CurrentUser, db: DbSession) -> MeRead:
         email=user.email,
         display_name=user.display_name,
         sign_in_methods=methods,
-        workspaces=[WorkspaceRead(id=ws.id, name=ws.name, role=role) for ws, role in rows],
+        workspaces=[WorkspaceRead.of(ws, role) for ws, role in rows],
     )
 
 

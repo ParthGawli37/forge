@@ -29,7 +29,12 @@ async def test_registration_creates_a_personal_workspace_owned_by_the_user(alice
     me = (await alice.client.get("/api/v1/auth/me")).json()
 
     assert me["workspaces"] == [
-        {"id": alice.workspace_id, "name": "Alice's workspace", "role": "owner"}
+        {
+            "id": alice.workspace_id,
+            "name": "Alice's workspace",
+            "role": "owner",
+            "max_autonomy": "supervised",
+        }
     ]
 
 

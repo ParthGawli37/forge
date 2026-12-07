@@ -2,6 +2,7 @@
 
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_app.platform.auth import repository as users
@@ -9,6 +10,7 @@ from forge_app.platform.auth.models import User
 from forge_app.platform.errors import ConflictError, NotFoundError
 from forge_app.platform.workspaces import repository
 from forge_app.platform.workspaces.models import Membership, Role, Workspace
+from forge_core.runtime import AUTONOMY_LEVELS, Autonomy
 
 
 async def create_workspace(db: AsyncSession, *, owner: User, name: str) -> Workspace:
@@ -25,13 +27,31 @@ def personal_workspace_name(display_name: str) -> str:
     return f"{display_name}'s workspace"[:100]
 
 
-async def rename(db: AsyncSession, workspace_id: uuid.UUID, name: str) -> Workspace:
+async def update(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    *,
+    name: str | None = None,
+    max_autonomy: str | None = None,
+) -> Workspace:
     workspace = await db.get(Workspace, workspace_id)
     if workspace is None:
         raise NotFoundError("Workspace not found.")
-    workspace.name = name
+    if name is not None:
+        workspace.name = name
+    if max_autonomy is not None:
+        workspace.max_autonomy = max_autonomy
     await db.commit()
     return workspace
+
+
+async def max_autonomy(db: AsyncSession, workspace_id: uuid.UUID) -> Autonomy:
+    """The workspace's autonomy cap for new runs; the most careful level if unreadable."""
+    value = await db.scalar(select(Workspace.max_autonomy).where(Workspace.id == workspace_id))
+    for level in AUTONOMY_LEVELS:
+        if level == value:
+            return level
+    return "assist"
 
 
 async def add_member(
