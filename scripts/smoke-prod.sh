@@ -46,6 +46,11 @@ code="$(curl -sS -o /dev/null -w '%{http_code}' -b "$JAR" -H 'content-type: appl
 [ "$code" = 201 ] || fail "create project returned $code"
 echo "ok: register, session cookie, CSRF, project created (migrations and runtime role work)"
 
+# Chrome on Windows in India still sends the legacy name; the slim image must resolve it.
+code="$(curl -sS -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/api/v1/w/$ws/progress?tz=Asia/Calcutta")"
+[ "$code" = 200 ] || fail "progress with the legacy time zone Asia/Calcutta returned $code"
+echo "ok: legacy time zone names resolve in the image"
+
 # 20 failed logins per IP per 5 minutes. A client rotating X-Forwarded-For must still be limited.
 last=""
 for i in $(seq 1 21); do

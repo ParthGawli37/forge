@@ -4,7 +4,7 @@ Statuses: **Not started**, **In progress**, **Implemented** (code exists), **Tes
 (automated tests pass), **Verified** (tests pass in CI on `main` and behaviour was checked by
 running it), **Blocked**. Code existing is never enough for "Tested".
 
-Last updated: 2026-12-06
+Last updated: 2026-12-07
 
 ## Foundation
 
