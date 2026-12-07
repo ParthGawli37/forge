@@ -1354,3 +1354,43 @@ mode guards. Vitest checks the button, Account page and local entry.
 - Which ID token claims must you check, and what goes wrong if you skip `aud`?
 - Why should you not link a social login to an existing account by email alone?
 
+---
+
+## M24 fix: legacy time zone names
+
+**What.** The progress, activity, report and export endpoints take the browser's IANA time zone.
+Chrome on Windows in India sends `Asia/Calcutta`, a legacy name. Both slim Debian 13 images
+(the API's Python and Postgres 18) dropped legacy names into a separate `tzdata-legacy` package,
+so Python raised `ZoneInfoNotFoundError` (422), and once Python knew the name, Postgres failed
+in SQL (500).
+
+**Why this fix.** Installing `tzdata-legacy` in both images would work, but it ties
+correctness to image packaging that changes silently. Instead `zone()` validates the name and
+returns the zone under its current name, using the IANA link lines (`L Asia/Kolkata
+Asia/Calcutta`) in the `tzdata` Python package's `tzdata.zi`. Both Python and Postgres know
+every current name.
+
+**How.** `zoneinfo` looks in the system database first, then in the `tzdata` package. The link
+table is parsed once and cached. Unknown names still return a clear 422.
+
+**Concepts.** IANA zones and links; why a zone name, not a UTC offset, is needed for daylight
+saving; system vs packaged time zone data; the difference between "works on my machine" (full
+tzdata) and a slim image.
+
+**Testing.** Unit tests switch off the system database with `zoneinfo.reset_tzpath(to=[])`, so
+they fail without the packaged data, whatever the CI machine has installed. `smoke-prod.sh`
+calls `/progress?tz=Asia/Calcutta` against the real images, which caught the Postgres half of
+the bug that the unit tests could not.
+
+**Common failures.** Testing on a laptop with full tzdata; fixing only the Python side; passing
+an unvalidated zone name into SQL; comparing zone names as strings after normalising.
+
+**Exercises.**
+1. Find which other legacy names browsers commonly send (`Europe/Kiev`, `US/Pacific`) and add
+   them to the smoke test.
+2. Store the user's zone on their profile in its current name and compare behaviour.
+
+**Interview questions.**
+- Why might a time zone work in development but fail in a container?
+- Why not store a UTC offset instead of a zone name?
+- How would you test code that depends on data installed on the host?

@@ -1,5 +1,14 @@
 # Daily progress
 
+## 2026-12-07
+
+- Launched FORGE in local mode on Parth's computer (Docker Desktop, demo data). Found a real
+  bug: Release readiness said "Progress is unavailable" because Chrome on Windows in India
+  sends the legacy zone name `Asia/Calcutta`, which the Debian 13 images (API and Postgres) no
+  longer ship. Fixed: `forge_core.activity.zone` resolves legacy names to their current name
+  (`Asia/Kolkata`) from the `tzdata` Python package, now a forge-core dependency. The prod
+  smoke test checks a legacy name against the real images.
+
 ## 2026-12-06
 
 - M24: sign in with Google and a local mode (Parth's request). "Continue with Google" is the
