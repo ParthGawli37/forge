@@ -1354,6 +1354,55 @@ mode guards. Vitest checks the button, Account page and local entry.
 - Which ID token claims must you check, and what goes wrong if you skip `aud`?
 - Why should you not link a social login to an existing account by email alone?
 
+## M25: Quick start from a file
+
+**What.** A Quick start panel on Mission control and Projects: drop a file (or press "Browse
+files"), choose a new or existing project, and land on the import preview with the file already
+loaded (ADR 0031).
+
+**Why.** Parth wanted to start work straight from a file he already has. Before, it took five
+steps across three pages. The quick start removes the navigation, not the safety: the preview
+and mapping still come before anything is saved.
+
+**How.** `features/quickstart/fileKind.ts` classifies a file by extension and size (pure,
+unit-tested). `QuickStart.tsx` handles the drop zone (`dragenter`/`dragover` must call
+`preventDefault()` or the browser refuses the drop), a hidden `<input type="file">` opened by a
+real button, and a window-level drop guard while it waits. On "Create project and preview the
+import" it creates the project if asked, puts the `File` in a tiny in-memory hand-off
+(`handoff.ts`), and navigates. The import pages read it with a lazy `useState` initialiser
+(`peekHandoff`, safe to call twice under React StrictMode) and clear it in an effect.
+
+**Concepts.** HTML5 drag and drop and `DataTransfer.types` (check for `'Files'`); why a web
+page cannot search the disk and the OS file picker can; client checks for speed vs server checks
+for trust; passing non-serialisable data between routes; React StrictMode double-invocation and
+why a destructive read in render or an initialiser is a bug.
+
+**Testing.** Unit tests for the file rules and the hand-off. Vitest drives the real route
+table: a synthetic drop with a `dataTransfer`, `user.upload` on the picker, asserting that no
+POST happens before the button and that the preview request runs after navigation. The
+Playwright journey builds a real `DataTransfer` in the page, dispatches `dragover` and `drop`
+on the zone, and imports through the real backend.
+
+**Common failures.**
+- Forgetting `preventDefault()` on `dragover`: `drop` never fires and the browser opens the file.
+- `dragleave` fires when the pointer moves over a child element, so the highlight flickers.
+- Relying on MIME type: Windows often reports CSV as `application/vnd.ms-excel` or nothing.
+- Reading the hand-off destructively in a `useState` initialiser: StrictMode calls it twice and
+  the second call finds nothing.
+- A drop zone that is only a `div`: keyboard and screen reader users need a real button.
+
+**Exercises.**
+1. Accept several files at once and import each spreadsheet into the same project.
+2. Sniff the first bytes (`PK` for xlsx, `{` for JSON) and warn when the extension lies.
+3. Add a "Quick start" command to the Ctrl+K palette that opens the file picker.
+4. Keep the handed-over file across a reload with IndexedDB, and decide when to delete it.
+
+**Interview questions.**
+- Why must client-side file validation always be repeated on the server?
+- How would you make a drag-and-drop interface accessible?
+- What are the trade-offs of passing a File through router state, a global store, or IndexedDB?
+- Why does React StrictMode run some functions twice, and what bugs does that expose?
+
 ---
 
 ## M24 fix: legacy time zone names

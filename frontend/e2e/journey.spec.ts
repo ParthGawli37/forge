@@ -250,6 +250,26 @@ test('a tester imports test cases from a spreadsheet and downloads them as Excel
   await page.getByRole('link', { name: 'View them' }).click()
   await expect(page.getByRole('link', { name: 'Pay by card' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Refund' })).toBeVisible()
+
+  // Quick start: drop the same spreadsheet on the Projects page, into a new project named after it
+  await page.getByRole('link', { name: 'Projects', exact: true }).click()
+  const zone = page.getByTestId('drop-zone')
+  const dropped = await page.evaluateHandle((text) => {
+    const data = new DataTransfer()
+    data.items.add(new File([text], 'login_smoke.csv', { type: 'text/csv' }))
+    return data
+  }, csv)
+  await zone.dispatchEvent('dragover', { dataTransfer: dropped })
+  await zone.dispatchEvent('drop', { dataTransfer: dropped })
+  await expect(page.getByLabel('New project name')).toHaveValue('login smoke')
+  await page.getByRole('button', { name: 'Create project and preview the import' }).click()
+  await expect(page.getByText(/from quick start/)).toBeVisible()
+  await expect(page.getByText('2 test cases with 3 steps; new suites: Payments.')).toBeVisible()
+  await page.getByRole('button', { name: 'Import 2 test cases' }).click()
+  await expect(page.getByText('Imported 2 test cases and created 1 suite(s).')).toBeVisible()
+  await page.getByRole('link', { name: 'View them' }).click()
+  await expect(page.getByRole('heading', { name: 'login smoke' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Pay by card' })).toBeVisible()
   expect(problems).toEqual([])
 })
 

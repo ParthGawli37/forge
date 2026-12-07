@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
 import { localTimeZone } from '../activity/time'
+import { clearHandoff, handoffKey, peekHandoff } from '../quickstart/handoff'
 
 type Preview = Schemas['ImportPreviewRead']
 type Mapping = Record<string, number | null>
@@ -51,7 +52,10 @@ export function TransferPage() {
   const exportQuery = new URLSearchParams({ format, tz: localTimeZone(), ...(status ? { status } : {}) })
   const exportHref = `/api/v1/w/${workspaceId}/projects/${projectId}/export?${exportQuery.toString()}`
 
-  const [file, setFile] = useState<File | null>(null)
+  // a file handed over by the quick start is used straight away (still nothing is saved)
+  const handed = handoffKey('cases', projectId)
+  const [file, setFile] = useState<File | null>(() => peekHandoff(handed))
+  const [fromQuickStart, setFromQuickStart] = useState(() => peekHandoff(handed) !== null)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [done, setDone] = useState<Schemas['ImportResultRead'] | null>(null)
   const check = useMutation({
@@ -82,7 +86,16 @@ export function TransferPage() {
     },
   })
 
+  useEffect(() => {
+    const upload = peekHandoff(handed)
+    if (!upload) return
+    clearHandoff(handed)
+    check.mutate({ upload, mapping: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the handed-over file
+  }, [handed])
+
   const choose = (e: ChangeEvent<HTMLInputElement>) => {
+    setFromQuickStart(false)
     const upload = e.target.files?.[0] ?? null
     setFile(upload)
     setPreview(null)
@@ -145,6 +158,11 @@ export function TransferPage() {
           Spreadsheet file
           <input type="file" accept=".xlsx,.csv" onChange={choose} />
         </label>
+        {fromQuickStart && file && (
+          <p className="muted">
+            Using <strong>{file.name}</strong> from quick start. Choose another file above to replace it.
+          </p>
+        )}
         {check.isPending && <p role="status">Reading the file…</p>}
         <ErrorNote error={check.error ?? save.error} />
         {done && (

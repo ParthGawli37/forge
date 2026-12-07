@@ -7,18 +7,19 @@ import { ErrorNote } from '../../components/ErrorNote'
 import { useFx } from '../../components/fx/fxContext'
 import { useWorkspaceStats } from '../dashboard/useWorkspaceStats'
 import { percent } from '../test-runs/format'
+import { QuickStart } from '../quickstart/QuickStart'
 
 /** The projects page: the same panel as on the dashboard, as the page's main heading. */
 export function ProjectsPage() {
   return (
     <section>
-      <ProjectsPanel heading="h1" />
+      <ProjectsPanel heading="h1" quickStart />
     </section>
   )
 }
 
 /** Lists the workspace's projects as cards with their readiness, and creates new ones. */
-export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
+export function ProjectsPanel({ heading: Heading, quickStart = false }: { heading: 'h1' | 'h2'; quickStart?: boolean }) {
   const { workspaceId = '' } = useParams()
   const queryClient = useQueryClient()
   const fx = useFx()
@@ -57,6 +58,7 @@ export function ProjectsPanel({ heading: Heading }: { heading: 'h1' | 'h2' }) {
   return (
     <>
       <Heading>Projects</Heading>
+      {quickStart && <QuickStart />}
       <form className="panel inline-form" onSubmit={submit} aria-label="New project">
         <input
           aria-label="Project name"

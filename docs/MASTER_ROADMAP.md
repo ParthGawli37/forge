@@ -41,6 +41,7 @@ Each milestone is one pull request that leaves `main` green.
 | M22 | Final review: acceptance criteria check (criterion 2 proved with outbound HTTP blocked), MVP completion report, demo guide walked through on the production stack | Verified (PR #32) |
 | M23 | Flaky test detection: scores each test's history from manual and imported runs (retry, same-build and flip signals), verdicts, likely causes and next steps; Flaky test radar page, test-case badges, project-card count, report uses the same detector (Parth, 6 Dec 2026; ADR 0029) | Tested |
 | M24 | Sign in with Google (OIDC, PKCE, server-side; connect from Account; no linking by email), password switch, single-user local mode for localhost (Parth, 6 Dec 2026; ADR 0030) | Tested |
+| M25 | Quick start from a file: drag and drop or browse (system file picker) on Mission control and Projects, new or existing project, hands the file to the existing spreadsheet or Playwright import preview (Parth, 7 Dec 2026; ADR 0031) | Tested |
 
 ## Phase 3: walking skeleton
 

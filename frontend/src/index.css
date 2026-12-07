@@ -678,3 +678,41 @@ pre.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
   .flaky-top { flex-direction: column; }
   .flaky-score { justify-items: start; text-align: left; }
 }
+
+/* ---------- quick start: drop a file or browse for one (ADR 0031) ---------- */
+.quick-start { margin-bottom: 1.25rem; }
+.quick-start h2 { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; }
+.quick-start h2 .icon { color: var(--cyan); }
+.drop-zone {
+  display: grid; justify-items: center; gap: 0.45rem; text-align: center;
+  padding: 1.5rem 1rem; border: 2px dashed var(--line-strong); border-radius: var(--radius);
+  background: radial-gradient(ellipse at 50% 0%, rgb(34 211 238 / 0.07), transparent 70%);
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.drop-zone p { margin: 0; }
+.drop-zone.over {
+  border-color: var(--cyan); background-color: rgb(34 211 238 / 0.08); box-shadow: var(--glow); transform: scale(1.01);
+}
+.drop-title { font-weight: 600; font-size: 1.05rem; }
+.drop-zone button { display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--tap); }
+.drop-icon {
+  display: inline-grid; place-items: center; width: 2.75rem; height: 2.75rem; flex: none;
+  border-radius: 12px; color: var(--cyan); background: rgb(34 211 238 / 0.1); border: 1px solid rgb(34 211 238 / 0.3);
+}
+.drop-icon .icon { width: 1.4rem; height: 1.4rem; }
+.quick-form { display: grid; gap: 0.75rem; }
+.quick-form > p { margin: 0; }
+.quick-form > button[type='submit'] { justify-self: start; min-height: var(--tap); }
+.quick-form label:not(.choice) input, .quick-form label select { width: 100%; }
+.picked { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.picked > div { flex: 1 1 12rem; min-width: 0; }
+.picked p { margin: 0; }
+.picked-name { font-weight: 600; overflow-wrap: anywhere; }
+.target { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.choice { flex-direction: row; align-items: center; gap: 0.5rem; min-height: var(--tap); cursor: pointer; color: var(--text); font-size: 0.95rem; }
+.choice input { width: 1.15rem; height: 1.15rem; min-height: 0; padding: 0; margin: 0; flex: none; box-shadow: none; accent-color: var(--cyan); }
+.quick-form label:not(.choice) { max-width: 32rem; }
+@media (max-width: 640px) {
+  .drop-zone { padding: 1.1rem 0.75rem; }
+  .quick-form > button[type='submit'] { justify-self: stretch; }
+}

@@ -2,6 +2,14 @@
 
 ## 2026-12-07
 
+- M25: quick start from a file (Parth's request). Mission control and Projects now open with a
+  Quick start panel: drag a file onto it (or anywhere on the page) or press "Browse files" for
+  the system file picker, which has its own search. Excel or CSV test cases and Playwright
+  JSON reports are recognised at once; PDF and Word get a clear "not imported yet" note. Pick a
+  new project (named from the file) or an existing one, and FORGE opens the matching import
+  preview with the file already loaded. Nothing is saved until you confirm there. Frontend
+  only, reuses the M13c and M17 imports. ADR 0031.
+
 - Launched FORGE in local mode on Parth's computer (Docker Desktop, demo data). Found a real
   bug: Release readiness said "Progress is unavailable" because Chrome on Windows in India
   sends the legacy zone name `Asia/Calcutta`, which the Debian 13 images (API and Postgres) no
