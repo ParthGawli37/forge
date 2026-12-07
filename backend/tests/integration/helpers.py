@@ -31,3 +31,8 @@ async def register_actor(app: FastAPI, name: str) -> Actor:
     return Actor(
         client=client, user_id=me["id"], workspace_id=me["workspaces"][0]["id"], email=email
     )
+
+
+async def drain_runs(app: FastAPI) -> None:
+    """Let the run worker execute every queued run (the tests turn its background task off)."""
+    await app.state.run_worker.drain()

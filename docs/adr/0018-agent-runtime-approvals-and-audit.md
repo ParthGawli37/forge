@@ -1,6 +1,6 @@
 # ADR 0018: Agent runtime with HTN-lite planning, approval before writes, and an audit log
 
-- Status: Accepted
+- Status: Accepted; execution model superseded by ADR 0032 (runs now execute in a background worker)
 - Date: 2026-12-05
 
 ## Context

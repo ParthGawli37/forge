@@ -9,7 +9,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from tests.integration.helpers import register_actor
+from tests.integration.helpers import drain_runs, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
@@ -57,9 +57,13 @@ async def test_assistant_and_agent_work_with_all_outbound_http_blocked(
             "params": {"project": "Checkout", "field": "Quantity", "min": 1, "max": 10},
         },
     )
-    assert run.json()["status"] == "awaiting_approval"
-    approved = await ada.client.post(f"{ws}/runs/{run.json()['id']}/approve")
-    assert approved.status_code == 200 and approved.json()["status"] == "succeeded"
+    await drain_runs(app)
+    run_url = f"{ws}/runs/{run.json()['id']}"
+    assert (await ada.client.get(run_url)).json()["status"] == "awaiting_approval"
+    approved = await ada.client.post(f"{run_url}/approve")
+    assert approved.status_code == 200
+    await drain_runs(app)
+    assert (await ada.client.get(run_url)).json()["status"] == "succeeded"
     cases = (await ada.client.get(f"{ws}/projects/{project['id']}/test-cases")).json()
     assert cases["total"] > 1
 

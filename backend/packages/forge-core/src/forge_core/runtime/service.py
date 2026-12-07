@@ -1,20 +1,28 @@
-"""Run use cases: start, approve, reject, cancel, read. This service commits.
+"""Run use cases: start, execute (in the worker), approve, reject, pause, resume, cancel,
+retry, read. This service commits.
 
-Execution: steps run in order. A read-only step runs immediately. Before a step that writes,
-the run stops at ``awaiting_approval`` with a pending approval request showing exactly what
-will happen (arguments resolved). Approving runs that step and continues; rejecting ends the
-run and skips the rest. A failing step fails the run with a plain message.
+Starting a run only plans it and stores it as ``queued`` (ADR 0032). A background worker
+claims it (``worker.py``) and calls ``execute_run``, which runs one step per transaction, so a
+crash loses at most the step in flight and its writes roll back with it. A read-only step runs
+at once. Before a step that writes, the run stops at ``awaiting_approval`` with a pending
+approval request showing exactly what will happen (arguments resolved). Approving queues the
+run again and the worker runs that step; rejecting ends the run and skips the rest. A failing
+step fails the run with a plain message; ``retry`` queues it again from that step.
 
-Who may decide: the person who started the run, or a workspace owner (``can_decide``, from
-the host). Every transition is written to the audit log in the same transaction.
+A person can pause or cancel a queued or running run. A running run honours the request
+between steps (``control``), never in the middle of one.
+
+Who may decide or control: the person who started the run, or a workspace owner
+(``is_owner``, from the host). Every transition is written to the audit log in the same
+transaction.
 """
 
 import logging
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,8 +36,12 @@ from forge_core.runtime.tools import ToolEnv
 logger = logging.getLogger(__name__)
 SUBJECT_RUN = "agent_run"
 MAX_PREVIEW = 4000
+MAX_ATTEMPTS = 3  # claims of one run before it is failed: a step that kills the worker
+LEASE_SECONDS = 60
+SETTLED = ("succeeded", "failed", "rejected", "cancelled")
 
 type EnvFactory = Callable[[], ToolEnv]
+type Control = Literal["pause", "resume", "cancel", "retry"]
 
 
 @dataclass(frozen=True)
@@ -69,6 +81,7 @@ async def start_run(
     task: str,
     params: Mapping[str, Any],
 ) -> RunDetail:
+    """Plan and queue. Nothing runs here; the worker picks the run up."""
     steps = planner.plan(task, params)  # InvalidError on bad parameters: nothing is stored
     method = planner.methods[task]
     run = AgentRun(
@@ -77,7 +90,8 @@ async def start_run(
         task=task,
         title=method.description[:200],
         params=dict(params),
-        status="running",
+        status="queued",
+        current_activity="Waiting to start",
     )
     db.add(run)
     await db.flush()
@@ -95,8 +109,6 @@ async def start_run(
             )
         )
     audit(db, env.workspace_id, env.user_id, "run.started", SUBJECT_RUN, run.id, {"task": task})
-    await db.flush()
-    await _advance(db, planner, env, run)
     await db.commit()
     return await get_run(db, env.workspace_id, run.id)
 
@@ -110,50 +122,117 @@ async def _steps(db: AsyncSession, run: AgentRun) -> list[AgentStep]:
     return list(rows)
 
 
-async def _advance(
-    db: AsyncSession, planner: Planner, env: ToolEnv, run: AgentRun, approved: int | None = None
-) -> None:
-    """Run pending steps until the run finishes or needs approval."""
-    steps = await _steps(db, run)
-    outputs: list[Mapping[str, Any]] = [s.output or {} for s in steps]
-    for step in steps:
-        if step.status == "succeeded":
-            continue
-        if step.status not in ("pending", "awaiting_approval"):
-            break
-        try:
-            args = resolve(step.args, outputs)
-        except DomainError as exc:
-            _fail(db, env, run, step, exc.message)
-            return
-        if step.writes and step.ordinal != approved:
-            await _request_approval(db, planner, env, run, step, args)
-            return
-        try:
-            result = await planner.tool(step.tool).run(env, args)
-        except DomainError as exc:
-            _fail(db, env, run, step, exc.message)
-            return
-        except Exception:
-            logger.exception("tool failed", extra={"tool": step.tool, "run_id": str(run.id)})
-            _fail(db, env, run, step, "The step failed unexpectedly. The error was logged.")
-            return
-        step.status, step.summary, step.output = "succeeded", result.summary, dict(result.data)
-        outputs[step.ordinal] = step.output
-        audit(
-            db,
-            env.workspace_id,
-            env.user_id,
-            "step.succeeded",
-            SUBJECT_RUN,
-            run.id,
-            {"step": step.ordinal, "tool": step.tool, "summary": result.summary},
+async def _approved_steps(db: AsyncSession, run: AgentRun) -> set[int]:
+    rows = await db.scalars(
+        select(ApprovalRequest).where(
+            ApprovalRequest.workspace_id == run.workspace_id,
+            ApprovalRequest.subject_type == SUBJECT_RUN,
+            ApprovalRequest.subject_id == run.id,
+            ApprovalRequest.status == "approved",
         )
-    run.status = "succeeded"
-    audit(db, env.workspace_id, env.user_id, "run.succeeded", SUBJECT_RUN, run.id)
+    )
+    return {int(a.details["step"]) for a in rows}
+
+
+async def execute_run(
+    db: AsyncSession,
+    planner: Planner,
+    env: ToolEnv,
+    run_id: uuid.UUID,
+    *,
+    lease_seconds: int = LEASE_SECONDS,
+) -> None:
+    """Worker entry: run steps of a claimed run until it settles, needs approval or is
+    paused. One transaction per step; the run row is locked at each step boundary so a pause
+    or cancel request and the next step never interleave."""
+    while await _execute_next(db, planner, env, run_id, lease_seconds):
+        pass
+
+
+async def _execute_next(
+    db: AsyncSession, planner: Planner, env: ToolEnv, run_id: uuid.UUID, lease_seconds: int
+) -> bool:
+    """Do one thing and commit. True when there is more to do."""
+    run = await _locked_run(db, env.workspace_id, run_id)
+    if run.status != "running":
+        await db.commit()
+        return False
+    actor = run.created_by
+    if run.control is not None:
+        action = run.control
+        run.control = None
+        _release(run)
+        if action == "cancel":
+            await _cancel(db, run, actor)
+        else:
+            run.status, run.current_activity = "paused", "Paused"
+            audit(db, run.workspace_id, actor, "run.paused", SUBJECT_RUN, run.id)
+        await db.commit()
+        return False
+    if run.attempts > MAX_ATTEMPTS:
+        _release(run)
+        run.status, run.current_activity = "failed", None
+        run.error = "The run stopped the worker several times and was given up."
+        audit(db, run.workspace_id, actor, "run.failed", SUBJECT_RUN, run.id, {"error": run.error})
+        await db.commit()
+        return False
+    steps = await _steps(db, run)
+    step = next((s for s in steps if s.status in ("pending", "awaiting_approval")), None)
+    if step is None:
+        await _succeed(db, run)
+        await db.commit()
+        return False
+    outputs: list[Mapping[str, Any]] = [s.output or {} for s in steps]
+    try:
+        args = resolve(step.args, outputs)
+    except DomainError as exc:
+        _fail(db, run, step, exc.message)
+        await db.commit()
+        return False
+    tool = planner.tool(step.tool)
+    if step.writes and step.ordinal not in await _approved_steps(db, run):
+        await _request_approval(db, run, step, describe(tool.description, step.why, args))
+        await db.commit()
+        return False
+    run.current_activity = f"{tool.description} (step {step.ordinal + 1} of {len(steps)})"[:300]
+    run.lease_until = datetime.now(UTC) + timedelta(seconds=lease_seconds)
+    try:
+        async with db.begin_nested():  # the tool's writes roll back if it fails
+            result = await tool.run(env, args)
+    except DomainError as exc:
+        _fail(db, run, step, exc.message)
+        await db.commit()
+        return False
+    except Exception:
+        logger.exception("tool failed", extra={"tool": step.tool, "run_id": str(run.id)})
+        _fail(db, run, step, "The step failed unexpectedly. The error was logged.")
+        await db.commit()
+        return False
+    step.status, step.summary, step.output = "succeeded", result.summary, dict(result.data)
+    audit(
+        db,
+        run.workspace_id,
+        actor,
+        "step.succeeded",
+        SUBJECT_RUN,
+        run.id,
+        {"step": step.ordinal, "tool": step.tool, "summary": result.summary},
+    )
+    await db.commit()
+    return True
+
+
+def _release(run: AgentRun) -> None:
+    run.lease_until = None
+
+
+async def _succeed(db: AsyncSession, run: AgentRun) -> None:
+    _release(run)
+    run.status, run.current_activity = "succeeded", None
+    audit(db, run.workspace_id, run.created_by, "run.succeeded", SUBJECT_RUN, run.id)
     await activity.record(
         db,
-        workspace_id=env.workspace_id,
+        workspace_id=run.workspace_id,
         user_id=run.created_by,
         kind="run.succeeded",
         title=f"Agent run finished: {run.title}",
@@ -164,13 +243,14 @@ async def _advance(
     )
 
 
-def _fail(db: AsyncSession, env: ToolEnv, run: AgentRun, step: AgentStep, message: str) -> None:
+def _fail(db: AsyncSession, run: AgentRun, step: AgentStep, message: str) -> None:
+    _release(run)
     step.status, step.summary = "failed", message
-    run.status, run.error = "failed", message
+    run.status, run.error, run.current_activity = "failed", message, None
     audit(
         db,
-        env.workspace_id,
-        env.user_id,
+        run.workspace_id,
+        run.created_by,
         "run.failed",
         SUBJECT_RUN,
         run.id,
@@ -178,20 +258,13 @@ def _fail(db: AsyncSession, env: ToolEnv, run: AgentRun, step: AgentStep, messag
     )
 
 
-async def _request_approval(
-    db: AsyncSession,
-    planner: Planner,
-    env: ToolEnv,
-    run: AgentRun,
-    step: AgentStep,
-    args: Mapping[str, Any],
-) -> None:
-    tool = planner.tool(step.tool)
-    preview = describe(tool.description, step.why, args)
+async def _request_approval(db: AsyncSession, run: AgentRun, step: AgentStep, preview: str) -> None:
+    _release(run)
     step.status = "awaiting_approval"
     run.status = "awaiting_approval"
+    run.current_activity = "Waiting for your approval"
     approval = ApprovalRequest(
-        workspace_id=env.workspace_id,
+        workspace_id=run.workspace_id,
         subject_type=SUBJECT_RUN,
         subject_id=run.id,
         requested_by=run.created_by,
@@ -203,13 +276,39 @@ async def _request_approval(
     await db.flush()
     audit(
         db,
-        env.workspace_id,
-        env.user_id,
+        run.workspace_id,
+        run.created_by,
         "approval.requested",
         SUBJECT_RUN,
         run.id,
         {"step": step.ordinal, "approval_id": str(approval.id)},
     )
+
+
+async def _cancel(db: AsyncSession, run: AgentRun, actor: uuid.UUID) -> None:
+    run.status, run.current_activity, run.control = "cancelled", None, None
+    _release(run)
+    for step in await _steps(db, run):
+        if step.status in ("pending", "awaiting_approval"):
+            step.status = "skipped"
+    for approval in await _approvals(db, run, status="pending"):
+        approval.status = "withdrawn"
+        approval.decided_by, approval.decided_at = actor, datetime.now(UTC)
+    audit(db, run.workspace_id, actor, "run.cancelled", SUBJECT_RUN, run.id)
+
+
+async def _approvals(
+    db: AsyncSession, run: AgentRun, *, status: str | None = None
+) -> list[ApprovalRequest]:
+    query = select(ApprovalRequest).where(
+        ApprovalRequest.workspace_id == run.workspace_id,
+        ApprovalRequest.subject_type == SUBJECT_RUN,
+        ApprovalRequest.subject_id == run.id,
+    )
+    if status is not None:
+        query = query.where(ApprovalRequest.status == status)
+    rows = await db.scalars(query.order_by(ApprovalRequest.created_at, ApprovalRequest.id))
+    return list(rows)
 
 
 def describe(description: str, why: str, args: Mapping[str, Any]) -> str:
@@ -252,28 +351,32 @@ async def _locked_run(db: AsyncSession, workspace_id: uuid.UUID, run_id: uuid.UU
         select(AgentRun)
         .where(AgentRun.workspace_id == workspace_id, AgentRun.id == run_id)
         .with_for_update()
+        .execution_options(populate_existing=True)
     )
     if run is None:
         raise NotFoundError("Run not found.")
     return run
 
 
+def _check_may_decide(run: AgentRun, user_id: uuid.UUID, is_owner: bool) -> None:
+    if not (is_owner or run.created_by == user_id):
+        raise ForbiddenError(
+            "Only the person who started this run or a workspace owner can decide."
+        )
+
+
 async def decide(
     db: AsyncSession,
-    planner: Planner,
     env: ToolEnv,
     run_id: uuid.UUID,
     *,
     approve: bool,
     is_owner: bool,
 ) -> RunDetail:
-    """Approve (run the step and continue) or reject (end the run). Row locks make a double
-    click or two approvers at once safe: the second sees no pending request."""
+    """Approve (queue the run so the worker runs the step) or reject (end the run). Row locks
+    make a double click or two approvers at once safe: the second sees no pending request."""
     run = await _locked_run(db, env.workspace_id, run_id)
-    if not (is_owner or run.created_by == env.user_id):
-        raise ForbiddenError(
-            "Only the person who started this run or a workspace owner can decide."
-        )
+    _check_may_decide(run, env.user_id, is_owner)
     approval = await _pending_approval(db, run)
     approval.status = "approved" if approve else "rejected"
     approval.decided_by, approval.decided_at = env.user_id, datetime.now(UTC)
@@ -299,14 +402,61 @@ async def decide(
             xp=activity.XP_APPROVAL_APPROVED,
             dedupe_key=f"approval:{approval.id}",
         )
-        run.status = "running"
-        await _advance(db, planner, env, run, approved=step_no)
+        run.status, run.current_activity = "queued", "Approved, waiting to continue"
     else:
-        run.status = "rejected"
+        run.status, run.current_activity = "rejected", None
         for step in await _steps(db, run):
             if step.status in ("pending", "awaiting_approval"):
                 step.status = "skipped"
         audit(db, env.workspace_id, env.user_id, "run.rejected", SUBJECT_RUN, run.id)
+    await db.commit()
+    return await get_run(db, env.workspace_id, run.id)
+
+
+async def control_run(
+    db: AsyncSession,
+    env: ToolEnv,
+    run_id: uuid.UUID,
+    action: Control,
+    *,
+    is_owner: bool,
+) -> RunDetail:
+    """Pause, resume, cancel or retry. A running run is asked to pause or cancel and does so
+    between steps; everything else changes at once."""
+    run = await _locked_run(db, env.workspace_id, run_id)
+    _check_may_decide(run, env.user_id, is_owner)
+    actor = env.user_id
+    if action == "pause":
+        if run.status == "queued":
+            run.status, run.current_activity = "paused", "Paused"
+            audit(db, run.workspace_id, actor, "run.paused", SUBJECT_RUN, run.id)
+        elif run.status == "running":
+            run.control = "pause"
+            audit(db, run.workspace_id, actor, "run.pause_requested", SUBJECT_RUN, run.id)
+        else:
+            raise ConflictError("Only a queued or running run can be paused.")
+    elif action == "resume":
+        if run.status != "paused":
+            raise ConflictError("Only a paused run can be resumed.")
+        run.status, run.current_activity = "queued", "Waiting to continue"
+        audit(db, run.workspace_id, actor, "run.resumed", SUBJECT_RUN, run.id)
+    elif action == "cancel":
+        if run.status in SETTLED:
+            raise ConflictError("This run has already finished.")
+        if run.status == "running":
+            run.control = "cancel"
+            audit(db, run.workspace_id, actor, "run.cancel_requested", SUBJECT_RUN, run.id)
+        else:
+            await _cancel(db, run, actor)
+    else:  # retry
+        if run.status != "failed":
+            raise ConflictError("Only a failed run can be retried.")
+        for step in await _steps(db, run):
+            if step.status == "failed":
+                step.status, step.summary = "pending", None
+        run.status, run.error, run.attempts = "queued", None, 0
+        run.current_activity = "Waiting to retry"
+        audit(db, run.workspace_id, actor, "run.retried", SUBJECT_RUN, run.id)
     await db.commit()
     return await get_run(db, env.workspace_id, run.id)
 
@@ -329,16 +479,7 @@ async def get_run(db: AsyncSession, workspace_id: uuid.UUID, run_id: uuid.UUID) 
     )
     if run is None:
         raise NotFoundError("Run not found.")
-    approvals = await db.scalars(
-        select(ApprovalRequest)
-        .where(
-            ApprovalRequest.workspace_id == workspace_id,
-            ApprovalRequest.subject_type == SUBJECT_RUN,
-            ApprovalRequest.subject_id == run.id,
-        )
-        .order_by(ApprovalRequest.created_at, ApprovalRequest.id)
-    )
-    return RunDetail(run, await _steps(db, run), list(approvals))
+    return RunDetail(run, await _steps(db, run), await _approvals(db, run))
 
 
 async def audit_log(
@@ -348,5 +489,22 @@ async def audit_log(
         select(AuditEvent)
         .where(AuditEvent.workspace_id == workspace_id, AuditEvent.subject_id == subject_id)
         .order_by(AuditEvent.seq)
+    )
+    return list(rows)
+
+
+async def audit_since(
+    db: AsyncSession, workspace_id: uuid.UUID, subject_id: uuid.UUID, after_seq: int
+) -> Sequence[AuditEvent]:
+    """Audit events after a sequence number, oldest first: the live progress feed."""
+    rows = await db.scalars(
+        select(AuditEvent)
+        .where(
+            AuditEvent.workspace_id == workspace_id,
+            AuditEvent.subject_id == subject_id,
+            AuditEvent.seq > after_seq,
+        )
+        .order_by(AuditEvent.seq)
+        .limit(200)
     )
     return list(rows)

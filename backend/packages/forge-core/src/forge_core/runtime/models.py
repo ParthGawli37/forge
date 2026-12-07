@@ -2,6 +2,10 @@
 
 A run has ordered steps; a step that writes gets an approval request; every transition is an
 audit event. Audit events are append-only by convention (no update or delete code path).
+
+Runs execute in a background worker (ADR 0032): a ``queued`` run is claimed with a lease, its
+steps run one transaction each, and ``control`` asks a running run to pause or cancel between
+steps.
 """
 
 import uuid
@@ -16,10 +20,12 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Identity,
     Index,
+    Integer,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -28,7 +34,9 @@ from forge_core.conversation.models import HOST_USERS, HOST_WORKSPACES
 from forge_core.db import Base
 
 RUN_STATUSES = (
+    "queued",
     "running",
+    "paused",
     "awaiting_approval",
     "succeeded",
     "failed",
@@ -36,7 +44,10 @@ RUN_STATUSES = (
     "cancelled",
 )
 STEP_STATUSES = ("pending", "awaiting_approval", "succeeded", "failed", "skipped")
-APPROVAL_STATUSES = ("pending", "approved", "rejected")
+APPROVAL_STATUSES = ("pending", "approved", "rejected", "withdrawn")
+CONTROLS = ("pause", "cancel")
+# Runs a worker may hold; a lease that runs out means the worker died and the run is reclaimed.
+ACTIVE_STATUSES = ("queued", "running")
 
 
 def _in(column: str, values: tuple[str, ...]) -> str:
@@ -48,7 +59,13 @@ class AgentRun(Base):
     __table_args__ = (
         UniqueConstraint("workspace_id", "id"),
         CheckConstraint(_in("status", RUN_STATUSES), name="status"),
+        CheckConstraint(_in("control", CONTROLS), name="control"),
         Index("ix_core_agent_runs_recent", "workspace_id", "created_at"),
+        Index(
+            "ix_core_agent_runs_active",
+            "updated_at",
+            postgresql_where=text(_in("status", ACTIVE_STATUSES)),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -59,6 +76,12 @@ class AgentRun(Base):
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(20))
     error: Mapped[str | None] = mapped_column(Text)
+    # What the worker is doing now, in words a person reads ("Designing boundary cases").
+    current_activity: Mapped[str | None] = mapped_column(String(300))
+    # A request from a person to a running run, honoured between steps.
+    control: Mapped[str | None] = mapped_column(String(10))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

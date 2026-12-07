@@ -33,6 +33,10 @@ OWNER_ONLY = {
 AUTHOR_OR_OWNER = {
     ("POST", f"{W}/runs/{{run_id}}/approve"),
     ("POST", f"{W}/runs/{{run_id}}/reject"),
+    ("POST", f"{W}/runs/{{run_id}}/pause"),
+    ("POST", f"{W}/runs/{{run_id}}/resume"),
+    ("POST", f"{W}/runs/{{run_id}}/cancel"),
+    ("POST", f"{W}/runs/{{run_id}}/retry"),
     ("DELETE", f"{W}/defects/{{defect_id}}"),
     ("DELETE", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}"),
 }

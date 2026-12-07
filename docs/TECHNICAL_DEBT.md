@@ -44,9 +44,11 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Bug capture copies a report; nothing is stored | Defects arrive in M16 | M16: turn the capture into a draft defect with an attachment | M10c |
 | Device lab streams use the agent's fixed loopback port 47821 (CSP lists it) | A fixed port keeps the CSP strict | Port conflicts are reported; then add a small port range to the CSP | DL0 |
 | Lite-mode detection uses hardwareConcurrency and deviceMemory (Chromium only) | Cheap heuristic | Measure frame times instead if users report jank | M10d |
-| Plans are fixed at creation; no re-planning or retry after a failed step | Runs are short and deterministic | Runs call slow or flaky external systems | M13 |
-| Runs execute inside the HTTP request | Milliseconds today | A tool takes seconds: move execution to a worker queue | M13 |
-| No cancel endpoint for a run waiting for approval (reject covers it) | Reject has the same effect | Users ask to cancel without "rejecting" | M13 |
+| Plans are fixed at creation; no re-planning (retry from the failed step exists since M26) | Runs are short and deterministic | Runs call slow or flaky external systems | M13 |
+| A pause or cancel request waits for the current step's row lock | Steps take milliseconds | Long tools (local agent, model calls): check the request inside the tool or run outside the lock | M26 |
+| Each open run event stream polls Postgres every 0.5 s | A few watchers | Many concurrent watchers: `LISTEN/NOTIFY` from the audit insert | M26 |
+| `core_claim_agent_runs` is executable by PUBLIC (function default) | Only the owner and runtime roles exist; the function returns ids only | A database shared with other roles: revoke from PUBLIC and grant to the runtime role in `create_app_role.sql` | M26 |
+| The worker runs inside each API process | One process today; leases make several safe | Heavy or slow tools: add a separate worker process from the same image | M26 |
 | Chat can start only boundary-case runs; pairwise needs the Runs API or page | Parameter syntax is awkward in chat | Add a guided multi-turn form for pairwise | M13 |
 | Achievement stats load every case row of a workspace to check step completeness | Simple and exact for thousands of cases | Workspaces reach tens of thousands of cases: keep counters or a generated "complete" column | M13b |
 | No XP backfill for work done before M13b | Pre-release; few existing workspaces | Real users upgrade with history | M13b |

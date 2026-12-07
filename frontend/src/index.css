@@ -411,6 +411,9 @@ dialog[open] { animation: rise 0.25s var(--ease) both; }
 .row > label { min-width: 0; max-width: 100%; }
 .row select { max-width: 100%; }
 pre.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0.5rem 0 1rem; }
+.run-progress progress { flex: 0 1 12rem; min-width: 6rem; height: 0.5rem; accent-color: var(--cyan, #22d3ee); }
+.run-progress span { color: var(--muted, #94a3b8); font-variant-numeric: tabular-nums; }
 .table-scroll { overflow-x: auto; }
 
 /* ---------- activity (M13b, server-computed progress) ---------- */

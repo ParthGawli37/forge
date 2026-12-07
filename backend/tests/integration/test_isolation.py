@@ -16,7 +16,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
-from tests.integration.helpers import Actor, register_actor
+from tests.integration.helpers import Actor, drain_runs, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
@@ -61,6 +61,11 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/runs/{{run_id}}", None),
     ("POST", f"{W}/runs/{{run_id}}/approve", None),
     ("POST", f"{W}/runs/{{run_id}}/reject", None),
+    ("POST", f"{W}/runs/{{run_id}}/pause", None),
+    ("POST", f"{W}/runs/{{run_id}}/resume", None),
+    ("POST", f"{W}/runs/{{run_id}}/cancel", None),
+    ("POST", f"{W}/runs/{{run_id}}/retry", None),
+    ("GET", f"{W}/runs/{{run_id}}/events", None),
     ("GET", f"{W}/activity", None),
     ("GET", f"{W}/activity/summary", None),
     ("GET", f"{W}/progress", None),
@@ -201,7 +206,10 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
             "params": {"project": "Checkout", "field": "Age", "min": 1, "max": 2},
         },
     )
-    assert run.json()["status"] == "awaiting_approval"
+    await drain_runs(app)
+    assert (await alice.client.get(f"{ws}/runs/{run.json()['id']}")).json()["status"] == (
+        "awaiting_approval"
+    )
     entry = await alice.client.post(
         f"{ws}/time-entries",
         json={"day": "2026-12-05", "minutes": 45, "category": "test design", "note": "Checkout"},
