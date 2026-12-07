@@ -6,6 +6,7 @@ import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
 import { prefillFromResult } from '../defects/labels'
 import { countsLine, percent } from './format'
+import { clearHandoff, handoffKey, peekHandoff } from '../quickstart/handoff'
 
 type Detail = Schemas['TestRunDetailRead']
 type Result = Schemas['TestResultRead']
@@ -125,7 +126,11 @@ export function TestRunsPage() {
 function PlaywrightImport() {
   const { workspaceId = '', projectId = '' } = useParams()
   const queryClient = useQueryClient()
-  const [file, setFile] = useState<File | null>(null)
+  // a report handed over by the quick start is preselected; the user still presses Import
+  const handed = handoffKey('playwright', projectId)
+  const [file, setFile] = useState<File | null>(() => peekHandoff(handed))
+  const [fromQuickStart, setFromQuickStart] = useState(() => peekHandoff(handed) !== null)
+  useEffect(() => clearHandoff(handed), [handed])
   const [runName, setRunName] = useState('')
   const [environment, setEnvironment] = useState('')
   const [build, setBuild] = useState('')
@@ -165,7 +170,14 @@ function PlaywrightImport() {
       <div className="row">
         <label>
           Report file
-          <input type="file" accept=".json,application/json" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => {
+              setFromQuickStart(false)
+              setFile(e.target.files?.[0] ?? null)
+            }}
+          />
         </label>
         <label>
           Name for the imported run
@@ -180,6 +192,11 @@ function PlaywrightImport() {
           <input value={build} maxLength={100} onChange={(e) => setBuild(e.target.value)} />
         </label>
       </div>
+      {fromQuickStart && file && !done && (
+        <p className="muted" role="status">
+          <strong>{file.name}</strong> is ready from quick start. Add a run name if you like, then import it.
+        </p>
+      )}
       <button type="submit" disabled={!file || upload.isPending}>
         {upload.isPending ? 'Importing…' : 'Import report'}
       </button>

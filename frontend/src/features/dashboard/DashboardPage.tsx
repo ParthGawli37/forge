@@ -8,6 +8,7 @@ import { RadialMenu, type RadialAction } from '../hud/RadialMenu'
 import { useShell } from '../workspaces/shellContext'
 import { useMe } from '../auth/useMe'
 import { ProjectsPanel } from '../projects/ProjectsPage'
+import { QuickStart } from '../quickstart/QuickStart'
 import { Kpi } from './Kpi'
 import { ReadinessRing } from './ReadinessRing'
 import { generateInsights } from './insights'
@@ -96,6 +97,7 @@ export function DashboardPage() {
         </div>
       </header>
       <ErrorNote error={error} />
+      <QuickStart />
 
       <div
         className="dash-stage"
