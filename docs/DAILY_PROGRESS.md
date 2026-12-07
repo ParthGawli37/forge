@@ -2,6 +2,16 @@
 
 ## 2026-12-07
 
+- Product and architecture audit against Parth's new product direction brief (workspace-first,
+  missions, Claude Assisted mode, Documentation Studio, model routing, Academy). Audit only, no
+  code: [docs/design/product-audit-2026-12.md](design/product-audit-2026-12.md). Verified in
+  code: missions can grow from `core_agent_runs`, but runs execute inside the request with no
+  pause, cancel or live progress; providers are text-only with no capability routing; no
+  requirements or traceability; three separate "start work" entry points. Claude in Chrome
+  can't be driven by FORGE; the viable path is a FORGE MCP server that Claude calls, and
+  BlueStacks is reachable natively through ADB. Proposed phases P1 to P7 wait for Parth's
+  approval. The NexusQA screenshots the brief mentions are not in the project files.
+
 - M25: quick start from a file (Parth's request). Mission control and Projects now open with a
   Quick start panel: drag a file onto it (or anywhere on the page) or press "Browse files" for
   the system file picker, which has its own search. Excel or CSV test cases and Playwright
