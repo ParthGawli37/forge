@@ -14,7 +14,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from forge_core.errors import InvalidError, NotFoundError
-from forge_core.runtime import Method, PlannedStep, Tool, ToolEnv, ToolOutput
+from forge_core.runtime import Effect, Method, PlannedStep, Tool, ToolEnv, ToolOutput
 from testforge.agent.writer import SERVICE as WRITER
 from testforge.agent.writer import SqlTestforgeWriter
 from testforge.assistant.reader import SERVICE as READER
@@ -41,7 +41,7 @@ def _decimal(value: Any, name: str) -> Decimal:
 class FindProject:
     name: str = "tf.find_project"
     description: str = "Find the project by name"
-    writes: bool = False
+    effect: Effect = "read"
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput:
         project = await _reader(env).find_project(str(args["project"]))
@@ -57,7 +57,7 @@ class FindProject:
 class BoundaryCases:
     name: str = "tf.boundary_cases"
     description: str = "Design boundary-value test cases"
-    writes: bool = False
+    effect: Effect = "read"
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput:
         field = str(args["field"]).strip()[:80]
@@ -85,7 +85,7 @@ class BoundaryCases:
 class PairwiseCases:
     name: str = "tf.pairwise_cases"
     description: str = "Design pairwise combination test cases"
-    writes: bool = False
+    effect: Effect = "read"
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput:
         params = {str(k): [str(v) for v in vs] for k, vs in dict(args["parameters"]).items()}
@@ -107,7 +107,7 @@ class PairwiseCases:
 class CreateDraftCases:
     name: str = "tf.create_draft_cases"
     description: str = "Save these as draft test cases in the project"
-    writes: bool = True
+    effect: Effect = "write_reversible"
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput:
         writer = env.service(WRITER)

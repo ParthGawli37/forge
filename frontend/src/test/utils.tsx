@@ -52,7 +52,7 @@ export const me = {
   display_name: 'Ada',
   sign_in_methods: ['password'],
   workspaces: [
-    { id: WS, name: 'Ada personal', role: 'owner' },
-    { id: OTHER_WS, name: 'Team', role: 'member' },
+    { id: WS, name: 'Ada personal', role: 'owner', max_autonomy: 'supervised' },
+    { id: OTHER_WS, name: 'Team', role: 'member', max_autonomy: 'supervised' },
   ],
 }

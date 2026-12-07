@@ -49,6 +49,8 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Each open run event stream polls Postgres every 0.5 s | A few watchers | Many concurrent watchers: `LISTEN/NOTIFY` from the audit insert | M26 |
 | `core_claim_agent_runs` is executable by PUBLIC (function default) | Only the owner and runtime roles exist; the function returns ids only | A database shared with other roles: revoke from PUBLIC and grant to the runtime role in `create_app_role.sql` | M26 |
 | The worker runs inside each API process | One process today; leases make several safe | Heavy or slow tools: add a separate worker process from the same image | M26 |
+| No per-run time or cost limit | Every tool is deterministic and takes milliseconds | Model calls or device-lab tools: add `time_limit` and budget checks at step boundaries | M27 |
+| The workspace cap is one level for every tool | Only one write tool exists | Tools with very different risk: per-tool overrides of the cap | M27 |
 | Chat can start only boundary-case runs; pairwise needs the Runs API or page | Parameter syntax is awkward in chat | Add a guided multi-turn form for pairwise | M13 |
 | Achievement stats load every case row of a workspace to check step completeness | Simple and exact for thousands of cases | Workspaces reach tens of thousands of cases: keep counters or a generated "complete" column | M13b |
 | No XP backfill for work done before M13b | Pre-release; few existing workspaces | Real users upgrade with history | M13b |

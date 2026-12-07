@@ -1499,3 +1499,45 @@ whole journey against uvicorn with the real worker.
 - Why should cancellation be cooperative rather than killing the task?
 - When would you choose Server-Sent Events over WebSockets?
 - What are the security risks of a `SECURITY DEFINER` function and how do you limit them?
+
+## M27: Autonomy levels and tool effects
+
+**What.** Each tool says what kind of change it makes (`effect`), each run says how much FORGE
+may do without asking (`autonomy`), and a small pure function decides, for every step, whether
+it waits for a person. Owners cap the level per workspace.
+
+**Why.** The brief asks for Assist, Supervised and Autonomous modes, and insists they are
+enforced by the application, not by a prompt. A model can be talked out of an instruction; it
+cannot be talked out of an `if` in the worker that it never sees.
+
+**How.** `policy.needs_approval(effect, autonomy)` is a table (ADR 0033). The worker calls it
+before each step. Under Supervised it groups later reversible writes whose arguments are known
+into one approval request (`details.steps`), so one click covers the plan's drafts but the
+preview still lists each. Under Autonomous a write runs and a `step.auto_approved` audit event
+records who allowed it (the run's level). `write_final` always asks. The cap lives on
+`app_workspaces`, because the workspace is the host's concept: FORGE CORE only receives the
+cap as an argument and refuses a run above it.
+
+**Concepts.** Capability classification (effects) versus authorisation policy (levels); least
+privilege by default (Supervised, existing runs migrated to Assist); fail closed (unknown
+effect is treated as final, unknown level as Assist); policy as data plus a pure function,
+which makes a full matrix test cheap; audit as the price of autonomy.
+
+**Testing.** A unit test checks all 12 effect and level pairs, plus the "nothing final runs
+unasked" and "only supervised groups" properties. Integration tests run one plan (read, two
+drafts, one final step) at each level and count approvals: 3, 2, 1. Others check the cap
+(403), bad levels (422), Owner-only changes and the assistant staying within the cap.
+
+**Failure modes.** A tool that writes but declares `read` bypasses approval: review effects
+like permissions. A grouped approval approved after a re-plan could cover steps the person did
+not see; plans are fixed today, so it cannot happen yet. The M26 claim counter counted normal
+approvals as crashes; it now resets when the worker lets go normally or a step succeeds (the
+"approve three times" test found it).
+
+**Exercises.** Add a `write_final` tool (close a defect) and see Autonomous still ask. Add a
+per-tool override of the cap. Add a time limit checked at step boundaries.
+
+**Interview questions.** Why enforce autonomy in the executor rather than the planner? How do
+you show a person exactly what one approval covers? What should happen to in-flight runs when
+an Owner lowers the cap? (Here: the level is fixed at start; lowering affects new runs.)
+

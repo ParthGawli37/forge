@@ -15,7 +15,7 @@ from forge_core.runtime.planner import resolve
 class Echo:
     name: str = "echo"
     description: str = "Echo"
-    writes: bool = False
+    effect: str = "read"
 
     async def run(self, env: ToolEnv, args: Mapping[str, Any]) -> ToolOutput:
         return ToolOutput("echoed", dict(args))

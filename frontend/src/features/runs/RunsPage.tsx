@@ -4,6 +4,9 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { useMe } from '../auth/useMe'
+import { allowed, EFFECT_TEXT, LEVEL_TEXT, type AutonomyLevel } from './autonomyLevels'
+import { AutonomyLimit, AutonomyPicker } from './Autonomy'
 import { isLive, useRunEvents } from './useRunEvents'
 
 type Control = 'pause' | 'resume' | 'cancel' | 'retry'
@@ -21,7 +24,8 @@ const STATUS: Record<string, string> = {
   skipped: 'Skipped',
 }
 
-/** Agent runs: FORGE plans a task, runs safe steps, and stops for approval before writing. */
+/** Agent runs: FORGE plans a task and runs it at the autonomy level the person chose, within the
+ * workspace's limit; the runtime decides which steps wait for approval (ADR 0033). */
 export function RunsPage() {
   const { workspaceId = '' } = useParams()
   const navigate = useNavigate()
@@ -40,6 +44,12 @@ export function RunsPage() {
   const [field, setField] = useState('Quantity')
   const [min, setMin] = useState('1')
   const [max, setMax] = useState('10')
+  const me = useMe()
+  const current = me.data?.workspaces.find((w) => w.id === workspaceId)
+  const cap = current?.max_autonomy ?? 'assist'
+  const [chosen, setAutonomy] = useState<AutonomyLevel>('supervised')
+  // If an owner lowers the limit, the choice follows it down.
+  const autonomy: AutonomyLevel = allowed(chosen, cap) ? chosen : (cap as AutonomyLevel)
   const start = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -48,6 +58,7 @@ export function RunsPage() {
           body: {
             task: 'boundary_test_cases',
             params: { project: project || projects.data?.items[0]?.name || '', field, min, max },
+            autonomy,
           },
         }),
       ),
@@ -65,8 +76,9 @@ export function RunsPage() {
     <section>
       <h1>Runs</h1>
       <p className="muted">
-        FORGE plans the task and runs it in the background, so you can leave this page. Anything that
-        changes your data waits for your approval, and you can pause or cancel a run at any time.
+        FORGE plans the task and runs it in the background, so you can leave this page. You choose how
+        much it may do on its own; anything final always waits for you, and you can pause or cancel a
+        run at any time.
       </p>
       <form onSubmit={submit} aria-labelledby="new-run">
         <h2 id="new-run">Plan boundary test cases</h2>
@@ -90,13 +102,15 @@ export function RunsPage() {
           <label>
             Maximum <input inputMode="decimal" value={max} onChange={(e) => setMax(e.target.value)} required />
           </label>
-          <button type="submit" disabled={start.isPending || !projects.data?.items.length}>
-            Plan run
-          </button>
         </div>
+        <AutonomyPicker value={autonomy} onChange={setAutonomy} cap={cap} />
+        <button type="submit" disabled={start.isPending || !projects.data?.items.length}>
+          Plan run
+        </button>
         {projects.data?.items.length === 0 && <p className="muted">Create a project first.</p>}
         <ErrorNote error={start.error} />
       </form>
+      {current?.role === 'owner' && <AutonomyLimit workspaceId={workspaceId} cap={cap} />}
       <h2>Recent runs</h2>
       <ErrorNote error={runs.error} />
       {runs.data?.length === 0 && <p className="muted">No runs yet. You can also ask the assistant.</p>}
@@ -104,7 +118,9 @@ export function RunsPage() {
         {runs.data?.map((r) => (
           <li key={r.id}>
             <Link to={`/w/${workspaceId}/runs/${r.id}`}>{r.title}</Link>{' '}
-            <span className="muted">· {STATUS[r.status] ?? r.status}</span>
+            <span className="muted">
+              · {STATUS[r.status] ?? r.status} · {LEVEL_TEXT[r.autonomy as AutonomyLevel]?.label ?? r.autonomy}
+            </span>
           </li>
         ))}
       </ul>
@@ -176,6 +192,10 @@ export function RunPage() {
             {STATUS[data.status] ?? data.status}
             {data.error && `: ${data.error}`}
           </p>
+          <p className="muted">
+            Mode: {LEVEL_TEXT[data.autonomy as AutonomyLevel]?.label ?? data.autonomy}.{' '}
+            {LEVEL_TEXT[data.autonomy as AutonomyLevel]?.help}
+          </p>
           <div className="run-progress">
             <progress max={total || 1} value={done} aria-label="Steps done">
               {done} of {total}
@@ -214,7 +234,7 @@ export function RunPage() {
             {data.steps.map((s) => (
               <li key={s.ordinal}>
                 {s.summary ?? s.tool} <span className="muted">· {STATUS[s.status] ?? s.status}</span>
-                {s.writes && <span className="muted"> · changes data</span>}
+                <span className="muted"> · {EFFECT_TEXT[s.effect] ?? s.effect}</span>
               </li>
             ))}
           </ol>

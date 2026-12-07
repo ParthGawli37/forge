@@ -1,6 +1,7 @@
-"""The agent runtime over HTTP: start a planned task, follow it live, approve or reject the
-step that writes, pause, resume, cancel or retry it, and read the audit trail. Composition of
-tools, methods and the background worker happens here (ADR 0018, ADR 0032)."""
+"""The agent runtime over HTTP: start a planned task at an autonomy level within the
+workspace's cap, follow it live, approve or reject what the policy holds for a person, pause,
+resume, cancel or retry it, and read the audit trail. Composition of tools, methods and the
+background worker happens here (ADR 0018, ADR 0032, ADR 0033)."""
 
 import asyncio
 import json
@@ -8,7 +9,7 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Mapping
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Request, status
 from fastapi.responses import StreamingResponse
@@ -17,17 +18,20 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.db import set_workspace
+from forge_app.platform.workspaces import service as workspaces
 from forge_app.platform.workspaces.context import WorkspaceContext, WorkspaceCtx
 from forge_core.conversation.service import RunStarter
 from forge_core.errors import DomainError
-from forge_core.runtime import Planner, ToolEnv
+from forge_core.runtime import DEFAULT_AUTONOMY, Planner, ToolEnv
 from forge_core.runtime import service as runs
+from forge_core.runtime.policy import rank
 from forge_core.runtime.worker import RunWorker
 from testforge.agent import SqlTestforgeWriter, testforge_methods, testforge_tools
 from testforge.agent.writer import SERVICE as WRITER
 from testforge.assistant import SqlTestforgeReader
 from testforge.assistant.reader import SERVICE as READER
 
+type AutonomyLevel = Literal["assist", "supervised", "autonomous"]
 router = APIRouter(prefix="/w/{workspace_id}", tags=["runs"])
 
 
@@ -82,14 +86,24 @@ def run_starter(
     """Lets the assistant start runs. The run is queued; the reply says where to follow it."""
 
     async def start(task: str, params: Mapping[str, object]) -> str:
+        cap = await workspaces.max_autonomy(db, ctx.workspace_id)
+        level = DEFAULT_AUTONOMY if rank(DEFAULT_AUTONOMY) <= rank(cap) else cap
         try:
-            await runs.start_run(db, planner, tool_env(db, ctx), task=task, params=params)
+            await runs.start_run(
+                db,
+                planner,
+                tool_env(db, ctx),
+                task=task,
+                params=params,
+                autonomy=level,
+                max_autonomy=cap,
+            )
         except DomainError as exc:
             return f"I couldn't plan that: {exc.message}"
         worker.wake()
         return (
-            "I've started it. Follow it on the Runs page: it stops for your approval before "
-            "saving anything."
+            f"I've started it in {level} mode. Follow it on the Runs page: it stops for your "
+            "approval before saving anything you have not allowed it to save on its own."
         )
 
     return start
@@ -103,6 +117,8 @@ class TaskRead(BaseModel):
 class RunCreate(BaseModel):
     task: str = Field(min_length=1, max_length=60)
     params: dict[str, Any] = Field(max_length=20)
+    # How much FORGE may do without asking; at most the workspace's cap (ADR 0033).
+    autonomy: AutonomyLevel = DEFAULT_AUTONOMY
 
 
 class RunRead(BaseModel):
@@ -111,6 +127,7 @@ class RunRead(BaseModel):
     task: str
     title: str
     status: str
+    autonomy: str
     error: str | None
     current_activity: str | None
     control: str | None
@@ -124,6 +141,7 @@ class StepRead(BaseModel):
     tool: str
     why: str
     writes: bool
+    effect: str
     status: str
     summary: str | None
 
@@ -179,7 +197,13 @@ async def start_run(
     body: RunCreate, ctx: WorkspaceCtx, db: DbSession, planner: PlannerDep, worker: WorkerDep
 ) -> RunDetailRead:
     detail = await runs.start_run(
-        db, planner, tool_env(db, ctx), task=body.task, params=body.params
+        db,
+        planner,
+        tool_env(db, ctx),
+        task=body.task,
+        params=body.params,
+        autonomy=body.autonomy,
+        max_autonomy=await workspaces.max_autonomy(db, ctx.workspace_id),
     )
     worker.wake()
     return await _detail(db, detail)

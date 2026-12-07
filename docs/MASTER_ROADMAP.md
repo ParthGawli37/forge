@@ -118,4 +118,4 @@ when their phase starts.
 | # | Milestone | Status |
 | --- | --- | --- |
 | M26 | P1: runs execute in a background worker (Postgres queue, leases), pause, resume, cancel, retry, live progress over SSE (ADR 0032) | Tested |
-| M27 | P1: tool effect levels and autonomy policy (assist, supervised, autonomous) enforced in the runtime; execution limits | Not started |
+| M27 | P1: tool effect levels and autonomy policy (assist, supervised, autonomous) enforced in the runtime, capped per workspace (ADR 0033); time and cost limits deferred to when slow or paid tools exist | Tested |

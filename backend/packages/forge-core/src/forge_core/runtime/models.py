@@ -1,7 +1,9 @@
 """Runtime tables (prefix ``core_``), workspace-owned and guarded by RLS.
 
-A run has ordered steps; a step that writes gets an approval request; every transition is an
-audit event. Audit events are append-only by convention (no update or delete code path).
+A run has ordered steps; each step records its tool's ``effect`` and the run its ``autonomy``,
+and the policy (``policy.py``, ADR 0033) decides which steps wait for an approval request.
+Every transition is an audit event. Audit events are append-only by convention (no update or
+delete code path).
 
 Runs execute in a background worker (ADR 0032): a ``queued`` run is claimed with a lease, its
 steps run one transaction each, and ``control`` asks a running run to pause or cancel between
@@ -32,6 +34,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from forge_core.conversation.models import HOST_USERS, HOST_WORKSPACES
 from forge_core.db import Base
+from forge_core.runtime.policy import AUTONOMY_LEVELS
+from forge_core.runtime.tools import EFFECTS
 
 RUN_STATUSES = (
     "queued",
@@ -60,6 +64,7 @@ class AgentRun(Base):
         UniqueConstraint("workspace_id", "id"),
         CheckConstraint(_in("status", RUN_STATUSES), name="status"),
         CheckConstraint(_in("control", CONTROLS), name="control"),
+        CheckConstraint(_in("autonomy", AUTONOMY_LEVELS), name="autonomy"),
         Index("ix_core_agent_runs_recent", "workspace_id", "created_at"),
         Index(
             "ix_core_agent_runs_active",
@@ -75,6 +80,10 @@ class AgentRun(Base):
     title: Mapped[str] = mapped_column(String(200))
     params: Mapped[dict[str, Any]] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(20))
+    # How much FORGE may do without asking (ADR 0033), fixed when the run starts.
+    autonomy: Mapped[str] = mapped_column(
+        String(12), default="supervised", server_default="supervised"
+    )
     error: Mapped[str | None] = mapped_column(Text)
     # What the worker is doing now, in words a person reads ("Designing boundary cases").
     current_activity: Mapped[str | None] = mapped_column(String(300))
@@ -98,6 +107,7 @@ class AgentStep(Base):
         ),
         UniqueConstraint("run_id", "ordinal"),
         CheckConstraint(_in("status", STEP_STATUSES), name="status"),
+        CheckConstraint(_in("effect", EFFECTS), name="effect"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -106,7 +116,8 @@ class AgentStep(Base):
     ordinal: Mapped[int]
     tool: Mapped[str] = mapped_column(String(60))
     why: Mapped[str] = mapped_column(String(300), default="")
-    writes: Mapped[bool]
+    writes: Mapped[bool]  # kept for readers of older rows: effect != "read"
+    effect: Mapped[str] = mapped_column(String(20))
     args: Mapped[dict[str, Any]] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(20), default="pending")
     summary: Mapped[str | None] = mapped_column(Text)

@@ -3,10 +3,16 @@ retry, read. This service commits.
 
 Starting a run only plans it and stores it as ``queued`` (ADR 0032). A background worker
 claims it (``worker.py``) and calls ``execute_run``, which runs one step per transaction, so a
-crash loses at most the step in flight and its writes roll back with it. A read-only step runs
-at once. Before a step that writes, the run stops at ``awaiting_approval`` with a pending
-approval request showing exactly what will happen (arguments resolved). Approving queues the
-run again and the worker runs that step; rejecting ends the run and skips the rest. A failing
+crash loses at most the step in flight and its writes roll back with it.
+
+Whether a step waits for a person is decided here, in code, by the autonomy policy
+(``policy.py``, ADR 0033) from the step's ``effect`` and the run's ``autonomy``, never by a
+prompt. A step that needs approval stops the run at ``awaiting_approval`` with a pending
+approval request showing exactly what will happen (arguments resolved). Under ``supervised``,
+one request covers every remaining reversible write whose arguments are already known.
+Approving queues the run again and the worker runs those steps; rejecting ends the run and
+skips the rest. A non-read step that runs without a request is audited as
+``step.auto_approved``. A failing
 step fails the run with a plain message; ``retry`` queues it again from that step.
 
 A person can pause or cancel a queued or running run. A running run honours the request
@@ -28,10 +34,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_core import activity
-from forge_core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
+from forge_core.errors import (
+    ConflictError,
+    DomainError,
+    ForbiddenError,
+    InvalidError,
+    NotFoundError,
+)
+from forge_core.runtime import policy
 from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, AuditEvent
 from forge_core.runtime.planner import Planner, resolve
-from forge_core.runtime.tools import ToolEnv
+from forge_core.runtime.policy import AUTONOMY_LEVELS, DEFAULT_AUTONOMY, Autonomy
+from forge_core.runtime.tools import EFFECTS, Effect, Tool, ToolEnv
 
 logger = logging.getLogger(__name__)
 SUBJECT_RUN = "agent_run"
@@ -80,8 +94,12 @@ async def start_run(
     *,
     task: str,
     params: Mapping[str, Any],
+    autonomy: str = DEFAULT_AUTONOMY,
+    max_autonomy: Autonomy = DEFAULT_AUTONOMY,
 ) -> RunDetail:
-    """Plan and queue. Nothing runs here; the worker picks the run up."""
+    """Plan and queue. Nothing runs here; the worker picks the run up. ``max_autonomy`` is the
+    host's cap for this workspace (an Owner sets it); asking for more is refused."""
+    level = check_autonomy(autonomy, max_autonomy)
     steps = planner.plan(task, params)  # InvalidError on bad parameters: nothing is stored
     method = planner.methods[task]
     run = AgentRun(
@@ -91,6 +109,7 @@ async def start_run(
         title=method.description[:200],
         params=dict(params),
         status="queued",
+        autonomy=level,
         current_activity="Waiting to start",
     )
     db.add(run)
@@ -103,14 +122,36 @@ async def start_run(
                 ordinal=i,
                 tool=step.tool,
                 why=step.why[:300],
-                writes=planner.tool(step.tool).writes,
+                effect=planner.tool(step.tool).effect,
+                writes=planner.tool(step.tool).effect != "read",
                 args=dict(step.args),
                 status="pending",
             )
         )
-    audit(db, env.workspace_id, env.user_id, "run.started", SUBJECT_RUN, run.id, {"task": task})
+    audit(
+        db,
+        env.workspace_id,
+        env.user_id,
+        "run.started",
+        SUBJECT_RUN,
+        run.id,
+        {"task": task, "autonomy": level},
+    )
     await db.commit()
     return await get_run(db, env.workspace_id, run.id)
+
+
+def check_autonomy(autonomy: str, max_autonomy: Autonomy) -> Autonomy:
+    """The requested level, if it is a level and within the workspace's cap."""
+    for level in AUTONOMY_LEVELS:
+        if level == autonomy:
+            if policy.rank(level) > policy.rank(max_autonomy):
+                raise ForbiddenError(
+                    f"This workspace allows runs up to {max_autonomy}. "
+                    "A workspace owner can change that in the workspace settings."
+                )
+            return level
+    raise InvalidError(f"Autonomy must be one of: {', '.join(AUTONOMY_LEVELS)}.")
 
 
 async def _steps(db: AsyncSession, run: AgentRun) -> list[AgentStep]:
@@ -131,7 +172,11 @@ async def _approved_steps(db: AsyncSession, run: AgentRun) -> set[int]:
             ApprovalRequest.status == "approved",
         )
     )
-    return {int(a.details["step"]) for a in rows}
+    approved: set[int] = set()
+    for a in rows:
+        approved.add(int(a.details["step"]))
+        approved.update(int(n) for n in a.details.get("steps", []))
+    return approved
 
 
 async def execute_run(
@@ -190,10 +235,25 @@ async def _execute_next(
         await db.commit()
         return False
     tool = planner.tool(step.tool)
-    if step.writes and step.ordinal not in await _approved_steps(db, run):
-        await _request_approval(db, run, step, describe(tool.description, step.why, args))
-        await db.commit()
-        return False
+    autonomy = _autonomy(run)
+    if policy.needs_approval(_effect(step), autonomy):
+        if step.ordinal not in await _approved_steps(db, run):
+            group: list[tuple[AgentStep, Tool, Mapping[str, Any]]] = [(step, tool, args)]
+            if policy.approves_together(_effect(step), autonomy):
+                group += _later_like(planner, steps, step, outputs)
+            await _request_approval(db, run, group)
+            await db.commit()
+            return False
+    elif _effect(step) != "read":
+        audit(
+            db,
+            run.workspace_id,
+            actor,
+            "step.auto_approved",
+            SUBJECT_RUN,
+            run.id,
+            {"step": step.ordinal, "effect": step.effect, "autonomy": autonomy},
+        )
     run.current_activity = f"{tool.description} (step {step.ordinal + 1} of {len(steps)})"[:300]
     run.lease_until = datetime.now(UTC) + timedelta(seconds=lease_seconds)
     try:
@@ -209,6 +269,7 @@ async def _execute_next(
         await db.commit()
         return False
     step.status, step.summary, step.output = "succeeded", result.summary, dict(result.data)
+    run.attempts = 0  # progress: only claims that end in a crash count towards giving up
     audit(
         db,
         run.workspace_id,
@@ -222,8 +283,45 @@ async def _execute_next(
     return True
 
 
+def _effect(step: AgentStep) -> Effect:
+    for effect in EFFECTS:
+        if effect == step.effect:
+            return effect
+    return "write_final"  # an unknown effect is treated as the most careful one
+
+
+def _autonomy(run: AgentRun) -> Autonomy:
+    for level in AUTONOMY_LEVELS:
+        if level == run.autonomy:
+            return level
+    return "assist"
+
+
+def _later_like(
+    planner: Planner,
+    steps: Sequence[AgentStep],
+    first: AgentStep,
+    outputs: Sequence[Mapping[str, Any]],
+) -> list[tuple[AgentStep, Tool, Mapping[str, Any]]]:
+    """Later pending steps with the same effect whose arguments are already known, so one
+    approval can show exactly what each will do. A step whose arguments depend on a step not
+    yet run asks on its own later."""
+    group: list[tuple[AgentStep, Tool, Mapping[str, Any]]] = []
+    for later in steps[first.ordinal + 1 :]:
+        if later.status != "pending" or later.effect != first.effect:
+            continue
+        try:
+            args = resolve(later.args, outputs)
+        except DomainError:
+            continue
+        group.append((later, planner.tool(later.tool), args))
+    return group
+
+
 def _release(run: AgentRun) -> None:
+    """The worker let go of the run normally: claims so far were not crashes."""
     run.lease_until = None
+    run.attempts = 0
 
 
 async def _succeed(db: AsyncSession, run: AgentRun) -> None:
@@ -258,9 +356,18 @@ def _fail(db: AsyncSession, run: AgentRun, step: AgentStep, message: str) -> Non
     )
 
 
-async def _request_approval(db: AsyncSession, run: AgentRun, step: AgentStep, preview: str) -> None:
+async def _request_approval(
+    db: AsyncSession, run: AgentRun, group: Sequence[tuple[AgentStep, Tool, Mapping[str, Any]]]
+) -> None:
+    step = group[0][0]
+    previews = [describe(tool.description, s.why, args) for s, tool, args in group]
+    if len(group) > 1:
+        previews = [f"{i}. {p}" for i, p in enumerate(previews, start=1)]
+        previews.insert(0, f"One approval covers these {len(group)} steps:")
+    preview = "\n\n".join(previews)[:MAX_PREVIEW]
     _release(run)
-    step.status = "awaiting_approval"
+    for s, _tool, _args in group:
+        s.status = "awaiting_approval"
     run.status = "awaiting_approval"
     run.current_activity = "Waiting for your approval"
     approval = ApprovalRequest(
@@ -269,7 +376,11 @@ async def _request_approval(db: AsyncSession, run: AgentRun, step: AgentStep, pr
         subject_id=run.id,
         requested_by=run.created_by,
         preview=preview,
-        details={"step": step.ordinal, "tool": step.tool},
+        details={
+            "step": step.ordinal,
+            "tool": step.tool,
+            "steps": [s.ordinal for s, _tool, _args in group],
+        },
         status="pending",
     )
     db.add(approval)
