@@ -11,7 +11,7 @@ from forge_app.assistant.engine import EngineDep, build_env
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
 from forge_app.providers import ProviderSettingsDep, model_responder
-from forge_app.runtime import PlannerDep, run_starter
+from forge_app.runtime import PlannerDep, WorkerDep, run_starter
 from forge_core.conversation import service
 from forge_core.conversation.service import MAX_MESSAGE
 
@@ -98,6 +98,7 @@ async def send_message(
     db: DbSession,
     engine: EngineDep,
     planner: PlannerDep,
+    worker: WorkerDep,
     provider_settings: ProviderSettingsDep,
 ) -> ExchangeRead:
     limits.model_calls_by_user.hit(str(ctx.user.id))
@@ -110,7 +111,7 @@ async def send_message(
         conversation_id=conversation_id,
         text=body.text,
         env=await build_env(db, ctx.workspace_id),
-        start_run=run_starter(db, ctx, planner),
+        start_run=run_starter(db, ctx, planner, worker),
         model_responder=model_responder(db, ctx, provider_settings),
     )
     return ExchangeRead(

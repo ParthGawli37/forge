@@ -2,6 +2,12 @@
 
 ## 2026-12-07
 
+- Parth approved the audit's plan order. P1 started with M26: agent runs now execute in a
+  background worker instead of inside a web request. Postgres is the queue (leases, `SKIP
+  LOCKED`, a small claim function), each step is its own transaction, a dead worker's run is
+  picked up again, and a failing step leaves none of its writes. Runs can be paused, resumed,
+  cancelled and retried, and the Runs page follows them live over Server-Sent Events. ADR 0032.
+
 - Product and architecture audit against Parth's new product direction brief (workspace-first,
   missions, Claude Assisted mode, Documentation Studio, model routing, Academy). Audit only, no
   code: [docs/design/product-audit-2026-12.md](design/product-audit-2026-12.md). Verified in

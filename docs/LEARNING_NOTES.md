@@ -1443,3 +1443,59 @@ an unvalidated zone name into SQL; comparing zone names as strings after normali
 - Why might a time zone work in development but fail in a container?
 - Why not store a UTC offset instead of a zone name?
 - How would you test code that depends on data installed on the host?
+
+---
+
+## M26: Runs in a background worker
+
+**What.** Agent runs no longer execute inside the HTTP request. Starting or approving a run
+stores it as `queued`; a worker claims it from Postgres, runs one step per transaction, and the
+page follows it live. Runs can be paused, resumed, cancelled and retried (ADR 0032).
+
+**Why.** The product direction (P1, approved 7 Dec 2026) needs missions that survive a page
+reload, can be stopped, and show what FORGE is doing. A request-bound run dies with the request,
+cannot be paused, and blocks the user until it ends.
+
+**How.** `forge_core/runtime/worker.py` calls `core_claim_agent_runs(lease, batch)`, a
+`SECURITY DEFINER` SQL function that flips queued runs (or runs with an expired lease) to
+`running` using `FOR UPDATE SKIP LOCKED` and returns only ids. For each id the worker opens a
+session scoped to the run's workspace (RLS as usual) and calls `service.execute_run`, which
+loops `_execute_next`: lock the run row, honour a `control` request (pause or cancel), find the
+next step, request approval if it writes and has none, run the tool inside `begin_nested()`
+(a savepoint), record the result, commit. The API wakes the worker with an `asyncio.Event` after
+queueing so there is no polling delay. `GET /runs/{id}/events` streams the audit log as
+Server-Sent Events; the React page refetches the run on each event.
+
+**Concepts.** A database as a job queue; `SELECT ... FOR UPDATE SKIP LOCKED`; leases and
+at-least-once execution; why each step must be idempotent or atomic; savepoints; `SECURITY
+DEFINER` functions and row-level security; cooperative cancellation (ask, then stop at a safe
+point); Server-Sent Events vs WebSockets vs polling; `Last-Event-ID` resume.
+
+**Testing.** Integration tests turn the background task off and call `drain_runs` so each step
+is deterministic. States only a live worker produces (claimed, between steps, crashed) are set
+directly in the database, then the worker is drained: a dead worker's run is reclaimed, a live
+lease is left alone, a run that keeps crashing is given up, a tool that writes then fails leaves
+nothing behind. The SSE endpoint is read as a finished stream because it ends once the run
+stops being live. Vitest stubs `EventSource` with a fake the test drives. Playwright runs the
+whole journey against uvicorn with the real worker.
+
+**Common failures.**
+- Claiming without `SKIP LOCKED`: two workers block on, or both take, the same run.
+- No lease: a worker that dies holds its run forever.
+- Committing a failed tool's partial writes because the failure path commits the transaction.
+- Passing "this step is approved" as a function argument: lost when another process continues.
+- Using ORM objects after `rollback()` or session close: they are expired (`DetachedInstanceError`).
+- An `EventSource` that is never closed reconnects every few seconds forever.
+
+**Exercises.**
+1. Replace the half-second poll in the event stream with `LISTEN/NOTIFY`.
+2. Add a separate `forge-worker` process entry point and run two of them against one database.
+3. Make the lease renew on a timer during a long step instead of only at step boundaries.
+4. Add exponential back-off between attempts of a run that crashed its worker.
+
+**Interview questions.**
+- How does `FOR UPDATE SKIP LOCKED` make a table safe to use as a queue?
+- What does "at-least-once" mean, and how do you make a step safe to run twice?
+- Why should cancellation be cooperative rather than killing the task?
+- When would you choose Server-Sent Events over WebSockets?
+- What are the security risks of a `SECURITY DEFINER` function and how do you limit them?

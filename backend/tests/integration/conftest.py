@@ -51,7 +51,10 @@ def reset_rate_limits() -> Iterator[None]:
 @pytest.fixture
 def settings() -> Settings:
     # Tests talk plain http to the ASGI app, and httpx would not send a Secure cookie over it.
-    return Settings(environment="test", session_cookie_secure=False)  # type: ignore[call-arg]
+    # The run worker is driven by the tests (``drain_runs``), not by a background task.
+    return Settings(  # type: ignore[call-arg]
+        environment="test", session_cookie_secure=False, run_worker_enabled=False
+    )
 
 
 @pytest.fixture

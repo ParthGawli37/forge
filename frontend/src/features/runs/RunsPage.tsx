@@ -4,9 +4,14 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { api, unwrap } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { isLive, useRunEvents } from './useRunEvents'
+
+type Control = 'pause' | 'resume' | 'cancel' | 'retry'
 
 const STATUS: Record<string, string> = {
+  queued: 'Queued',
   running: 'Running',
+  paused: 'Paused',
   awaiting_approval: 'Waiting for your approval',
   succeeded: 'Done',
   failed: 'Failed',
@@ -60,8 +65,8 @@ export function RunsPage() {
     <section>
       <h1>Runs</h1>
       <p className="muted">
-        FORGE plans the task and runs the safe steps. Anything that changes your data waits for your
-        approval.
+        FORGE plans the task and runs it in the background, so you can leave this page. Anything that
+        changes your data waits for your approval, and you can pause or cancel a run at any time.
       </p>
       <form onSubmit={submit} aria-labelledby="new-run">
         <h2 id="new-run">Plan boundary test cases</h2>
@@ -115,6 +120,29 @@ export function RunPage() {
   const run = useQuery({
     queryKey: key,
     queryFn: async () => unwrap(await api.GET('/api/v1/w/{workspace_id}/runs/{run_id}', { params: { path } })),
+    // Live events refresh the run; polling is the fallback where streams are unavailable.
+    refetchInterval: (query) => (isLive(query.state.data?.status) ? 3000 : false),
+  })
+  const live = isLive(run.data?.status)
+  useRunEvents(workspaceId, runId, live)
+  const control = useMutation({
+    mutationFn: async (action: Control) => {
+      const options = { params: { path } }
+      switch (action) {
+        case 'pause':
+          return unwrap(await api.POST('/api/v1/w/{workspace_id}/runs/{run_id}/pause', options))
+        case 'resume':
+          return unwrap(await api.POST('/api/v1/w/{workspace_id}/runs/{run_id}/resume', options))
+        case 'cancel':
+          return unwrap(await api.POST('/api/v1/w/{workspace_id}/runs/{run_id}/cancel', options))
+        case 'retry':
+          return unwrap(await api.POST('/api/v1/w/{workspace_id}/runs/{run_id}/retry', options))
+      }
+    },
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(key, updated)
+      await queryClient.invalidateQueries({ queryKey: queryKeys.runs(workspaceId) })
+    },
   })
   const decide = useMutation({
     mutationFn: async (approve: boolean) =>
@@ -125,18 +153,22 @@ export function RunPage() {
       ),
     onSuccess: async (updated) => {
       queryClient.setQueryData(key, updated)
-      // An approved step may have written anything in the workspace (e.g. new test cases).
-      await queryClient.invalidateQueries({ queryKey: ['w', workspaceId] })
+      // Approving queues the run; the worker runs the step and live events bring the result.
+      await queryClient.invalidateQueries({ queryKey: queryKeys.runs(workspaceId) })
     },
   })
   const data = run.data
   const pending = data?.approvals.find((a) => a.status === 'pending')
+  const done = data?.steps.filter((s) => s.status === 'succeeded').length ?? 0
+  const total = data?.steps.length ?? 0
+  const settled = ['succeeded', 'failed', 'rejected', 'cancelled'].includes(data?.status ?? '')
+  const busy = control.isPending || decide.isPending
   return (
     <section>
       <p>
         <Link to={`/w/${workspaceId}/runs`}>← Runs</Link>
       </p>
-      <ErrorNote error={run.error ?? decide.error} />
+      <ErrorNote error={run.error ?? decide.error ?? control.error} />
       {data && (
         <>
           <h1>{data.title}</h1>
@@ -144,6 +176,39 @@ export function RunPage() {
             {STATUS[data.status] ?? data.status}
             {data.error && `: ${data.error}`}
           </p>
+          <div className="run-progress">
+            <progress max={total || 1} value={done} aria-label="Steps done">
+              {done} of {total}
+            </progress>
+            <span>
+              {done} of {total} steps
+              {data.current_activity && !settled && <> · {data.current_activity}</>}
+              {data.control === 'pause' && ' · pausing after this step'}
+              {data.control === 'cancel' && ' · cancelling after this step'}
+            </span>
+          </div>
+          <div className="row" aria-label="Run controls">
+            {(data.status === 'queued' || data.status === 'running') && !data.control && (
+              <button type="button" className="secondary" onClick={() => control.mutate('pause')} disabled={busy}>
+                Pause
+              </button>
+            )}
+            {data.status === 'paused' && (
+              <button type="button" onClick={() => control.mutate('resume')} disabled={busy}>
+                Resume
+              </button>
+            )}
+            {data.status === 'failed' && (
+              <button type="button" onClick={() => control.mutate('retry')} disabled={busy}>
+                Retry from the failed step
+              </button>
+            )}
+            {!settled && data.control !== 'cancel' && (
+              <button type="button" className="secondary" onClick={() => control.mutate('cancel')} disabled={busy}>
+                Cancel run
+              </button>
+            )}
+          </div>
           <h2>Plan</h2>
           <ol>
             {data.steps.map((s) => (
@@ -160,10 +225,10 @@ export function RunPage() {
                 {pending.preview}
               </pre>
               <div className="row">
-                <button type="button" onClick={() => decide.mutate(true)} disabled={decide.isPending}>
+                <button type="button" onClick={() => decide.mutate(true)} disabled={busy}>
                   Approve
                 </button>
-                <button type="button" onClick={() => decide.mutate(false)} disabled={decide.isPending}>
+                <button type="button" onClick={() => decide.mutate(false)} disabled={busy}>
                   Reject
                 </button>
               </div>
@@ -172,7 +237,7 @@ export function RunPage() {
           <h2>Audit trail</h2>
           <ul className="list">
             {data.audit.map((e, i) => (
-              <li key={i}>
+              <li key={e.seq ?? i}>
                 {e.action} <span className="muted">· {new Date(e.created_at).toLocaleString()}</span>
               </li>
             ))}

@@ -32,6 +32,7 @@ All interface work also follows the persistent [UX principles](UX_PRINCIPLES.md)
 | [0027](adr/0027-security-baseline-for-the-mvp.md) | Security pass: role matrix test, non-global addresses count as private, per-user cost limits, schema version locked to the migration role, dependency audits in CI | Accepted |
 | [0030](adr/0030-google-sign-in-and-local-mode.md) | Sign in with Google (OIDC code flow with PKCE, server-side, matched by `sub`, no linking by email), password sign-in as a switch, single-user local mode for localhost | Accepted |
 | [0031](adr/0031-quick-start-from-a-file.md) | Quick start: drop or browse for a file, choose a new or existing project, hand it in memory to the existing import preview | Accepted |
+| [0032](adr/0032-runs-in-a-background-worker.md) | Agent runs execute in a background worker: Postgres queue with leases and a SECURITY DEFINER claim function, one transaction per step, pause, resume, cancel, retry, live progress over Server-Sent Events | Accepted |
 | [0029](adr/0029-flaky-test-detection.md) | Flaky test detection from stored run history: retry, same-build and flip signals, noisy-OR score, verdicts and next steps from fixed rules | Accepted |
 | [0028](adr/0028-production-packaging-one-machine-compose.md) | Production images (non-root API, Caddy web) and one-machine compose with migrations as a job; forwarded IPs trusted only from Caddy | Accepted |
 | [0010](adr/0010-native-understanding-entities-naive-bayes-policy.md) | Entities, rules, hand-written Naive Bayes, decision policy with clarification, eval gate at 90% | Accepted |
@@ -74,3 +75,5 @@ criteria; hosting under about $25 a month, nothing paid without approval.
 | PRD AC 1: a user can register and log in | Unchanged on normal installs; Google sign-in added beside passwords; optional `LOCAL_MODE` (off by default, localhost only) skips the login page for one person evaluating FORGE on their own computer | Parth's request, 6 Dec 2026 | ADR 0030 |
 | PRD: no flaky test detection | Flaky test radar scored from stored manual and imported runs; replaces the M19 retry-only count | Parth's request, 6 Dec 2026 | ADR 0029 |
 | PRD: no file import or export | Excel/CSV test-case import with preview and mapping; Excel, CSV, PDF and Word export (M13c) | Parth's request, 5 Dec 2026 | Roadmap M13c |
+| SAD layer 2: WebSockets | Server-Sent Events for live run progress; no WebSockets until two-way live control is needed | One-way updates; works through Caddy and the Vite proxy, reconnects by itself | ADR 0032 |
+| ADR 0018: runs execute inside the request | Runs execute in a background worker per API process, claimed from Postgres with leases | Missions must survive reloads and be pausable (P1, approved by Parth 7 Dec 2026) | ADR 0032 |

@@ -32,6 +32,7 @@ def settings() -> Settings:
         google_client_id=CLIENT_ID,
         google_client_secret=CLIENT_SECRET,  # type: ignore[arg-type]
         public_base_url="http://test",
+        run_worker_enabled=False,
     )
 
 

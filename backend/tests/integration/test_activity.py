@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi import FastAPI
 
-from tests.integration.helpers import Actor, register_actor
+from tests.integration.helpers import Actor, drain_runs, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
@@ -63,7 +63,9 @@ async def test_completing_a_run_and_approving_earn_xp(app: FastAPI) -> None:
             },
         )
     ).json()
+    await drain_runs(app)
     await ada.client.post(f"{ws}/runs/{run['id']}/approve")
+    await drain_runs(app)
 
     kinds = [e["kind"] for e in (await ada.client.get(f"{ws}/activity")).json()]
     assert kinds[:2] == ["run.succeeded", "approval.approved"]

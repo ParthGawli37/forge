@@ -20,6 +20,7 @@ async def test_health_reports_503_when_database_is_unreachable() -> None:
         database_url="postgresql+asyncpg://nobody:wrong@127.0.0.1:1/missing",
         environment="test",
         health_db_timeout_seconds=1.0,
+        run_worker_enabled=False,
     )
     app = create_app(settings)
     async with app.router.lifespan_context(app):

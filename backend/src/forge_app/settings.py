@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Load the bundled knowledge articles into the database at startup (idempotent, cheap when
     # nothing changed). Turn off only where the database is read-only.
     knowledge_sync_on_startup: bool = True
+    # Execute queued agent runs in a background task of this process (ADR 0032). Tests turn it
+    # off and drive the worker step by step.
+    run_worker_enabled: bool = True
 
     # Sessions: an opaque token in an httpOnly cookie, stored hashed in app_sessions.
     session_cookie_name: str = "forge_session"

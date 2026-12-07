@@ -36,7 +36,7 @@ from forge_app.platform.security_headers import SecurityHeadersMiddleware
 from forge_app.platform.workspaces.router import router as workspaces_router
 from forge_app.providers import build_provider_settings
 from forge_app.providers import router as providers_router
-from forge_app.runtime import build_planner
+from forge_app.runtime import build_planner, build_worker
 from forge_app.runtime import router as runs_router
 from forge_app.settings import Settings, get_settings
 
@@ -55,9 +55,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.sessionmaker = create_sessionmaker(engine)
         if settings.knowledge_sync_on_startup:
             await sync_knowledge(app.state.sessionmaker)
+        worker = app.state.run_worker
+        if settings.run_worker_enabled:
+            worker.start()
         try:
             yield
         finally:
+            await worker.stop()
             await engine.dispose()
 
     app = FastAPI(
@@ -75,6 +79,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Built (and the knowledge articles parsed) before serving, so a bad article fails fast.
     app.state.assistant = build_engine()
     app.state.planner = build_planner()
+    app.state.run_worker = build_worker(app.state, app.state.planner)
     app.state.provider_settings = build_provider_settings(settings)
     app.state.google_oidc = (
         GoogleOidcClient(
