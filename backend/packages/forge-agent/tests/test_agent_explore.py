@@ -132,3 +132,23 @@ def test_explore_html_hides_query_and_fragment_but_drafts_keep_them() -> None:
     html = render_explore_html(snap, cases)
     assert "abc123" not in html and "#/signup" not in html
     assert "https://x.test/app" in html
+
+
+def test_case_titles_never_carry_the_query_when_the_page_has_no_title_or_heading() -> None:
+    url = "https://x.test/app?token=abc123#/signup"
+    snap = snapshot_from_dict(
+        url,
+        {
+            "title": "",
+            "headings": [],
+            "elements": [
+                el(name="Name", required=True),
+                el(kind="button", tag="button", type="button", name="Go", submits=True),
+            ],
+        },
+    )
+    cases = draft_cases(snap)
+    assert cases and all("abc123" not in c.title and "#/signup" not in c.title for c in cases)
+    assert cases[0].title.startswith("https://x.test/app: Go:")
+    assert cases[0].scenario.steps[0].value == url  # replay keeps it
+    assert "abc123" not in render_explore_html(snap, cases)
