@@ -125,7 +125,12 @@ Last updated: 2026-12-08
 | Feature | Status | Evidence |
 | --- | --- | --- |
 | Repository audit, architecture assessment and milestone plan | Implemented (design doc; no code) | docs/design/alie.md, AL1 |
-| Core package, normalized element model, adapter contract | Not started | AL2 |
+| `alie` package with no runtime dependencies, independent of FORGE (import contracts) | Tested | AL2: dependency and import-isolation tests; both new contracts shown failing on a planted import |
+| Normalized element model (`ElementSnapshot`, `ScreenContext`), JSON with schema version, privacy rules (no input values, capped text) | Tested | AL2: unit tests incl. a Hypothesis round-trip property and 12 refusal cases |
+| Platform kind mapping (web, Android, iOS, Windows UI Automation) | Tested | AL2: unit tests per platform |
+| Framework-neutral locators with per-platform strategies | Tested | AL2: unit tests |
+| Adapter contract (`AutomationAdapter`), error hierarchy, actions | Tested | AL2: protocol check; contract suite |
+| Fake adapter and reusable adapter contract suite | Tested | AL2: fake passes the suite in two configurations; the suite catches a deliberately broken adapter |
 | Selenium adapter | Not started | AL3 |
 | Self-healing (fingerprints, store, matching, confidence, healing, validation) | Not started | AL4 to AL9 |
 

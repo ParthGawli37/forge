@@ -1,6 +1,6 @@
 # ALIE: Adaptive Locator Intelligence Engine. Audit, architecture and plan
 
-- Status: AL1 (audit and plan). AL2 (core and normalized element model) follows in its own PR
+- Status: AL1 (audit and plan) merged in PR #41; AL2 (core and normalized element model) Tested
 - Date: 2026-12-08
 - Requested by: Parth (8 Dec 2026, "Engineering Mission: ALIE")
 - Decision record: [ADR 0034](../adr/0034-alie-independent-locator-engine.md)
@@ -291,3 +291,51 @@ milestone, so false-positive behaviour is tested from the first matcher, not at 
 | Selenium/driver version churn | Medium | Low | Optional extra with a lower bound; CI uses the runner's Chrome and chromedriver. |
 | Mobile and desktop CI infrastructure (emulators, Windows runners) cost money or time | High | Medium | Recorded page sources for contract tests; live device runs only where free; anything paid needs Parth's approval. |
 | Scope creep into a test runner | Medium | Medium | ALIE is a library and CLI, not a runner; it never schedules tests. |
+
+## 4. AL2: what exists now
+
+`backend/packages/alie` (import `alie`, version 0.0.1, no runtime dependencies):
+
+| Module | Contents |
+| --- | --- |
+| `alie.kinds` | `Platform`, `ElementKind` (22 normalized kinds), `INTERACTIVE_KINDS`, and `kind_from_web/android/ios/uia` mappings |
+| `alie.model` | `ElementSnapshot`, `ElementSummary`, `Bounds`, `ScreenContext` (`for_web` drops query and fragment), JSON with `schema: 1`, strict `from_dict` |
+| `alie.locators` | `Strategy` (15), `Locator` with `parse`/`str`, `role=` locators, `PLATFORM_STRATEGIES` |
+| `alie.adapter` | `AutomationAdapter[H]` protocol (find_all, snapshot, state, inspect, perform, screenshot, context), `Capability`, `Action`, `ElementState`, `Candidate`, and the `AdapterError` hierarchy |
+| `alie.adapters` | Empty home for framework adapters (Selenium in AL3) |
+| `alie.testing` | `FakeAdapter` over `FakeScreen` trees (`el(...)` builder; XPath and CSS subsets, stale handles, action hooks for navigation), `AdapterContract` suite and the web `contract_screen()` |
+
+Decisions made while building it:
+
+- The contract is synchronous (Selenium, Appium and desktop drivers are); an async adapter wraps.
+- `find_all` returns an empty list for "nothing found". It raises only for a broken locator
+  (`InvalidLocatorError`), an unsupported strategy (`UnsupportedLocatorError`) or a lost session
+  (`AdapterUnavailableError`); all three are `AdapterError`s. Waiting is left to the test, so ALIE never hides a timing problem.
+- `inspect` lists hidden and disabled elements too: refusing them is validation's job, and
+  the report should show them as rejected candidates.
+- Snapshots drop `value`, `style` and `on*` attributes and cap text, so a typed value never
+  leaks through its own field's snapshot; the contract suite checks this for every adapter.
+  Visible text is not redacted: a page that echoes typed input into another element's text,
+  label, name or placeholder exposes it there. Redacting stored history and reports is a
+  separate layer (AL5 and AL9), not something the snapshot can promise.
+- **Secure-entry fields (requirement for AL3 onwards).** Each real adapter must recognise
+  secure-entry elements (`input[type=password]`, Android `password=true`, iOS
+  `XCUIElementTypeSecureTextField`, UIA `IsPassword`) and leave their text, name and value out
+  of the snapshot and of every ancestor or neighbour summary, with a contract test per
+  adapter. History and reports stay off until this holds.
+- The fake adapter refuses XPath and CSS outside its documented subset instead of guessing,
+  so a scenario can never pass because the fake was lenient.
+
+
+Rules fixed now for the milestones that build on this contract (from the AL1 review):
+
+- **Validate and act on the same handle.** `perform` takes the exact handle that validation
+  checked. If the handle goes stale between validation and action, the healer re-finds and
+  re-validates from the start or refuses; it never re-finds and acts on whatever comes back.
+- **Indeterminate outcomes.** When an action's result is unknown (for example a timeout after
+  the click was sent, or the post-condition cannot be read), the verdict is `indeterminate`.
+  It is never replayed, never counted as a success and never learned from.
+- **Overrides are not trusted blindly.** A stored override that resolves still goes through
+  identity validation against the original fingerprint before any action, like any candidate.
+  Healed `find` results stay read-only unless the caller explicitly asks for the raw handle;
+  the original-locator path returns the driver's element, as without ALIE.

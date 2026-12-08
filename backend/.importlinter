@@ -4,6 +4,7 @@ root_packages =
     forge_core
     testforge
     forge_app
+    alie
 # Needed so contracts can name third-party packages (fastapi, starlette, ...).
 include_external_packages = True
 
@@ -35,3 +36,37 @@ forbidden_modules =
     fastapi
     starlette
     uvicorn
+
+# ALIE (ADR 0034): an independent product. It never depends on FORGE CORE, TESTFORGE, the
+# app, a web framework or a database library; TESTFORGE may import ALIE, never the reverse.
+[importlinter:contract:alie-independent]
+name = ALIE never imports FORGE CORE, TESTFORGE, the app, web frameworks or SQLAlchemy
+type = forbidden
+source_modules =
+    alie
+forbidden_modules =
+    forge_core
+    testforge
+    forge_app
+    fastapi
+    starlette
+    uvicorn
+    sqlalchemy
+    pydantic_settings
+
+# The intelligence core is framework-free: only alie.adapters.* may import an automation
+# framework, and the core never imports the adapters or the test support.
+[importlinter:contract:alie-core-framework-free]
+name = ALIE core never imports an automation framework, an adapter or test support
+type = forbidden
+source_modules =
+    alie.model
+    alie.kinds
+    alie.locators
+    alie.adapter
+forbidden_modules =
+    alie.adapters
+    alie.testing
+    selenium
+    playwright
+    appium

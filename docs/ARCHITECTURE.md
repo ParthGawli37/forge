@@ -32,8 +32,11 @@ flowchart LR
 | `testforge` | QA domain: projects, suites, test cases; later runs, defects, imports | `forge_core` |
 | `forge_app` | Composition root: HTTP routers, auth, workspaces, settings, middleware | both |
 
+| `alie` | ALIE, the Adaptive Locator Intelligence Engine: an independent library that runs in the tester's test process (normalized element model, adapter contract, later healing). See [design/alie.md](design/alie.md), ADR 0034 | stdlib only; adapters import their framework behind optional extras |
+
 `import-linter` enforces the layers contract and keeps web frameworks out of `forge_core` and
-`testforge`. Tables are prefixed `core_`, `tf_` and `app_`.
+`testforge`. Two more contracts keep `alie` independent of the other three packages, and keep
+its core (`model`, `kinds`, `locators`, `adapter`) free of automation frameworks. Tables are prefixed `core_`, `tf_` and `app_`.
 
 ## A request, end to end
 

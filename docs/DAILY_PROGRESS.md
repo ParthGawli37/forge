@@ -9,6 +9,12 @@
   independent package that runs in the test process, with a framework-free core, adapters behind
   optional extras, local SQLite history, an optional bounded AI advisor and no edits to test
   source. Milestones AL2 to AL15 added to the roadmap.
+- Found and fixed an order-dependent M27 test (approvals in one test transaction share a
+  timestamp; the test read the "last" one). It failed AL1's CI once.
+- AL2: the `alie` package. Normalized element model for web, Android, iOS and desktop, locators
+  with per-platform strategies, the adapter contract and error types, an in-memory fake adapter
+  and a contract suite every future adapter must pass. Two new import contracts keep ALIE
+  independent of FORGE and its core free of automation frameworks.
 
 ## 2026-12-07
 

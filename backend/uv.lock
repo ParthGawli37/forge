@@ -4,6 +4,7 @@ requires-python = "==3.13.*"
 
 [manifest]
 members = [
+    "alie",
     "forge-app",
     "forge-core",
 ]
@@ -21,6 +22,11 @@ sdist = { url = "https://files.pythonhosted.org/packages/93/1c/00909e0fbebad2121
 wheels = [
     { url = "https://files.pythonhosted.org/packages/11/3c/8740f5b4e1bd57333e4f84265b9b6363da4f7cf70f5622dd1e2fde7a0bd5/alembic-1.20.1-py3-none-any.whl", hash = "sha256:9970712cfb81ea26c8658d378aaa5b8f6ff9146e5bb111d70497c164016cf598", size = 270355, upload-time = "2026-10-22T03:24:37.667Z" },
 ]
+
+[[package]]
+name = "alie"
+version = "0.0.1"
+source = { editable = "packages/alie" }
 
 [[package]]
 name = "annotated-doc"
@@ -391,6 +397,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "alie" },
     { name = "anyio" },
     { name = "httpx" },
     { name = "hypothesis" },
@@ -425,6 +432,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "alie", editable = "packages/alie" },
     { name = "anyio", specifier = ">=4.16.0" },
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "hypothesis", specifier = ">=6.170.29" },

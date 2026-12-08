@@ -129,8 +129,8 @@ AL9 completes the mission's Definition of Done ("ALIE 0.1").
 
 | # | Milestone | Status |
 | --- | --- | --- |
-| AL1 | Repository audit, architecture assessment and plan; ADR 0034 | Implemented (this PR) |
-| AL2 | Core: normalized element model, locators, adapter contract, fake adapter, contract suite | Not started |
+| AL1 | Repository audit, architecture assessment and plan; ADR 0034 | Implemented (PR #41, docs) |
+| AL2 | Core: normalized element model, locators, adapter contract, fake adapter, contract suite | Tested |
 | AL3 | Selenium adapter (`alie[selenium]`) on a dedicated test application | Not started |
 | AL4 | Element fingerprints, volatility detection, stable alternative locators, configurable weights | Not started |
 | AL5 | Locator store and history (SQLite behind a `HistoryStore` protocol) | Not started |

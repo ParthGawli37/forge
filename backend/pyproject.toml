@@ -25,6 +25,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "alie",
     "anyio>=4.16.0",
     "httpx>=0.29.0",
     "hypothesis>=6.170.29",
@@ -42,6 +43,7 @@ members = ["packages/*"]
 
 [tool.uv.sources]
 forge-core = { workspace = true }
+alie = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
@@ -54,7 +56,7 @@ packages = ["src/forge_app", "src/testforge"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-src = ["src", "packages/forge-core/src", "tests"]
+src = ["src", "packages/forge-core/src", "packages/alie/src", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -70,17 +72,19 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]  # assert is how pytest works; test passwords are fake
-"migrations/versions/*" = ["F401"]  # the template imports op and sa for every revision
+"migrations/versions/*" = ["F401"]
+# The adapter contract suite ships in the library so adapter authors can reuse it.
+"packages/alie/src/alie/testing/contract.py" = ["S101"]  # the template imports op and sa for every revision
 
 # ---------- mypy ----------
 [tool.mypy]
 python_version = "3.13"
 strict = true
-packages = ["forge_app", "testforge", "forge_core"]
-mypy_path = ["src", "packages/forge-core/src"]
+packages = ["forge_app", "testforge", "forge_core", "alie"]
+mypy_path = ["src", "packages/forge-core/src", "packages/alie/src"]
 
 # ---------- pytest ----------
 [tool.pytest.ini_options]
-testpaths = ["tests", "packages/forge-core/tests"]
+testpaths = ["tests", "packages/forge-core/tests", "packages/alie/tests"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
 markers = ["integration: needs a running Postgres (DATABASE_URL)"]
