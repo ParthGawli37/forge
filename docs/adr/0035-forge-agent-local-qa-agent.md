@@ -51,7 +51,7 @@ The PRD keeps "complete mobile automation orchestration" out of the MVP. The MVP
    `css=`, `testid=`, `label=`, `placeholder=` or `text=`. ALIE healing plugs in later (AL12).
 6. **Evidence and reports.** A screenshot after every step that ran (including the failing
    one), console errors, failed requests (HTTP 4xx/5xx) and page errors, with query strings
-   removed. Reports are JSON (for FORGE to import in QA2) and one self-contained HTML page.
+   removed. Reports are JSON (for FORGE to import in QA2) and an HTML page; the report folder (the page plus its `shots/`) is what you share, or `forge-agent pack` for FORGE.
 7. **Secrets.** Values written `${env:NAME}` are read from the environment only when typed.
    They and anything typed into password-like fields are masked in descriptions, errors and
    reports. The page snapshot never reads field values.

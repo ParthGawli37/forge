@@ -24,6 +24,7 @@ from playwright.sync_api import (
     Browser,
     BrowserContext,
     ConsoleMessage,
+    ElementHandle,
     Error,
     Locator,
     Page,
@@ -214,28 +215,28 @@ class BrowserDriver:
                 return Outcome(note=f"HTTP {status}" if status else None)
             case Action.CLICK:
                 loc, how = self._find(target, _CLICK_STRATEGIES)
-                loc.click()
+                _pin(loc).click()
                 return Outcome(found_by=how)
             case Action.FILL:
                 loc, how = self._find(target, _FIELD_STRATEGIES)
                 sensitive = step.hides_value or _is_password_field(loc)
-                loc.fill(value or "")
+                _pin(loc).fill(value or "")
                 if sensitive:
                     # Whatever was typed here is blanked out of every later screenshot.
                     self._masked.append(loc)
                 return Outcome(found_by=how, sensitive=sensitive)
             case Action.SELECT:
                 loc, how = self._find(target, _FIELD_STRATEGIES)
-                loc.select_option(label=value)
+                _pin(loc).select_option(label=value)
                 return Outcome(found_by=how)
             case Action.CHECK | Action.UNCHECK:
                 loc, how = self._find(target, _CLICK_STRATEGIES)
-                loc.set_checked(step.action is Action.CHECK)
+                _pin(loc).set_checked(step.action is Action.CHECK)
                 return Outcome(found_by=how)
             case Action.PRESS:
                 if step.target:
                     loc, how = self._find(target, _FIELD_STRATEGIES)
-                    loc.press(value or "")
+                    _pin(loc).press(value or "")
                     return Outcome(found_by=how)
                 page.keyboard.press(value or "")
                 return Outcome()
@@ -299,7 +300,9 @@ class BrowserDriver:
                 masks.append(text)
             index: list[int] = self.page.evaluate(
                 "(s) => [...document.querySelectorAll('input, textarea')]"
-                ".map((e, i) => (e.value || '').includes(s) ? i : -1).filter((i) => i >= 0)",
+                ".map((e, i) => [e.value, e.placeholder].some((t) => (t || '').includes(s))"
+                " ? i : -1)"
+                ".filter((i) => i >= 0)",
                 secret,
             )
             fields = self.page.locator("input, textarea")
@@ -319,6 +322,16 @@ class BrowserDriver:
             self._browser.close()
         finally:
             self._pw.stop()
+
+
+def _pin(loc: Locator) -> ElementHandle:
+    """The exact element that passed the ambiguity check. A ``Locator`` from ``.all()`` selects
+    by position and resolves again when it acts, so an element inserted before it in the
+    meantime would receive the action instead; a handle cannot move."""
+    handle = loc.element_handle(timeout=2000)
+    if handle is None:  # pragma: no cover - element_handle raises when nothing matches
+        raise StepFailed("the element disappeared before the agent could act on it")
+    return handle
 
 
 def _is_password_field(loc: Locator) -> bool:

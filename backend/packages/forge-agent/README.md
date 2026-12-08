@@ -79,7 +79,7 @@ ZIP holds only each run's `report.json` and the screenshots its steps name.
 reconciliation, unreconcile with a reason, audit trail) with three scenarios:
 
 ```bash
-cd examples/society-billing
+cd backend/packages/forge-agent/examples/society-billing   # from the repository root
 python -m http.server 8765 --bind 127.0.0.1 &
 DEMO_ADMIN_PASSWORD=admin-pass forge-agent run admin-reconciliation.forge --browser chrome
 ```

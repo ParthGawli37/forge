@@ -15,7 +15,9 @@
     }
     if (el.labels && el.labels.length) return clean(el.labels[0].innerText);
     if (el.placeholder) return clean(el.placeholder);
-    if (['BUTTON', 'A'].includes(el.tagName)) return clean(el.innerText);
+    if (['BUTTON', 'A'].includes(el.tagName) || ['button', 'link'].includes(el.getAttribute('role'))) {
+      return clean(el.innerText);
+    }
     if (el.tagName === 'INPUT' && ['submit', 'button'].includes(el.type)) return clean(el.value);
     // The HTML name attribute is not an accessible name: a field with only that stays unnamed.
     return clean(el.getAttribute('title') || '');
@@ -42,7 +44,8 @@
       min: el.min !== undefined && el.min !== '' ? String(el.min) : null,
       max: el.max !== undefined && el.max !== '' ? String(el.max) : null,
       pattern: el.pattern || null,
-      options: tag === 'select' ? [...el.options].map(o => clean(o.text)).filter(Boolean).slice(0, 20) : [],
+      options: tag === 'select' ? [...el.options].map((o) => o.label)  // what select_option(label=) matches, kept whole
+        .filter((l) => l.trim() && l.length <= 200).slice(0, 20) : [],
       href: kind === 'link' ? (el.getAttribute('href') || '') : null,
       form: formOf(el),
       submits: kind === 'button' && el.type !== 'button' && el.type !== 'reset' && formOf(el) >= 0,
