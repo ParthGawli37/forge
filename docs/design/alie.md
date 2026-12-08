@@ -152,9 +152,17 @@ invent DOM attributes that do not exist. Snapshots serialize to JSON with a sche
 
 ### 2.3 Healing flow (AL6–AL9)
 
-1. The test calls `alie.find(locator, key="checkout.pay_button", action="click")` (or uses
-   the Selenium wrapper). The **key** is the stable name of the element in the test; without a
-   key, ALIE derives one from the test id and the locator.
+1. The test calls `alie.act(locator, key="checkout.pay_button", action=click)` or
+   `alie.find(locator, key=...)` (or uses the Selenium wrapper, which maps to the same two
+   calls). The **key** is the stable name of the element in the test; without a key, ALIE
+   derives one from the test id and the locator. **Who performs the action** is fixed by the
+   call, the same on every path:
+   - `act` always performs the action itself, whether the original locator worked or a
+     replacement was healed, and the caller never repeats it. On the original-locator path no
+     healing validation runs (the driver's own checks apply, as without ALIE).
+   - `find` never performs an action; it returns an element. On the healing path it applies
+     the same verdict and validation with the action treated as unknown, so an element that
+     looks destructive is never returned automatically.
 2. The adapter tries the original locator. On success: return it, and (sampled) refresh the
    stored fingerprint. Done; no scoring.
 3. On failure, **Level 1**: try stored alternative locators and previously successful
