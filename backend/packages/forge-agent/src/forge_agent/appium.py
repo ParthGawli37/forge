@@ -108,7 +108,9 @@ def _message(raw: bytes) -> tuple[str, str]:
         return "", ""
     code = str(value.get("error") or "")
     message = str(value.get("message") or code)
-    return message.strip()[:20_000], code
+    if len(message) > 20_000:  # dropped, never cut: a cut could split a secret past scrubbing
+        message = f"Appium error {code or '(no code)'}; the message was too long to show"
+    return message, code
 
 
 def server_status(server: str, timeout: float = 5) -> dict[str, Any]:

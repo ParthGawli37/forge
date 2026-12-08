@@ -292,3 +292,14 @@ def test_closing_warns_only_when_the_session_may_still_hold_the_device(
     offline._timeout = 2
     offline.close()
     assert "may stay busy" in capsys.readouterr().err
+
+
+def test_oversized_appium_errors_are_dropped_not_cut(appium: tuple[FakeAppium, str]) -> None:
+    from forge_agent.appium import _message
+
+    secret = "tail-secret "
+    raw = json.dumps({"value": {"error": "unknown error", "message": "x" * 19_995 + secret}})
+    message, code = _message(raw.encode())
+    assert code == "unknown error" and "tail" not in message and "too long" in message
+    exact = json.dumps({"value": {"error": "e", "message": "boom " + secret}})
+    assert _message(exact.encode())[0].endswith(secret)  # trailing whitespace kept for scrubbing

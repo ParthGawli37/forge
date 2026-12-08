@@ -103,7 +103,9 @@ def _out_dir(given: Path | None, kind: str) -> Path:
 
 
 def _print_step(r: StepResult) -> None:
-    extra = f"  ({r.error})" if r.error else ""
+    # Already scrubbed by the runner; shortened only for the terminal.
+    error = (r.error or "").strip().splitlines()[0][:300] if r.error and r.error.strip() else ""
+    extra = f"  ({error})" if error else ""
     print(f"  {_MARK[r.status.value]}  {r.index:02d}  {r.description}{extra}", flush=True)
 
 
