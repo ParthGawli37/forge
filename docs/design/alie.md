@@ -184,8 +184,11 @@ invent DOM attributes that do not exist. Snapshots serialize to JSON with a sche
 8. **Pre-action validation** (only for a candidate allowed to act): identity, context, visible
    and enabled, unique where uniqueness is expected. Any failure turns the verdict into a
    refusal, still before the action.
-9. **Action, then post-condition**: the action runs; an optional post-condition supplied by the
-   test checks the resulting state. Only then is the verdict `healed`. A failed post-condition
+9. **Action, then post-condition**: the action runs; a post-condition supplied by the test
+   checks the resulting state. It is optional in the 95–100 band and **required** in the
+   80–94 band: without one, a candidate in that band is capped at `needs_approval` and nothing
+   is done. A failed post-condition cannot undo the action, so the test fails at once, ALIE
+   never retries with another candidate, and the report says the action may have taken effect. Only then is the verdict `healed`. A failed post-condition
    is recorded as `healed_then_failed`, and the healed locator is not reused automatically.
    Everything is recorded; the test continues only on `healed`.
 
