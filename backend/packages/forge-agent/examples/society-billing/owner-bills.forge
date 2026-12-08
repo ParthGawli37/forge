@@ -1,0 +1,9 @@
+scenario: Owner sees the family's bills
+open http://127.0.0.1:8765/index.html
+type "owner@society.test" into "Email"
+type "${env:DEMO_OWNER_PASSWORD}" into "Password"
+click "Sign in"
+expect text "Welcome, Flat A-302"
+expect "Family bills" to be visible
+expect text "November 2026"
+expect no text "Bank reconciliation"

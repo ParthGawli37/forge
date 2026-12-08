@@ -109,6 +109,20 @@ Last updated: 2026-12-08
 | Generated API types with CI drift check | Verified | M7 CI |
 | PWA manifest, icons, service worker (app shell only) | Verified (M7 merged with green CI) | M7: build output checked; service worker registered in Chromium |
 
+## forge-agent: live QA agent (ADR 0035)
+
+| Feature | Status | Evidence |
+| --- | --- | --- |
+| Independent `forge-agent` package and CLI (`run`, `explore`, `check`), never imports the backend | Tested | QA1: import contract and AST test |
+| Plain-language and JSON scenario language with line-numbered errors and suggestions; http(s) only; capped waits | Tested | QA1: 40 parser and loader tests incl. round trips of every example |
+| Live browser runs (Chromium, Chrome, Edge, Firefox, WebKit through Playwright), fresh profile, downloads off | Tested (Chromium and installed Chrome; Edge, Firefox and WebKit not yet exercised) | QA1: browser tests against loopback pages; 3 demo scenarios in real Chrome |
+| Explainable element finding that refuses ambiguous targets; `css=`, `testid=`, `label=`, `placeholder=`, `text=` | Tested | QA1: ambiguity test shows nothing was clicked |
+| Evidence: per-step screenshots, console errors, failed requests, page errors | Tested | QA1 |
+| Secrets from `${env:NAME}`, masked with password-like fields in all output | Tested | QA1: runner, report and CLI tests |
+| HTML and JSON reports | Tested | QA1: escaping and no-secret tests; screenshots in the PR |
+| Explore mode: page snapshot and deterministic draft cases with their rule | Tested | QA1: 5 drafting tests and a real-browser snapshot of the demo |
+| Connection to FORGE, live view, Android, Java and Python tools, generation, workflow packs | Not started | QA2 to QA7 |
+
 ## Device lab (post-MVP, ADR 0017)
 
 | Feature | Status | Evidence |

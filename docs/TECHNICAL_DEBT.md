@@ -97,3 +97,8 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Device lab DL6 plans its own locator derivation | Designed before ALIE existed | DL6 starts after AL2 and AL4: build it on ALIE's element model and fingerprints instead | AL1 |
 | Fake adapter evaluates only a subset of XPath and CSS | Enough for scenarios; anything else is refused, never guessed | Scenarios need combinators: extend the subset with tests, or run them through the Selenium adapter | AL2 |
 | `alie` is installed through the dev dependency group, not as a dependency of the app | Nothing in FORGE imports it yet | AL-I: `testforge` reads ALIE reports and takes a real dependency | AL2 |
+| forge-agent drives one page: no iframes, popups, new tabs, file uploads or downloads | QA1 covers the common form and navigation flows first | A real scenario needs them: add steps (`switch to frame`, `upload`) with tests | QA1 |
+| forge-agent locators are not self-healing | ALIE's Playwright adapter is AL12 | AL12: wire ALIE behind the agent's finding strategies, suggest-only first | QA1 |
+| Edge, Firefox and WebKit runs not yet exercised (Chromium and Chrome are) | Not installed in this environment | Run the browser tests with `FORGE_AGENT_TEST_BROWSER=firefox` and others in CI or on Parth's PC | QA1 |
+| The agent's report keeps screenshots as files beside the HTML | Simple and small; FORGE upload comes in QA2 | QA2: results and evidence go to FORGE as a test run | QA1 |
+| The API image installs every workspace package, so it carries the forge-agent and Playwright's Python package (no browsers) | `uv sync --all-packages` keeps the Dockerfile simple | Image size matters, or QA2 adds an agent API: install only `forge-app` and its dependencies | QA1 |

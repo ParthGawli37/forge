@@ -17,6 +17,7 @@ WORKDIR /src
 COPY pyproject.toml uv.lock ./
 COPY packages/forge-core/pyproject.toml packages/forge-core/pyproject.toml
 COPY packages/alie/pyproject.toml packages/alie/pyproject.toml
+COPY packages/forge-agent/pyproject.toml packages/forge-agent/pyproject.toml
 RUN --mount=type=cache,target=/root/.cache/uv --mount=type=secret,id=ca \
     if [ -f /run/secrets/ca ]; then export SSL_CERT_FILE=/run/secrets/ca; fi; \
     uv sync --locked --no-dev --no-install-workspace --all-packages

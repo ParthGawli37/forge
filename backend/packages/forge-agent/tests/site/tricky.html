@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tricky page</title></head>
+<body>
+<h1>Orders</h1>
+<ul>
+  <li>Order 1 <button type="button" onclick="document.getElementById('out').textContent='deleted 1'">Delete</button></li>
+  <li>Order 2 <button type="button" onclick="document.getElementById('out').textContent='deleted 2'">Delete</button></li>
+</ul>
+<button type="button" data-testid="delete-2" onclick="document.getElementById('out').textContent='deleted 2 by id'">Remove</button>
+<button type="button" onclick="setTimeout(()=>{document.getElementById('late').hidden=false},400)">Load more</button>
+<p id="late" hidden>Late content</p>
+<p id="out"></p>
+<label>Search <input name="q"></label>
+<script>console.error("demo console error"); fetch("/missing-endpoint");</script>
+</body></html>

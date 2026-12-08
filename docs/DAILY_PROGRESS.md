@@ -2,6 +2,14 @@
 
 ## 2026-12-08
 
+- Parth asked for FORGE to act as his QA agent in a live browser and on Android apps (Appium on
+  BlueStacks or any emulator), for any website or app (TickBoxes is the first), with Java and
+  Python tool support. Phase 12 planned (QA1 to QA7, ADR 0035). QA1: the `forge-agent`
+  package runs plain-language scenarios in a real browser (Chrome, Edge, Chromium, Firefox,
+  WebKit), finds elements explainably and refuses ambiguous ones, records a screenshot per step
+  plus console and network problems, writes HTML and JSON reports, and drafts test cases by
+  exploring a page. A society-billing demo (login, owner bills, reconcile, unreconcile with a
+  reason, audit trail) stands in for TickBoxes until Parth shares its workflow.
 - Parth assigned ALIE, an Adaptive Locator Intelligence Engine (self-healing locators, Selenium
   first). AL1: audited the repository (no existing locator or healing code; Selenium and Appium
   were deferred from the MVP; device lab DL6 planned its own locator derivation) and wrote the

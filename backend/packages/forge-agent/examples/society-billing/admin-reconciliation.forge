@@ -1,0 +1,18 @@
+scenario: Super Admin reconciles a payment, then unreconciles it with a reason
+# Set the password before running:  DEMO_ADMIN_PASSWORD=admin-pass
+open http://127.0.0.1:8765/index.html
+type "admin@society.test" into "Email"
+type "${env:DEMO_ADMIN_PASSWORD}" into "Password"
+click "Sign in"
+expect text "Bank reconciliation"
+click "Reconcile TXN-502"
+expect text "TXN-502 reconciled with B-1002"
+click "Unreconcile TXN-502"
+type "short" into "Reason"
+click "Confirm unreconcile"
+expect text "at least 10 characters"
+type "Bank reversed the transfer on 7 Dec" into "Reason"
+click "Confirm unreconcile"
+expect text "TXN-502 unreconciled"
+expect text "unreconciled TXN-502 from B-1002"
+screenshot "audit trail"

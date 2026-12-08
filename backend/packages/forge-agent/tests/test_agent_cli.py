@@ -1,0 +1,31 @@
+from pathlib import Path
+
+import pytest
+
+from forge_agent.cli import main
+
+EXAMPLES = Path(__file__).parents[1] / "examples" / "society-billing"
+
+
+def test_check_lists_the_steps(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check", str(EXAMPLES / "owner-bills.forge")]) == 0
+    out = capsys.readouterr().out
+    assert "OK: 'Owner sees the family's bills' has 8 steps" in out
+    assert "••••••" in out
+
+
+def test_a_bad_scenario_exits_2_with_the_line(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = tmp_path / "bad.forge"
+    bad.write_text('open https://a.test\nclik "Go"\n')
+    assert main(["check", str(bad)]) == 2
+    assert "line 2" in capsys.readouterr().err
+
+
+def test_a_missing_file_exits_2(tmp_path: Path) -> None:
+    assert main(["check", str(tmp_path / "nope.forge")]) == 2
+
+
+def test_explore_refuses_non_web_addresses(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["explore", "file:///etc/passwd"]) == 2

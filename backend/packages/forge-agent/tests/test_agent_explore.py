@@ -1,0 +1,82 @@
+from typing import Any
+
+from forge_agent.explore import draft_cases, snapshot_from_dict
+from forge_agent.language import parse_scenario, to_plain_language
+from forge_agent.report import render_explore_html
+
+
+def el(**kw: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {"kind": "field", "tag": "input", "type": "text", "name": "", "form": 0}
+    base.update(kw)
+    return base
+
+
+SNAP = snapshot_from_dict(
+    "https://shop.test/signup",
+    {
+        "title": "Sign up",
+        "headings": ["Create account"],
+        "elements": [
+            el(type="email", name="Email", required=True),
+            el(name="Name", required=True, max_length=20),
+            el(type="password", name="Password", required=True, min_length=8, max_length=64),
+            el(type="number", name="Age", min="18", max="99"),
+            el(tag="select", type="select", name="Plan", options=["Free", "Pro"]),
+            el(kind="button", tag="button", type="button", name="Create account", submits=True),
+            el(kind="link", tag="a", type="a", name="Terms", href="/terms", form=-1),
+            el(kind="link", tag="a", type="a", name="Top", href="#top", form=-1),
+            el(kind="button", tag="button", type="button", name="", form=-1),
+        ],
+    },
+)
+
+
+def titles() -> list[str]:
+    return [c.title for c in draft_cases(SNAP, max_cases=100)]
+
+
+def test_happy_path_and_required_fields() -> None:
+    t = titles()
+    assert "Create account: valid input is accepted" in t
+    for name in ("Email", "Name", "Password"):
+        assert f"Create account: '{name}' left empty is rejected" in t
+
+
+def test_boundaries_come_only_from_declared_constraints() -> None:
+    t = titles()
+    assert "Create account: 'Name' at the 20-character limit is accepted" in t
+    assert "Create account: 'Name' cannot take 21 characters" in t
+    assert "Create account: 'Age' = 17 (below the minimum) is rejected" in t
+    assert "Create account: 'Age' = 100 (above the maximum) is rejected" in t
+    assert "Create account: 'Email' with an invalid email is rejected" in t
+    # Password boundaries would put a literal password in a scenario: never drafted.
+    assert not any("'Password' at" in x or "'Password' with 7" in x for x in t)
+
+
+def test_options_links_and_unnamed_controls() -> None:
+    t = titles()
+    assert "Create account: 'Plan' = 'Pro'" in t
+    assert "Create account: link 'Terms' opens" in t
+    assert not any("'Top'" in x for x in t)  # in-page anchors are not navigation
+    assert "Create account: every control has an accessible name" in t
+
+
+def test_every_draft_is_a_runnable_scenario_with_a_reason() -> None:
+    for case in draft_cases(SNAP, max_cases=100):
+        assert case.rule and case.expected
+        reparsed = parse_scenario(to_plain_language(case.scenario))
+        assert len(reparsed.steps) == len(case.scenario.steps)
+        # Passwords only ever come from the environment.
+        for step in case.scenario.steps:
+            if step.target == "Password":
+                assert step.value is None or step.is_secret
+
+
+def test_draft_count_is_capped_and_html_escapes() -> None:
+    assert len(draft_cases(SNAP, max_cases=3)) == 3
+    evil = snapshot_from_dict(
+        "https://x.test",
+        {"title": "<img src=x onerror=alert(1)>", "headings": [], "elements": []},
+    )
+    html = render_explore_html(evil, [])
+    assert "<img src=x" not in html

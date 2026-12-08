@@ -1633,3 +1633,71 @@ to descendant combinators and add tests first.
 the core and the adapters share a `Protocol` instead of a base class? What belongs in a
 normalized model and what stays in `attributes`? How do you test that an interface is
 implementable by more than one framework before the second framework exists?
+
+## QA1: forge-agent, a live browser QA agent
+
+**What.** A program that runs on the tester's own computer and carries out test scenarios
+written in plain language in a real, visible browser, then writes a report with a screenshot of
+every step. It can also read a page and draft test cases from what the page declares.
+
+**Why.** Parth wants FORGE to keep testing when no Claude session is available, on any website
+or app. A deterministic agent needs no model and no network beyond the site under test, and
+every decision it makes can be explained.
+
+**How.**
+- `language.py` turns each line into a `Step` with ordered regular expressions; the first match
+  wins. A line that matches nothing is refused with its number and the closest known pattern
+  (`difflib`).
+- `driver.py` defines the `Driver` protocol. `browser.py` implements it with Playwright: one
+  browser, one fresh context (a throwaway profile), one page. Listeners collect console errors,
+  failed requests and page errors.
+- Finding an element is a list of strategies (button by name, link by name, label, text, test
+  id, then looser matches). Each strategy is a Playwright locator; only visible matches count.
+  One match wins; several fail the step.
+- `runner.py` runs steps in order, screenshots after each, stops at the first failure and marks
+  the rest skipped. Secrets are read from the environment at the moment of typing.
+- `explore.py` runs a small script in the page to list controls with accessible names and
+  constraints, then applies test-design rules (equivalence partitions, boundary values,
+  required fields) to draft cases.
+- `report.py` writes JSON and a self-contained HTML page; every value is escaped.
+
+**Concepts.**
+- *Browser automation protocols*: Playwright talks to Chromium over the Chrome DevTools
+  Protocol and to Firefox and WebKit over patched protocols. `channel="chrome"` drives the
+  Chrome already installed instead of a bundled build.
+- *Accessible names*: how assistive technology names a control (label, aria-label, text). Tests
+  that find elements the way users and screen readers do break less than CSS selectors.
+- *Auto-waiting and polling*: pages change after an action; the agent polls for a target or a
+  text until a timeout instead of sleeping a fixed time.
+- *Refusing ambiguity*: clicking the first of two "Delete" buttons can pass a test while doing
+  the wrong thing. A false pass is worse than a clear failure.
+- *Protocols (structural typing)*: the runner depends on `Driver`, so a fake driver tests it
+  and an Android driver fits later.
+- *Secrets hygiene*: indirection (`${env:NAME}`), late resolution and masking at every output.
+- *Test-design techniques*: boundary value analysis (n and n+1 for maxlength), equivalence
+  partitions (valid and invalid email), required-field negatives.
+
+**Testing.** Unit tests with a fake driver for run rules (stop at failure, skipped steps,
+crashes become failed steps, secrets never reach reports); parser tests for every pattern and
+refusal; drafting tests on a fixed snapshot; real-browser tests against pages served on
+127.0.0.1 (the society-billing demo and a "tricky" page with two identical buttons, late
+content, a console error and a 404). CI installs Chromium and refuses to skip those tests.
+
+**Failure scenarios.** A label shared by two fields (refused: use `css=` or `testid=`); text
+that appears only after an animation longer than the timeout (raise `--timeout`); a site that
+blocks automation or needs a CAPTCHA (cannot be automated honestly; test on a staging build);
+a missing `${env:...}` variable (that step fails and says which variable); Chrome not
+installed (`--browser chromium` after `playwright install chromium`).
+
+**Exercises.**
+1. Write a scenario for a practice site's login page and run it with `--browser chrome`.
+2. Make a step ambiguous on purpose and read the error; fix it with `testid=`.
+3. Run `forge-agent explore` on a form and compare the drafts with your own boundary cases.
+4. Add a `${env:...}` password and confirm it appears nowhere in `report.json`.
+
+**Interview questions.**
+- Why prefer role and label locators over CSS or XPath?
+- What is the difference between implicit waits, explicit waits and auto-waiting?
+- How would you keep test credentials out of reports and logs?
+- When should an automated step fail instead of picking the first matching element?
+- How would you design one scenario format that runs on web and Android?
