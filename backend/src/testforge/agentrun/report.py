@@ -14,7 +14,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from testforge.playwright.report import clean
+from testforge.playwright.report import clean as _clean
+
+
+def clean(text: object, limit: int) -> str:
+    """The Playwright importer's cleaning, without NUL (PostgreSQL text cannot hold it)."""
+    return _clean(text, limit).replace("\x00", "")
+
 
 MAX_BYTES = 20 * 1024 * 1024
 MAX_ENTRIES = 2_000
@@ -186,7 +192,7 @@ def _from_zip(data: bytes, warnings: list[str]) -> list[AgentRun]:
             raise AgentReportError("The ZIP unpacks to more than 60 MB.")
         by_name = {i.filename: i for i in infos}
         reports = sorted(
-            n for n in by_name if posixpath.basename(n) == REPORT_NAME and ".." not in n
+            n for n in by_name if posixpath.basename(n) == REPORT_NAME and ".." not in n.split("/")
         )
         if not reports:
             raise AgentReportError("The ZIP has no report.json from forge-agent.")

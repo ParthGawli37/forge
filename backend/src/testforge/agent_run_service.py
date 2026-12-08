@@ -181,7 +181,8 @@ def _result(agent_run: AgentRun, run: TestRun, position: int) -> TestResult:
         note=note[:5000],
         executed_by=None,
         executed_at=agent_run.started_at,
-        external_id=None,
+        # one identity per scenario, so passes and failures share a flakiness history
+        external_id=f"forge-agent:{agent_run.scenario}"[:200],
         location=(failed.location if failed else "")[:300],
         browser=agent_run.driver[:100],
         duration_ms=agent_run.duration_ms,
@@ -266,7 +267,8 @@ def _evidence_files(agent_run: AgentRun) -> list[tuple[str, bytes]]:
         files.append((posixpath.basename(shot), agent_run.shots[shot]))
     log = drafting.evidence_log(agent_run)
     if log:
-        files.append(("page-evidence.log", log.encode()[: evidence.MAX_LOG_BYTES]))
+        data = log.encode()[: evidence.MAX_LOG_BYTES]
+        files.append(("page-evidence.log", data.decode("utf-8", "ignore").encode()))
     return files
 
 

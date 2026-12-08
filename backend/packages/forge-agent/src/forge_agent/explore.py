@@ -109,7 +109,7 @@ _SAMPLE_BY_TYPE = {
 
 
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
-_NUMBER = re.compile(r"-?\d+(\.\d+)?")
+_NUMBER = re.compile(r"-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?")  # HTML floating-point number
 _LENGTH_FITTED = frozenset({"email", "tel", "search"})
 # Controls a fill step cannot drive; a form with one is not drafted (uploads are not supported).
 _UNFILLABLE = frozenset({"file"})

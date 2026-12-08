@@ -111,3 +111,10 @@ async def test_a_waiting_draft_wins_over_the_approved_defect_with_the_same_failu
 
     third = (await ada.client.post(url, **_upload(night(12), "report.json"))).json()
     assert (third["drafts_created"], third["already_proposed"]) == (0, 1)
+
+
+async def test_oversized_bodies_are_refused_before_parsing(app: FastAPI) -> None:
+    ada, _ws, base = await _project(app)
+    big = b"x" * (22 * 1024 * 1024)
+    response = await ada.client.post(f"{base}/imports/forge-agent", **_upload(big, "big.zip"))
+    assert response.status_code == 413 and "larger than" in response.text

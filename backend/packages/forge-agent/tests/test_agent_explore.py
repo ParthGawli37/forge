@@ -250,3 +250,19 @@ def test_scenario_names_are_written_on_one_line() -> None:
     scenario = Scenario('Plan\nclick "Delete"', [Step(Action.OPEN, value="https://x.test")])
     back = parse_scenario(to_plain_language(scenario))
     assert len(back.steps) == 1 and back.name == 'Plan click "Delete"'
+
+
+def test_html_number_bounds_with_exponents_are_kept() -> None:
+    snap = snapshot_from_dict(
+        "https://x.test/n",
+        {
+            "title": "N",
+            "headings": ["Order"],
+            "elements": [
+                el(type="number", name="Qty", min="1e2", max=".5e3", required=True),
+                el(kind="button", tag="button", type="button", name="Buy", submits=True),
+            ],
+        },
+    )
+    text = "\n".join(to_plain_language(c.scenario) for c in draft_cases(snap, max_cases=100))
+    assert 'type "1e2" into "Qty"' in text

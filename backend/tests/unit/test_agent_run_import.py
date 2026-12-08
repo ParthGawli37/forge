@@ -236,3 +236,60 @@ def test_a_screenshot_named_many_times_is_decompressed_once() -> None:
     upload = parse(bundle({"a/report.json": report, "a/shots/same.png": png()}))
     shots = list(upload.runs[0].shots.values())
     assert len(shots) == 1 and shots[0] == png()
+
+
+def test_runtime_counts_in_errors_do_not_split_a_failure() -> None:
+    def ambiguous(count: int) -> bytes:
+        data = json.loads(failed())
+        data["steps"][6].update(
+            action="click",
+            description='Click "Pay"',
+            error=f'"Pay" matches {count} visible elements by button',
+        )
+        return json.dumps(data).encode()
+
+    assert drafts.signature(parse_run(ambiguous(2))) == drafts.signature(parse_run(ambiguous(3)))
+
+
+def test_nul_never_reaches_stored_text() -> None:
+    data = json.loads(failed())
+    data["evidence"]["console_errors"] = ["bad\x00message"]
+    data["steps"][6]["error"] = "oops\x00"
+    run = parse_run(json.dumps(data).encode())
+    assert run.console_errors == ("badmessage",)
+    assert run.failed_step is not None and run.failed_step.error == "oops"
+
+
+def test_folder_names_with_two_dots_are_still_runs() -> None:
+    upload = parse(bundle({"run..backup/report.json": passed(), "../evil/report.json": passed()}))
+    assert [r.folder for r in upload.runs] == ["run..backup"]
+
+
+def test_long_logs_are_cut_on_a_character_boundary() -> None:
+    from testforge.agent_run_service import _evidence_files
+    from testforge.defects import evidence
+
+    data = json.loads(failed())
+    data["evidence"]["page_errors"] = ["界" * 500] * 50
+    files = dict(_evidence_files(parse_run(json.dumps(data).encode())))
+    log = files["page-evidence.log"]
+    assert len(log) <= evidence.MAX_LOG_BYTES
+    log.decode("utf-8")  # valid UTF-8, so evidence.classify accepts it
+    assert evidence.classify("page-evidence.log", log).kind.value == "log"
+
+
+def test_passes_and_failures_of_a_scenario_share_one_flakiness_identity() -> None:
+    import uuid
+
+    from testforge.agent_run_service import _result
+    from testforge.flakiness_service import identity
+    from testforge.models import TestRun
+
+    run = TestRun(id=uuid.uuid4(), workspace_id=uuid.uuid4())
+    bad = parse_run(failed())
+    good = parse_run(edited(passed(), scenario=bad.scenario))
+    keys = set()
+    for agent_run in (bad, good):
+        row = _result(agent_run, run, 1)
+        keys.add(identity(None, row.external_id, row.browser, row.title, row.location))
+    assert len(keys) == 1

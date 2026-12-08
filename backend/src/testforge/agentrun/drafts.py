@@ -10,7 +10,7 @@ import re
 
 from testforge.agentrun.report import AgentRun
 from testforge.models import DefectSeverity, Priority
-from testforge.playwright.drafts import _NORMALISERS, DraftText, first_line
+from testforge.playwright.drafts import _NORMALISERS, DraftText, first_line, normalise
 
 MAX_TITLE = 120
 _ASSERTIONS = frozenset(
@@ -23,7 +23,7 @@ _ASSERTIONS = frozenset(
 _VOLATILE = _NORMALISERS[:-1]
 
 
-def normalise(text: str) -> str:
+def normalise_step(text: str) -> str:
     line = first_line(text)
     for pattern, replacement in _VOLATILE:
         line = pattern.sub(replacement, line)
@@ -34,7 +34,13 @@ def signature(run: AgentRun) -> str | None:
     step = run.failed_step
     if step is None:
         return None
-    parts = (run.scenario.lower(), step.action, normalise(step.description), normalise(step.error))
+    # Digits identify a step ("Stage 2"); in an error they are runtime values ("matches 3").
+    parts = (
+        run.scenario.lower(),
+        step.action,
+        normalise_step(step.description),
+        normalise(step.error),
+    )
     key = "agent|" + "|".join(parts)
     return hashlib.sha1(key.encode(), usedforsecurity=False).hexdigest()[:16]
 
