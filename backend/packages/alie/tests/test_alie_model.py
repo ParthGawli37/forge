@@ -102,6 +102,16 @@ def test_json_round_trip_and_schema_marker():
         {"bounds": {"x": 0}},
         {"bounds": {"x": 0, "y": 0, "width": -1, "height": 1}},
         {"ancestors": ["form"]},
+        # Falsy values of the wrong type are refused, not read as "empty".
+        {"classes": False},
+        {"attributes": 0},
+        {"ancestors": ""},
+        {"neighbours": 0},
+        # Bounds must be real, finite numbers.
+        {"bounds": {"x": "1", "y": 0, "width": 1, "height": 1}},
+        {"bounds": {"x": True, "y": 0, "width": 1, "height": 1}},
+        {"bounds": {"x": 0, "y": 0, "width": float("nan"), "height": 1}},
+        {"bounds": {"x": 0, "y": 0, "width": 1, "height": float("inf")}},
     ],
 )
 def test_from_dict_refuses_bad_data(change: dict[str, object]):
@@ -186,3 +196,18 @@ def test_native_context():
         ScreenContext(platform=Platform.IOS, app_id=" ", screen_id="Home")
     with pytest.raises(SnapshotFormatError):
         ScreenContext.from_dict({"schema": 1, "platform": "ios"})
+
+
+def test_truncation_boundaries_survive_json():
+    # Truncation can land on a space, and long class tokens can collide once truncated.
+    snap = _button(text="a" * (MAX_TEXT - 1) + " b", classes=("x" * 201, "x" * 201 + "y"))
+    assert snap.text == "a" * (MAX_TEXT - 1)
+    assert len(snap.classes) == 1
+    assert ElementSnapshot.from_dict(json.loads(json.dumps(snap.to_dict()))) == snap
+
+
+def test_ipv6_origins_stay_distinct():
+    with_port = ScreenContext.for_web("http://[::1]:8080/login")
+    other_host = ScreenContext.for_web("http://[::1:8080]/login")
+    assert with_port.app_id == "http://[::1]:8080"
+    assert with_port.app_id != other_host.app_id

@@ -17,6 +17,8 @@ Selenium adapter's fixture is the same page as HTML (AL3).
 from __future__ import annotations
 
 import json
+import struct
+import zlib
 from dataclasses import dataclass
 from typing import Any
 
@@ -226,6 +228,7 @@ class AdapterContract:
         shot = adapter.screenshot()
         if Capability.SCREENSHOT in adapter.capabilities:
             assert shot is not None and shot.startswith(PNG_SIGNATURE)
+            _assert_decodable_png(shot)
         else:
             assert shot is None
 
@@ -240,3 +243,20 @@ class AdapterContract:
             except AdapterError:
                 continue
             raise AssertionError(f"{locator} should have raised an AdapterError")
+
+
+def _assert_decodable_png(data: bytes) -> None:
+    """Walk the PNG chunks: every checksum is right, IHDR comes first, IEND last, and the
+    image data inflates. Enough to catch a corrupt screenshot without an image library."""
+    pos, kinds, idat = len(PNG_SIGNATURE), [], b""
+    while pos < len(data):
+        (length,) = struct.unpack(">I", data[pos : pos + 4])
+        kind, body = data[pos + 4 : pos + 8], data[pos + 8 : pos + 8 + length]
+        (crc,) = struct.unpack(">I", data[pos + 8 + length : pos + 12 + length])
+        assert zlib.crc32(kind + body) == crc, f"bad checksum in PNG chunk {kind!r}"
+        kinds.append(kind)
+        if kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    assert kinds[0] == b"IHDR" and kinds[-1] == b"IEND", "PNG chunks out of order"
+    zlib.decompress(idat)

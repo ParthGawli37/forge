@@ -18,6 +18,8 @@ in a real browser after navigation.
 from __future__ import annotations
 
 import re
+import struct
+import zlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -49,14 +51,22 @@ from alie.model import (
     ElementSnapshot,
     ElementSummary,
     ScreenContext,
-    normalize_text,
 )
 
 ADAPTER_NAME = "fake"
-#: Smallest valid PNG (1x1 transparent), returned when screenshots are enabled.
-TINY_PNG = bytes.fromhex(
-    "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
-    "1f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082"
+
+
+def _png_chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+#: A valid 1x1 transparent PNG (built, not pasted, so its checksums are right), returned when
+#: screenshots are enabled.
+TINY_PNG = (
+    b"\x89PNG\r\n\x1a\n"
+    + _png_chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0))
+    + _png_chunk(b"IDAT", zlib.compress(b"\x00\x00\x00\x00\x00"))
+    + _png_chunk(b"IEND", b"")
 )
 
 type ActionHook = Callable[["FakeAdapter", Action], None]
@@ -325,12 +335,12 @@ class FakeAdapter:
             raise UnsupportedActionError(ADAPTER_NAME, "inspect is switched off")
         found: list[Candidate[FakeHandle]] = []
         for i, entry in enumerate(self._screen.entries):
+            if len(found) >= limit:
+                break
             if kinds is not None and entry.kind not in kinds:
                 continue
             handle = FakeHandle(self._generation, i)
             found.append(Candidate(handle, self.snapshot(handle)))
-            if len(found) >= limit:
-                break
         return found
 
     def perform(self, handle: FakeHandle, action: Action) -> None:
@@ -388,20 +398,18 @@ class FakeAdapter:
             case Strategy.TAG_NAME:
                 return lambda e: e.node.tag.lower() == value.lower()
             case Strategy.TEXT:
-                wanted = normalize_text(value)
-                return lambda e: normalize_text(e.node.text) == wanted
+                wanted = _lookup_text(value)
+                return lambda e: _lookup_text(e.node.text) == wanted
             case Strategy.LINK_TEXT:
-                wanted = normalize_text(value)
-                return lambda e: (
-                    e.kind is ElementKind.LINK and normalize_text(e.node.text) == wanted
-                )
+                wanted = _lookup_text(value)
+                return lambda e: e.kind is ElementKind.LINK and _lookup_text(e.node.text) == wanted
             case Strategy.PARTIAL_LINK_TEXT:
                 return lambda e: e.kind is ElementKind.LINK and value in (e.node.text or "")
             case Strategy.ROLE:
                 kind, role_name = locator.role_parts
                 return lambda e: (
                     e.kind is kind
-                    and (role_name is None or _best_name(e.node) == normalize_text(role_name))
+                    and (role_name is None or _lookup_name(e.node) == _lookup_text(role_name))
                 )
             case Strategy.XPATH:
                 return _match_xpath(value, self.platform)
@@ -413,8 +421,16 @@ class FakeAdapter:
                 )
 
 
-def _best_name(node: FakeNode) -> str | None:
-    return normalize_text(node.accessible_name or node.label or node.text or node.placeholder)
+def _lookup_text(value: str | None) -> str | None:
+    """Whitespace-normalized but not length-capped: the cap protects stored snapshots, and
+    applying it to lookups would let two long texts with the same prefix match one locator."""
+    if value is None:
+        return None
+    return " ".join(value.split()) or None
+
+
+def _lookup_name(node: FakeNode) -> str | None:
+    return _lookup_text(node.accessible_name or node.label or node.text or node.placeholder)
 
 
 def _summary(entry: _Entry) -> ElementSummary:
@@ -470,7 +486,7 @@ def _balanced(expression: str) -> bool:
 _XPATH_ABSOLUTE = re.compile(r"^(/[A-Za-z_][\w.\-]*\[\d+\])+$")
 _XPATH_SIMPLE = re.compile(
     r"""^//(?P<tag>\*|[A-Za-z_][\w.\-]*)
-        (?:\[(?:@(?P<attr>[\w\-:]+)|(?P<text>text\(\)))\s*=\s*(?P<q>["'])(?P<value>.*?)(?P=q)\])?$""",
+        (?:\[(?:@(?P<attr>[\w\-:]+)|(?P<text>text\(\)))\s*=\s*(?P<q>["'])(?P<value>(?:(?!(?P=q)).)*)(?P=q)\])?$""",
     re.VERBOSE,
 )
 
@@ -492,7 +508,7 @@ def _match_xpath(xpath: str, platform: Platform) -> Callable[[_Entry], bool]:
         if tag != "*" and e.node.tag != tag:
             return False
         if use_text:
-            return normalize_text(e.node.text) == normalize_text(value)
+            return _lookup_text(e.node.text) == _lookup_text(value)
         if attr is not None:
             return _attribute(e.node, attr, platform) == value
         return True
@@ -536,8 +552,15 @@ def _match_css(selector: str) -> Callable[[_Entry], bool]:
                 if actual is None:
                     return False
                 expected = part["value"]
-                if expected is not None and actual != expected.strip("\"'"):
+                if expected is not None and actual != _unquote(expected):
                     return False
         return True
 
     return match
+
+
+def _unquote(value: str) -> str:
+    """Remove one enclosing pair of matching quotes, and nothing else."""
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    return value

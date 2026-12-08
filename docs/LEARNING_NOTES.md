@@ -1612,7 +1612,7 @@ second implementation (the fake), keeps every later milestone framework-free.
   leak a typed password, however careless it is.
 - *Schema versioning*: stored JSON carries `schema: 1`; readers refuse versions they do not know.
 
-**Testing.** 124 ALIE tests: kind mappings per platform; locator parsing and platform rules;
+**Testing.** 138 ALIE tests: kind mappings per platform; locator parsing and platform rules;
 snapshot normalization, privacy and size caps; 12 malformed-data refusals; a Hypothesis
 property that any snapshot survives JSON and normalizing twice changes nothing; the fake
 adapter's strategies, XPath and CSS subsets, stale handles, navigation hooks and closed sessions;

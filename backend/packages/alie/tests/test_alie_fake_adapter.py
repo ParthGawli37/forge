@@ -61,7 +61,15 @@ def test_paths_are_xpath_positions_among_same_tag_siblings(adapter: FakeAdapter)
     ]
 
 
-@pytest.mark.parametrize("locator", ["xpath=//form//button", "css=form > button", "css=a, b"])
+@pytest.mark.parametrize(
+    "locator",
+    [
+        "xpath=//form//button",
+        "xpath=//button[@id='save' or @id='reset']",
+        "css=form > button",
+        "css=a, b",
+    ],
+)
 def test_outside_the_subset_is_refused_not_guessed(adapter: FakeAdapter, locator: str):
     with pytest.raises(UnsupportedLocatorError):
         adapter.find_all(Locator.parse(locator))
@@ -173,3 +181,35 @@ def test_android_screen_uses_native_vocabulary():
         adapter.find_all(Locator(Strategy.CSS, "button"))
     with pytest.raises(UnsupportedLocatorError):
         adapter.find_all(Locator(Strategy.ANDROID_UIAUTOMATOR, "new UiSelector()"))
+
+
+def test_inspect_never_exceeds_its_limit(adapter: FakeAdapter):
+    assert adapter.inspect(limit=0) == []
+    assert len(adapter.inspect(limit=2)) == 2
+
+
+def test_long_texts_are_compared_in_full():
+    long_a, long_b = "a" * 200 + "X", "a" * 200 + "Y"
+    adapter = FakeAdapter(
+        FakeScreen.web(
+            "https://example.test/",
+            el("body", el("button", text=long_a), el("button", text=long_b)),
+        )
+    )
+    assert len(adapter.find_all(Locator(Strategy.TEXT, long_a))) == 1
+    assert len(adapter.find_all(Locator(Strategy.XPATH, f"//button[text()='{long_b}']"))) == 1
+
+
+def test_css_values_keep_inner_quotes():
+    adapter = FakeAdapter(
+        FakeScreen.web(
+            "https://example.test/",
+            el(
+                "body",
+                el("button", attributes={"title": "'Pay'"}),
+                el("button", attributes={"title": "Pay"}),
+            ),
+        )
+    )
+    assert len(adapter.find_all(Locator.parse("""css=button[title="'Pay'"]"""))) == 1
+    assert len(adapter.find_all(Locator.parse('css=button[title="Pay"]'))) == 1

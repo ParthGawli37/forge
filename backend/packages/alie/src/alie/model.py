@@ -10,13 +10,16 @@ Rules the model enforces, because snapshots are stored and may end up in reports
   native app has DOM attributes.
 - Text is whitespace-normalized and capped (``MAX_TEXT``); attribute maps are capped too.
 - Input values and inline event handlers are never kept (``value``, ``on*``), and neither is
-  ``style`` (noise for matching). A password the test typed cannot leak through a snapshot.
+  ``style`` (noise for matching), so a typed value never leaks through its own field's snapshot.
+  Visible text is not redacted: a page that echoes typed input into another element's text,
+  label or name exposes it there. Redaction of reports and stored history is a separate layer.
 - Snapshots serialize to plain JSON with a schema version; ``from_dict`` refuses unknown
   versions and wrong types instead of guessing.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -48,7 +51,7 @@ def normalize_text(value: str | None, limit: int = MAX_TEXT) -> str | None:
     collapsed = " ".join(value.split())
     if not collapsed:
         return None
-    return collapsed[:limit]
+    return collapsed[:limit].rstrip() or None
 
 
 def clean_attributes(attributes: Mapping[str, str] | None) -> Mapping[str, str]:
@@ -95,14 +98,17 @@ class Bounds:
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> Bounds:
+        values: dict[str, float] = {}
+        for key in ("x", "y", "width", "height"):
+            value = data.get(key)
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                raise SnapshotFormatError(f"bad bounds: {key} must be a number")
+            if not math.isfinite(value):
+                raise SnapshotFormatError(f"bad bounds: {key} must be finite")
+            values[key] = float(value)
         try:
-            return cls(
-                x=float(data["x"]),
-                y=float(data["y"]),
-                width=float(data["width"]),
-                height=float(data["height"]),
-            )
-        except (KeyError, TypeError, ValueError) as exc:
+            return cls(**values)
+        except (TypeError, ValueError) as exc:
             raise SnapshotFormatError(f"bad bounds: {exc}") from exc
 
 
@@ -322,7 +328,8 @@ class ScreenContext:
         tokens or personal data and rarely identify a different screen."""
         parts = urlsplit(url)
         if parts.scheme in {"http", "https"} and parts.hostname:
-            app_id = f"{parts.scheme}://{parts.hostname}"
+            host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
+            app_id = f"{parts.scheme}://{host}"
             if parts.port is not None:
                 app_id += f":{parts.port}"
         elif parts.scheme == "file":
@@ -378,8 +385,9 @@ def _clean_classes(classes: Iterable[str]) -> tuple[str, ...]:
     seen: list[str] = []
     for item in classes:
         for token in str(item).split():
+            token = token[:MAX_ATTRIBUTE_VALUE]
             if token not in seen:
-                seen.append(token[:MAX_ATTRIBUTE_VALUE])
+                seen.append(token)
             if len(seen) >= MAX_CLASSES:
                 return tuple(seen)
     return tuple(seen)
@@ -441,14 +449,18 @@ def _optional_bool(data: Mapping[str, Any], key: str) -> bool | None:
 
 
 def _str_list(data: Mapping[str, Any], key: str) -> list[str]:
-    value = data.get(key) or []
+    value = data.get(key)
+    if value is None:
+        value = []
     if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
         raise SnapshotFormatError(f"{key} must be a list of strings")
     return value
 
 
 def _str_map(data: Mapping[str, Any], key: str) -> dict[str, str]:
-    value = data.get(key) or {}
+    value = data.get(key)
+    if value is None:
+        value = {}
     if not isinstance(value, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in value.items()
     ):
@@ -457,7 +469,9 @@ def _str_map(data: Mapping[str, Any], key: str) -> dict[str, str]:
 
 
 def _object_list(data: Mapping[str, Any], key: str) -> list[Mapping[str, Any]]:
-    value = data.get(key) or []
+    value = data.get(key)
+    if value is None:
+        value = []
     if not isinstance(value, list) or not all(isinstance(v, dict) for v in value):
         raise SnapshotFormatError(f"{key} must be a list of objects")
     return value

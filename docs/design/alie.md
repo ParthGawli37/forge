@@ -308,12 +308,21 @@ milestone, so false-positive behaviour is tested from the first matcher, not at 
 Decisions made while building it:
 
 - The contract is synchronous (Selenium, Appium and desktop drivers are); an async adapter wraps.
-- `find_all` returns an empty list for "nothing found"; only a broken locator or an unsupported
-  strategy raises. Waiting is left to the test, so ALIE never hides a timing problem.
+- `find_all` returns an empty list for "nothing found". It raises only for a broken locator
+  (`InvalidLocatorError`), an unsupported strategy (`UnsupportedLocatorError`) or a lost session
+  (`AdapterUnavailableError`); all three are `AdapterError`s. Waiting is left to the test, so ALIE never hides a timing problem.
 - `inspect` lists hidden and disabled elements too: refusing them is validation's job, and
   the report should show them as rejected candidates.
-- Snapshots drop `value`, `style` and `on*` attributes and cap text, so a typed password can
-  never reach the history store or a report. The contract suite checks this for every adapter.
+- Snapshots drop `value`, `style` and `on*` attributes and cap text, so a typed value never
+  leaks through its own field's snapshot; the contract suite checks this for every adapter.
+  Visible text is not redacted: a page that echoes typed input into another element's text,
+  label, name or placeholder exposes it there. Redacting stored history and reports is a
+  separate layer (AL5 and AL9), not something the snapshot can promise.
+- **Secure-entry fields (requirement for AL3 onwards).** Each real adapter must recognise
+  secure-entry elements (`input[type=password]`, Android `password=true`, iOS
+  `XCUIElementTypeSecureTextField`, UIA `IsPassword`) and leave their text, name and value out
+  of the snapshot and of every ancestor or neighbour summary, with a contract test per
+  adapter. History and reports stay off until this holds.
 - The fake adapter refuses XPath and CSS outside its documented subset instead of guessing,
   so a scenario can never pass because the fake was lenient.
 
@@ -328,4 +337,5 @@ Rules fixed now for the milestones that build on this contract (from the AL1 rev
   It is never replayed, never counted as a success and never learned from.
 - **Overrides are not trusted blindly.** A stored override that resolves still goes through
   identity validation against the original fingerprint before any action, like any candidate.
-  `find` results stay read-only unless the caller explicitly asks for the raw handle.
+  Healed `find` results stay read-only unless the caller explicitly asks for the raw handle;
+  the original-locator path returns the driver's element, as without ALIE.
