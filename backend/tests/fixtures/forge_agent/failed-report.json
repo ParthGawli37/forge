@@ -1,0 +1,123 @@
+{
+  "scenario": "Owner sees an overdue penalty",
+  "driver": "chrome",
+  "started_at": "2026-12-08T15:43:15+00:00",
+  "status": "failed",
+  "duration_ms": 3385,
+  "steps": [
+    {
+      "index": 1,
+      "description": "Open http://127.0.0.1:8765/index.html",
+      "action": "open",
+      "status": "passed",
+      "duration_ms": 23,
+      "found_by": null,
+      "note": "HTTP 200",
+      "error": null,
+      "screenshot": "shots/01-open.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 2
+    },
+    {
+      "index": 2,
+      "description": "Type \"owner@society.test\" into \"Email\"",
+      "action": "fill",
+      "status": "passed",
+      "duration_ms": 44,
+      "found_by": "label",
+      "note": null,
+      "error": null,
+      "screenshot": "shots/02-fill.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 3
+    },
+    {
+      "index": 3,
+      "description": "Type \"\u2022\u2022\u2022\u2022\u2022\u2022\" into \"Password\"",
+      "action": "fill",
+      "status": "passed",
+      "duration_ms": 12,
+      "found_by": "label",
+      "note": null,
+      "error": null,
+      "screenshot": "shots/03-fill.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 4
+    },
+    {
+      "index": 4,
+      "description": "Click \"Sign in\"",
+      "action": "click",
+      "status": "passed",
+      "duration_ms": 65,
+      "found_by": "button named",
+      "note": null,
+      "error": null,
+      "screenshot": "shots/04-click.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 5
+    },
+    {
+      "index": 5,
+      "description": "Expect the page to show \"Welcome, Flat A-302\"",
+      "action": "expect_text",
+      "status": "passed",
+      "duration_ms": 3,
+      "found_by": null,
+      "note": null,
+      "error": null,
+      "screenshot": "shots/05-expect_text.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 6
+    },
+    {
+      "index": 6,
+      "description": "Expect \"Family bills\" to be visible",
+      "action": "expect_visible",
+      "status": "passed",
+      "duration_ms": 4,
+      "found_by": "heading named",
+      "note": null,
+      "error": null,
+      "screenshot": "shots/06-expect_visible.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 7
+    },
+    {
+      "index": 7,
+      "description": "Expect the page to show \"Overdue penalty\"",
+      "action": "expect_text",
+      "status": "failed",
+      "duration_ms": 2814,
+      "found_by": null,
+      "note": null,
+      "error": "\"Overdue penalty\" never appeared",
+      "screenshot": "shots/07-expect_text.png",
+      "location": "http://127.0.0.1:8765/index.html",
+      "line": 8
+    },
+    {
+      "index": 8,
+      "description": "Expect the page not to show \"Bank reconciliation\"",
+      "action": "expect_no_text",
+      "status": "skipped",
+      "duration_ms": 0,
+      "found_by": null,
+      "note": null,
+      "error": null,
+      "screenshot": null,
+      "location": null,
+      "line": 9
+    }
+  ],
+  "evidence": {
+    "console_errors": [],
+    "failed_requests": [],
+    "page_errors": []
+  },
+  "counts": {
+    "passed": 6,
+    "failed": 1,
+    "skipped": 1
+  }
+}

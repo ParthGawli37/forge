@@ -2,6 +2,11 @@
 
 ## 2026-12-08
 
+- QA2 (ADR 0036): agent runs come into FORGE. `forge-agent pack` zips run folders; Test runs >
+  Import results > FORGE agent runs turns them into a completed run (one result per scenario
+  with step outcomes), and each failed scenario into a draft defect with the failing screenshot
+  and page errors attached. Tried with 3 real Chrome runs of the society-billing demo. Pairing
+  and the mission tool moved to QA3 with the live view, since they need a machine credential.
 - Parth asked for FORGE to act as his QA agent in a live browser and on Android apps (Appium on
   BlueStacks or any emulator), for any website or app (TickBoxes is the first), with Java and
   Python tool support. Phase 12 planned (QA1 to QA7, ADR 0035). QA1: the `forge-agent`

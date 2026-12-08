@@ -129,4 +129,38 @@ describe('test runs pages', () => {
     expect(forms[0].get('build_label')).toBe('1.4.2')
     expect(forms[0].get('file')).toBeTruthy()
   })
+
+  it('imports FORGE agent runs from a ZIP', async () => {
+    const forms: FormData[] = []
+    mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      route('GET', projectUrl, () => json({ id: PROJECT, name: 'Society', description: '', created_at: '', updated_at: '' })),
+      route('GET', `${projectUrl}/test-runs`, () => json([])),
+      route('POST', `${projectUrl}/imports/forge-agent`, async (request) => {
+        forms.push(await request.formData())
+        return json(
+          {
+            test_run_id: RUN, run_name: 'Owner checks', created: true,
+            counts: { total: 2, passed: 1, failed: 1, blocked: 0, skipped: 0 },
+            flaky: 0, failure_groups: 1, drafts_created: 1, already_proposed: 0, over_cap: 0, warnings: [],
+          },
+          201,
+        )
+      }),
+    )
+    renderAt(`/w/${WS}/projects/${PROJECT}/test-runs`)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('radio', { name: 'FORGE agent runs' }))
+    expect(screen.getByText(/forge-agent pack/)).toBeDefined()
+    const file = new File(['PK'], 'forge-runs.zip', { type: 'application/zip' })
+    await user.upload(screen.getByLabelText('Runs ZIP or report.json'), file)
+    await user.click(screen.getByRole('button', { name: 'Import report' }))
+
+    const status = await screen.findByRole('status', { name: 'Import result' })
+    expect(within(status).getByText(/2 scenarios, 1 passed, 1 failed/)).toBeDefined()
+    expect(within(status).getByRole('link', { name: 'Review draft defects' })).toBeDefined()
+    expect(forms).toHaveLength(1)
+    expect(forms[0].get('file')).toBeTruthy()
+  })
 })

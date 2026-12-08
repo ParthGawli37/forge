@@ -62,6 +62,17 @@ Playwright). Add `--headless` to hide the window. Exit code 0 means passed, 1 a 
 2 the scenario or command is wrong. Reports go to `forge-reports/<time>-run/report.html`
 unless you pass `--out`.
 
+## Send results to FORGE
+
+```bash
+forge-agent pack forge-reports -o forge-runs.zip   # every run folder under forge-reports
+```
+
+In FORGE open a project's **Test runs**, choose **Import results > FORGE agent runs** and upload
+`forge-runs.zip`. Each scenario becomes a result with its step outcomes; each failed scenario
+becomes a draft defect with the failing screenshot attached, for you to approve or reject. The
+ZIP holds only each run's `report.json` and the screenshots its steps name.
+
 ## Demo
 
 `examples/society-billing/` is a small housing-society billing app (owner bills, bank

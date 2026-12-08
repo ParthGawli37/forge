@@ -425,6 +425,40 @@
         "title": "Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post",
         "type": "object"
       },
+      "Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post": {
+        "properties": {
+          "build_label": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Build Label",
+            "type": "string"
+          },
+          "environment": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Environment",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "forge-agent report.json, or a ZIP of run folders with screenshots (20 MB)",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "run_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Run Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post",
+        "type": "object"
+      },
       "Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post": {
         "properties": {
           "build_label": {
@@ -8559,6 +8593,80 @@
         "summary": "Commit Import",
         "tags": [
           "transfer"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/forge-agent": {
+      "post": {
+        "description": "Store forge-agent runs as a completed test run; failures become draft defects with\nthe failing step's screenshot and page evidence attached.",
+        "operationId": "import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRead"
+                }
+              }
+            },
+            "description": "This file was imported before"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Forge Agent",
+        "tags": [
+          "playwright"
         ]
       }
     },
