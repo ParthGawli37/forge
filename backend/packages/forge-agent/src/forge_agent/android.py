@@ -71,6 +71,7 @@ class AndroidSession(Protocol):
         """x, y, width, height."""
         ...
 
+    def attribute(self, element: str, name: str) -> str | None: ...
     def click(self, element: str) -> None: ...
     def clear(self, element: str) -> None: ...
     def type_text(self, element: str, text: str) -> None: ...
@@ -97,11 +98,13 @@ class AndroidDriver:
         device: str = "",
         timeout_s: float = 10,
         sleep: Callable[[float], None] = time.sleep,
+        clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self.session = session
         self.name = f"android:{device}" if device else "android"
         self._timeout = max(0.0, timeout_s)
         self._sleep = sleep
+        self._clock = clock
 
     # ---- reading the screen ---------------------------------------------------------------
 
@@ -111,11 +114,12 @@ class AndroidDriver:
         except SourceError as exc:
             raise StepFailed(str(exc)) from None
 
-    def _polls(self) -> int:
-        return max(1, int(self._timeout / _POLL_SECONDS))
+    def _deadline(self) -> float:
+        return self._clock() + self._timeout
 
     def _find(self, target: str, strategies: list[Strategy]) -> tuple[Screen, Node, str]:
-        for attempt in range(self._polls()):
+        deadline = self._deadline()  # elapsed time, however long each screen read takes
+        while True:
             screen = self.screen()
             try:
                 found = find(screen, target, strategies)
@@ -129,16 +133,25 @@ class AndroidDriver:
             if found is not None:
                 node, how = found
                 return screen, node, how
-            if attempt < self._polls() - 1:
-                self._sleep(_POLL_SECONDS)
-        raise StepFailed(f'could not find "{target}" on the screen')
+            if self._clock() >= deadline:
+                raise StepFailed(f'could not find "{target}" on the screen')
+            self._sleep(_POLL_SECONDS)
 
     def _element(self, node: Node) -> str:
-        """Appium's handle for exactly this node, checked by position: a screen that moved
-        since it was read gives a different rectangle and the step is not carried out."""
+        """Appium's handle for exactly this node, checked by identity and position: an element
+        that was replaced (a list refresh puts "Bill 24" where "Bill 20" was) or moved since
+        the screen was read is not acted on; the screen is read again instead."""
         ids = self.session.find_xpath(node.xpath)
         if len(ids) != 1:
             raise _Moved
+        for name, expected in (
+            ("class", node.cls),
+            ("resource-id", node.resource_id),
+            ("content-desc", node.desc),
+            ("text", node.text),
+        ):
+            if (self.session.attribute(ids[0], name) or "") != expected:
+                raise _Moved
         x, y, width, height = self.session.rect(ids[0])
         left, top, right, bottom = node.bounds
         if abs(x - left) > 1 or abs(y - top) > 1 or abs(x + width - right) > 1:
@@ -156,7 +169,7 @@ class AndroidDriver:
     ) -> Outcome:
         """Find, resolve and act, reading the screen again (until the timeout) when it moved
         between reading and acting."""
-        deadline = time.monotonic() + max(self._timeout, _POLL_SECONDS)
+        deadline = self._clock() + max(self._timeout, _POLL_SECONDS)
         while True:
             screen, node, how = self._find(target, strategies)
             chosen = pick(screen, node)
@@ -165,19 +178,18 @@ class AndroidDriver:
             try:
                 return act(screen, chosen, how)
             except _Moved:
-                if time.monotonic() >= deadline:
+                if self._clock() >= deadline:
                     raise StepFailed(
-                        f'"{target}" kept moving on the screen; the step was not carried out'
+                        f'"{target}" kept changing on the screen; the step was not carried out'
                     ) from None
                 self._sleep(_POLL_SECONDS)
 
     def _wait_for(self, check: Callable[[Screen], bool], message: str) -> None:
-        for attempt in range(self._polls()):
-            if check(self.screen()):
-                return
-            if attempt < self._polls() - 1:
-                self._sleep(_POLL_SECONDS)
-        raise StepFailed(message)
+        deadline = self._deadline()
+        while not check(self.screen()):
+            if self._clock() >= deadline:
+                raise StepFailed(message)
+            self._sleep(_POLL_SECONDS)
 
     # ---- steps ----------------------------------------------------------------------------
 
@@ -271,9 +283,17 @@ class AndroidDriver:
             raise StepFailed(f'Android has no key "{key}"; use one of: {", ".join(KEYS)}')
         outcome = Outcome()
         if step.target:
-            outcome = self._act(step.target, FIELD, _same, self._click)
+            outcome = self._act(step.target, FIELD, _same, self._focus)
         self.session.press_key(code)
         return outcome
+
+    def _focus(self, _screen: Screen, node: Node, how: str) -> Outcome:
+        """A key goes to whatever has focus, so tap the field and confirm it has focus."""
+        element = self._element(node)
+        self.session.click(element)
+        if self.session.attribute(element, "focused") != "true":
+            raise StepFailed(f"{node.label()} did not take focus, so the key was not pressed")
+        return Outcome(found_by=how)
 
     def _scroll_to(self, target: str) -> Outcome:
         """Swipe until the target is on screen; stop when the screen no longer changes."""
@@ -310,15 +330,30 @@ class AndroidDriver:
 
     def screenshot(self, path: Path, secrets: frozenset[str] = frozenset()) -> bool:
         """Android cannot black out part of the screen reliably, so a screenshot is withheld
-        whenever a secret is readable on screen. Password fields show dots and are fine."""
-        if secrets:
-            screen = self.screen()
-            for node in screen.visible():
-                shown = (node.text, node.desc, node.hint)
-                if any(s and s in t for s in secrets for t in shown):
-                    return False
-        path.write_bytes(self.session.screenshot_png())
+        whenever a secret is readable on screen: in any one element, or spread over several
+        (one digit per box). The screen is checked before and after the capture, so a secret
+        that appears while the picture is taken withholds it too. Password fields show dots."""
+        if secrets and self._shows_secret(secrets):
+            return False
+        png = self.session.screenshot_png()
+        if secrets and self._shows_secret(secrets):
+            return False
+        path.write_bytes(png)
         return True
+
+    def _shows_secret(self, secrets: frozenset[str]) -> bool:
+        texts = [t for n in self.screen().visible() for t in (n.text, n.desc, n.hint) if t]
+        joined = "".join(texts)
+        squashed = "".join(joined.split())
+        for secret in secrets:
+            if not secret:
+                continue
+            compact = "".join(secret.split())
+            if any(secret in t for t in texts) or secret in joined:
+                return True
+            if compact and compact in squashed:
+                return True
+        return False
 
     def current_location(self) -> str:
         return self.session.current_app()
@@ -344,6 +379,7 @@ def _same(_screen: Screen, node: Node) -> Node:
 
 def _checked_at(screen: Screen, node: Node) -> bool | None:
     for candidate in screen.nodes:
-        if candidate.xpath == node.xpath and candidate.cls == node.cls:
+        same = (candidate.xpath, candidate.cls, candidate.resource_id, candidate.desc)
+        if same == (node.xpath, node.cls, node.resource_id, node.desc):
             return candidate.checked
     return None

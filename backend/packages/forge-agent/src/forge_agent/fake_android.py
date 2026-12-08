@@ -82,6 +82,9 @@ class FakeApp:
         self.move_next_rect = 0  # the next n rect() calls report a moved element
         self.crashes: list[str] = []
         self.echo_password = False
+        self.focused = ""  # xpath of the field with focus
+        self.swap_on_attribute = ""  # rename this text when the driver checks identity
+        self.digits = ""  # shown one character per box, like an OTP screen
 
     # -- what the screen looks like
     def elements(self) -> list[E]:
@@ -135,6 +138,7 @@ class FakeApp:
             ]
             if self.echo_password:
                 items.append(text(f"Debug: {self.values['password']}"))
+            items.extend(text(d) for d in self.digits)
             if self.spinner_open:
                 items = [
                     E(
@@ -174,8 +178,23 @@ class FakeApp:
             top += 40
         return left, top, right - left, bottom - top
 
+    def attribute(self, element: str, name: str) -> str | None:
+        node = self._node(element)
+        if self.swap_on_attribute and node.text == self.swap_on_attribute:
+            return node.text + " (replaced)"  # a list refresh put another item here
+        values = {
+            "class": node.cls,
+            "resource-id": node.resource_id,
+            "content-desc": node.desc,
+            "text": node.text,
+            "focused": str(element == self.focused).lower(),
+        }
+        return values.get(name)
+
     def click(self, element: str) -> None:
         node = self._node(element)
+        if node.editable:
+            self.focused = element
         self.clicks.append(node.label())
         if self.spinner_open:
             self.city, self.spinner_open = node.text, False

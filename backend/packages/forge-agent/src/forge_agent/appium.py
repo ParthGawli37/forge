@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import base64
 import binascii
-import contextlib
 import json
 import re
+import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -99,7 +99,8 @@ def _message(raw: bytes) -> str:
     if not isinstance(value, dict):
         return ""
     message = str(value.get("message") or value.get("error") or "")
-    return message.strip().splitlines()[0][:300] if message.strip() else ""
+    # Not shortened here: the runner removes secrets first, then shortens.
+    return message.strip().splitlines()[0][:20_000] if message.strip() else ""
 
 
 def server_status(server: str, timeout: float = 5) -> dict[str, Any]:
@@ -167,6 +168,10 @@ class AppiumSession:
             raise AppiumError("Appium returned no element rectangle")
         return tuple(int(value.get(k, 0)) for k in ("x", "y", "width", "height"))  # type: ignore[return-value]
 
+    def attribute(self, element: str, name: str) -> str | None:
+        value = self._call("GET", self._el(element) + "/attribute/" + quote(name, safe=""))
+        return None if value is None else str(value)
+
     def click(self, element: str) -> None:
         self._call("POST", self._el(element) + "/click")
 
@@ -223,9 +228,19 @@ class AppiumSession:
         for entry in value if isinstance(value, list) else []:
             message = str(entry.get("message", "")) if isinstance(entry, dict) else ""
             if _CRASH.search(message):
-                lines.append(message[:500])
+                lines.append(message[:20_000])  # the runner scrubs secrets, then shortens
         return lines
 
     def close(self) -> None:
-        with contextlib.suppress(AppiumError):  # the server may already have ended it
+        """End the session so the device is free for the next run. A session Appium already
+        ended is fine; anything else is reported, because the device may still be held (Appium
+        frees it after ``newCommandTimeout``, 300 s)."""
+        try:
             _request(self._base, "DELETE", None, self._timeout)
+        except AppiumError as exc:
+            if "session" not in str(exc).lower():
+                print(
+                    f"Warning: could not end the Appium session ({exc}); the device may stay "
+                    "busy for up to 5 minutes.",
+                    file=sys.stderr,
+                )

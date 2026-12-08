@@ -87,7 +87,9 @@ Extra steps for apps (the browser understands `swipe` and `scroll to` too):
 Targets match the visible text, the accessibility label, the resource id (`login_button`
 matches "Login button"), a field's hint or the label in front of it. Pin one with `id=`,
 `desc=` or `text=`. Two matches fail the step, as in the browser. Your app's data is never
-reset, and a screenshot is skipped when a secret is readable on screen.
+reset, and a screenshot is skipped when a secret is readable on screen (checked before and
+after the capture, also when it is spread over several boxes). `inspect` saves the screen as it
+is, so clear any personal or secret values from it first.
 
 ## Send results to FORGE
 

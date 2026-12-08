@@ -126,11 +126,16 @@ class Screen:
 
     def field_after(self, label: Node) -> Node | None:
         """The first field after a label, inside the label's parent or grandparent."""
+        shown = {n.order for n in self.visible()}
         scope = self.parent(label)
         for _ in range(2):
             if scope is None:
                 return None
-            fields = [n for n in self.subtree(scope) if n.editable and n.order > label.order]
+            fields = [
+                n
+                for n in self.subtree(scope)
+                if n.editable and n.order > label.order and n.order in shown
+            ]
             if fields:
                 return fields[0]
             scope = self.parent(scope)
@@ -310,7 +315,10 @@ def interesting(screen: Screen) -> list[Node]:
 
 
 def _quote(text: str) -> str:
-    return '"' + " ".join(text.split()).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    """Quoted the way the scenario parser reads it back, exactly (no whitespace collapsed)."""
+    out = text.replace("\\", "\\\\").replace('"', '\\"')
+    out = out.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+    return '"' + out + '"'
 
 
 def suggest(screen: Screen, node: Node) -> str:
@@ -338,7 +346,7 @@ def suggest(screen: Screen, node: Node) -> str:
     ]
     wanted = screen.checkable_for(node) if verb == "check" else node
     for name in names:
-        if not name or "\n" in name:
+        if not name:
             continue
         try:
             found = find(screen, name, strategies)

@@ -46,7 +46,7 @@ class FakeAppium:
         if not m:
             return 404, {"error": "invalid session id", "message": "no such session"}
         rest = m.group(1) or ""
-        el = re.match(r"^/element/([^/]+)/(\w+)$", rest)
+        el = re.match(r"^/element/([^/]+)/(\w+)(?:/[^/]+)?$", rest)
         element = base64.urlsafe_b64decode(unquote(el.group(1))).decode() if el else ""
         match (method, rest if not el else el.group(2)):
             case ("DELETE", ""):
@@ -61,6 +61,8 @@ class FakeAppium:
             case ("GET", "rect"):
                 x, y, w, h = app.rect(element)
                 return 200, {"x": x, "y": y, "width": w, "height": h}
+            case ("GET", "attribute"):
+                return 200, app.attribute(element, unquote(path.rsplit("/", 1)[1]))
             case ("POST", "click"):
                 app.click(element)
                 return 200, None

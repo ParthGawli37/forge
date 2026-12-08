@@ -9,7 +9,7 @@ import pytest
 
 from forge_agent.android import KEYS, AndroidDriver
 from forge_agent.driver import Outcome, StepFailed
-from forge_agent.fake_android import HEIGHT, WIDTH, FakeApp, button, render
+from forge_agent.fake_android import HEIGHT, WIDTH, E, FakeApp, button, render, text
 from forge_agent.language import parse_scenario
 from forge_agent.runner import Status, run_scenario
 from forge_agent.steps import MASK, Action, Step
@@ -25,8 +25,17 @@ from forge_agent.uia import (
 )
 
 
-def no_sleep(_seconds: float) -> None:
-    pass
+class Clock:
+    """Virtual time: sleeping advances it, so timeouts are exact and tests do not wait."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
 
 
 @pytest.fixture
@@ -36,7 +45,8 @@ def app() -> FakeApp:
 
 @pytest.fixture
 def driver(app: FakeApp) -> AndroidDriver:
-    return AndroidDriver(app, device="emulator-5554", timeout_s=0.5, sleep=no_sleep)
+    clock = Clock()
+    return AndroidDriver(app, device="emulator-5554", timeout_s=0.5, sleep=clock.sleep, clock=clock)
 
 
 def step(line: str) -> Step:
@@ -189,7 +199,7 @@ def test_a_moving_element_is_read_again_before_acting(app: FakeApp, driver: Andr
 
 def test_an_element_that_keeps_moving_is_never_tapped(app: FakeApp, driver: AndroidDriver) -> None:
     app.move_next_rect = 10_000
-    with pytest.raises(StepFailed, match="kept moving"):
+    with pytest.raises(StepFailed, match="kept changing"):
         do(driver, 'tap "Help"')
     assert app.clicks == []
 
@@ -259,3 +269,98 @@ def test_inspect_suggests_a_line_that_finds_each_element(app: FakeApp) -> None:
     assert 'tap "Remember me"' in lines  # the row, named by the text inside it
     assert 'type "..." into "Email"' in lines  # the label in front of the field
     assert not any(line.endswith("# not unique") for line in lines)
+
+
+def test_a_replaced_element_at_the_same_place_is_not_tapped(
+    app: FakeApp, driver: AndroidDriver
+) -> None:
+    app.swap_on_attribute = "Sign in"
+    with pytest.raises(StepFailed, match="kept changing"):
+        do(driver, 'tap "Sign in"')
+    assert app.clicks == []
+
+
+def test_the_timeout_counts_elapsed_time_not_screen_reads(app: FakeApp) -> None:
+    clock = Clock()
+    reads = 0
+
+    class Slow(FakeApp):
+        def source(self) -> str:
+            nonlocal reads
+            reads += 1
+            clock.now += 1.0  # each screen read takes a second
+            return super().source()
+
+    slow = AndroidDriver(Slow(), timeout_s=3, sleep=clock.sleep, clock=clock)
+    with pytest.raises(StepFailed, match="could not find"):
+        do(slow, 'tap "Pay now"')
+    assert clock.now <= 3 + 1 + 0.25 and reads <= 4
+
+
+def test_a_key_is_pressed_only_when_the_field_has_focus(
+    app: FakeApp, driver: AndroidDriver
+) -> None:
+    do(driver, 'press "Enter" in "Email"')
+    assert app.keys == [KEYS["enter"]]
+
+    class Unfocusable(FakeApp):
+        def attribute(self, element: str, name: str) -> str | None:
+            return "false" if name == "focused" else super().attribute(element, name)
+
+    other = Unfocusable()
+    clock = Clock()
+    stuck = AndroidDriver(other, timeout_s=0.5, sleep=clock.sleep, clock=clock)
+    with pytest.raises(StepFailed, match="did not take focus"):
+        do(stuck, 'press "Enter" in "Email"')
+    assert other.keys == []
+
+
+def test_a_secret_split_over_several_boxes_withholds_the_screenshot(
+    app: FakeApp, driver: AndroidDriver, tmp_path: Path
+) -> None:
+    app.digits = "4821"
+    assert not driver.screenshot(tmp_path / "otp.png", frozenset({"4821"}))
+    assert driver.screenshot(tmp_path / "ok.png", frozenset({"9999"}))
+
+
+def test_a_secret_that_appears_during_the_capture_withholds_it(
+    app: FakeApp, driver: AndroidDriver, tmp_path: Path
+) -> None:
+    app.values["password"] = "s3cret!"
+    real = app.screenshot_png
+
+    def capture() -> bytes:
+        app.echo_password = True  # the app shows it while the picture is taken
+        return real()
+
+    app.screenshot_png = capture  # type: ignore[method-assign]
+    assert not driver.screenshot(tmp_path / "late.png", frozenset({"s3cret!"}))
+    assert not (tmp_path / "late.png").exists()
+
+
+def test_a_hidden_field_after_a_label_is_skipped() -> None:
+    xml = render(
+        [
+            text("Email"),
+            E("android.widget.EditText", {"resource-id": "x:id/ghost", "displayed": "false"}),
+            E("android.widget.EditText", {"resource-id": "x:id/email"}),
+        ]
+    )
+    found = find(parse_source(xml), "Email", FIELD)
+    assert found is not None and found[0].id_name == "email"
+
+
+def test_suggestions_keep_exact_values_and_read_back(app: FakeApp) -> None:
+    xml = render(
+        [
+            E("android.widget.ImageButton", {"content-desc": "Pay  now", "clickable": "true"}),
+            E("android.widget.ImageButton", {"content-desc": "Pay now", "clickable": "true"}),
+        ]
+    )
+    screen = parse_source(xml)
+    first = next(n for n in screen.nodes if n.desc == "Pay  now")
+    line = suggest(screen, first)
+    assert line == 'tap "desc=Pay  now"'
+    parsed = parse_scenario(line).steps[0]
+    found = find(screen, parsed.target or "", CLICK)
+    assert found is not None and found[0].order == first.order

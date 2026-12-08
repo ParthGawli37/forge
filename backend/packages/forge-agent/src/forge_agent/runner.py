@@ -106,6 +106,8 @@ def run_scenario(
         bucket[:] = [_scrub(item, secrets)[:500] for item in bucket]
     for r in results:  # a value recorded as secret later can appear in earlier steps
         _scrub_result(r, secrets)
+        if r.error:  # shortened only after scrubbing: a cut secret would leave a fragment
+            r.error = r.error[:500]
     return RunResult(
         scenario=scenario.name,
         driver=driver.name,
@@ -161,7 +163,7 @@ def _run_step(
     except Exception as exc:  # a driver crash is a failed step, never a crashed agent
         ok = False
         result.status = Status.FAILED
-        result.error = _redact(f"{exc.__class__.__name__}: {exc}", step, env)[:500]
+        result.error = _redact(f"{exc.__class__.__name__}: {exc}", step, env)
     result.duration_ms = int((time.monotonic() - t0) * 1000)
 
     name = f"{result.index:02d}-{step.action.value}.png"

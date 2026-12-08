@@ -25,8 +25,9 @@ emulator, Genymotion and USB phones, and testers already know it.
 3. **Find in the hierarchy, act on a checked handle.** The driver reads the whole UiAutomator2
    hierarchy and picks the one visible node a target names (text, accessibility label,
    resource id, hint, the label before a field), refusing two matches as the browser does.
-   It then asks Appium for that exact node by its position and checks the element's rectangle
-   still matches; if the screen moved, it reads it again. A tap on a label taps its row; a
+   It then asks Appium for that exact node by its position and checks that the element's
+   class, resource id, label, text and rectangle still match; if the screen changed, it reads
+   it again. A key pressed "in" a field goes only once that field reports focus. A tap on a label taps its row; a
    check reads the state back.
 4. **Same scenarios, a few new steps.** `launch app "com.x"`, `swipe up|down|left|right`,
    `scroll to "X"` and `press back|home` join the language. The browser runs `swipe` and
@@ -34,8 +35,9 @@ emulator, Genymotion and USB phones, and testers already know it.
 5. **Safety.** `noReset` is always on, so a run never wipes the tester's app data. `open` sends
    only http(s) deep links. No ADB shell: `devices` runs only `adb devices` and `adb connect`
    with a validated host:port. Android cannot black out part of a screenshot reliably, so a
-   screenshot is withheld whenever a secret is readable on screen (password fields show dots
-   and are fine). Only crash and ANR lines from logcat are kept as evidence.
+   screenshot is withheld whenever a secret is readable on screen, in one element or spread
+   over several, checked before and after the capture (password fields show dots and are fine).
+   Error and logcat text is shortened only after secrets are removed. Only crash and ANR lines from logcat are kept as evidence.
 6. **Helpers for testers.** `forge-agent devices` lists ADB devices (finding BlueStacks' own
    `HD-Adb.exe` when adb is not installed) and checks Appium; `forge-agent inspect` lists the
    elements on the current screen with the scenario line that names each one.
