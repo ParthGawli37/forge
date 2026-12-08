@@ -33,6 +33,16 @@ def run_folders(paths: list[Path]) -> list[Path]:
     return found
 
 
+def _inside(folder: Path, name: str) -> Path | None:
+    """The file ``name`` names inside ``folder``, after following links, or None when it
+    resolves anywhere else (``C:/...``, ``..``, a link pointing out)."""
+    root = folder.resolve()
+    candidate = (folder / name).resolve()
+    if candidate == root or root not in candidate.parents or not candidate.is_file():
+        return None
+    return candidate
+
+
 def _shots(folder: Path, report: dict[str, object]) -> list[str]:
     names = []
     steps = report.get("steps")
@@ -41,9 +51,9 @@ def _shots(folder: Path, report: dict[str, object]) -> list[str]:
         if not isinstance(shot, str) or not shot:
             continue
         norm = posixpath.normpath(shot)
-        if norm.startswith(("..", "/")) or "\\" in shot:
+        if norm.startswith(("..", "/")) or "\\" in shot or ":" in shot:
             continue
-        if (folder / norm).is_file():
+        if _inside(folder, norm) is not None:
             names.append(norm)
     return names
 
@@ -59,7 +69,10 @@ def pack(paths: list[Path], target: Path) -> int:
             while prefix in used:
                 prefix, n = f"{name}-{n}", n + 1
             used.add(prefix)
-            raw = (folder / REPORT).read_bytes()
+            report_path = _inside(folder, REPORT)
+            if report_path is None:
+                raise PackError(f"{folder / REPORT} points outside its run folder")
+            raw = report_path.read_bytes()
             try:
                 report = json.loads(raw)
             except json.JSONDecodeError:
@@ -68,5 +81,7 @@ def pack(paths: list[Path], target: Path) -> int:
                 raise PackError(f"{folder / REPORT} is not a forge-agent report")
             archive.writestr(f"{prefix}/{REPORT}", raw)
             for shot in _shots(folder, report):
-                archive.write(folder / shot, f"{prefix}/{shot}")
+                source = _inside(folder, shot)
+                if source is not None:
+                    archive.write(source, f"{prefix}/{shot}")
     return len(folders)

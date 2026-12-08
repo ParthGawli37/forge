@@ -6,15 +6,28 @@ Playwright). The same scenario failing the same way in a later upload is not dra
 """
 
 import hashlib
+import re
 
 from testforge.agentrun.report import AgentRun
 from testforge.models import DefectSeverity, Priority
-from testforge.playwright.drafts import DraftText, normalise
+from testforge.playwright.drafts import _NORMALISERS, DraftText, first_line
 
 MAX_TITLE = 120
 _ASSERTIONS = frozenset(
     {"expect_text", "expect_no_text", "expect_visible", "expect_url", "expect_title"}
 )
+
+
+# Ids, times, hex and long strings are run-specific; plain numbers in a step ("Stage 2",
+# "TXN-502") are part of what the step is, so unlike Playwright's rule they stay.
+_VOLATILE = _NORMALISERS[:-1]
+
+
+def normalise(text: str) -> str:
+    line = first_line(text)
+    for pattern, replacement in _VOLATILE:
+        line = pattern.sub(replacement, line)
+    return re.sub(r"\s+", " ", line).strip()
 
 
 def signature(run: AgentRun) -> str | None:

@@ -87,3 +87,27 @@ async def test_bad_uploads_are_refused_and_other_workspaces_cannot_import(app: F
     bob = await register_actor(app, "Bob")
     other = await bob.client.post(f"{base}/imports/forge-agent", **_upload(passed(), "r.json"))
     assert other.status_code == 404
+
+
+async def test_a_waiting_draft_wins_over_the_approved_defect_with_the_same_failure(
+    app: FastAPI,
+) -> None:
+    ada, _ws, base = await _project(app)
+    url = f"{base}/imports/forge-agent"
+
+    def night(day: int) -> bytes:
+        data = json.loads(failed())
+        data["started_at"] = f"2026-12-{day:02d}T09:00:00+00:00"
+        return json.dumps(data).encode()
+
+    await ada.client.post(url, **_upload(night(10), "report.json"))
+    first = (await ada.client.get(f"{base}/defects", params={"status": "draft"})).json()["items"]
+    await ada.client.post(
+        f"{base}/defects/drafts/decision",
+        json={"items": [{"id": first[0]["id"], "decision": "approve"}]},
+    )
+    second = (await ada.client.post(url, **_upload(night(11), "report.json"))).json()
+    assert second["drafts_created"] == 1  # suggested as a merge into the approved defect
+
+    third = (await ada.client.post(url, **_upload(night(12), "report.json"))).json()
+    assert (third["drafts_created"], third["already_proposed"]) == (0, 1)

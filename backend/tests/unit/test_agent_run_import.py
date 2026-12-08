@@ -189,3 +189,50 @@ def test_draft_kind_and_evidence_log() -> None:
     assert "Console errors:\n- boom" in log and "Failed requests:\n- GET /x 500" in log
     with pytest.raises(ValueError, match="failed run"):
         drafts.draft_for(parse_run(passed()), run_name="x", environment="")
+
+
+def test_numbers_in_a_step_keep_failures_apart_but_ids_and_times_do_not() -> None:
+    def failing(description: str, error: str) -> bytes:
+        data = json.loads(failed())
+        data["steps"][6].update(description=description, error=error)
+        return json.dumps(data).encode()
+
+    stage1 = parse_run(failing('Click "Stage 1"', "timeout"))
+    stage2 = parse_run(failing('Click "Stage 2"', "timeout"))
+    assert drafts.signature(stage1) != drafts.signature(stage2)
+    a = parse_run(
+        failing("Open bill", "id 3f2a9c1e-1111-4222-8333-444455556666 at 2026-12-08T10:00")
+    )
+    b = parse_run(
+        failing("Open bill", "id 9e8d7c6b-1111-4222-8333-444455556666 at 2026-12-09T11:30")
+    )
+    assert drafts.signature(a) == drafts.signature(b)
+
+
+@pytest.mark.parametrize("where", ["run", "step"])
+def test_a_status_that_is_not_text_is_a_validation_error(where: str) -> None:
+    data = json.loads(failed())
+    if where == "run":
+        data["status"] = []
+    else:
+        data["steps"][0]["status"] = {}
+    with pytest.raises(AgentReportError):
+        parse_run(json.dumps(data).encode())
+
+
+def test_a_corrupt_member_is_a_validation_error() -> None:
+    raw = bytearray(bundle({"run/report.json": passed()}))
+    start = raw.index(b"run/report.json") + len(b"run/report.json")  # local header's data
+    raw[start : start + 40] = b"\xff" * 40
+    with pytest.raises(AgentReportError, match="can't be read"):
+        parse(bytes(raw))
+
+
+def test_a_screenshot_named_many_times_is_decompressed_once() -> None:
+    data = json.loads(failed())
+    for step in data["steps"]:
+        step["screenshot"] = "shots/same.png"
+    report = json.dumps(data).encode()
+    upload = parse(bundle({"a/report.json": report, "a/shots/same.png": png()}))
+    shots = list(upload.runs[0].shots.values())
+    assert len(shots) == 1 and shots[0] == png()

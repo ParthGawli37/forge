@@ -202,7 +202,7 @@ function ReportImport() {
   return (
     <form onSubmit={submit} aria-labelledby="import-report">
       <h2 id="import-report">Import results</h2>
-      <fieldset className="row kind-choice">
+      <fieldset className="row kind-choice" disabled={upload.isPending}>
         <legend>What are you importing?</legend>
         {(Object.keys(IMPORTS) as (keyof typeof IMPORTS)[]).map((k) => (
           <label key={k} className="choice">

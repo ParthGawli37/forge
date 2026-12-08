@@ -9,6 +9,7 @@ import io
 import json
 import posixpath
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -107,7 +108,7 @@ def _step(raw: Any, position: int) -> AgentStep:
     if not isinstance(raw, dict):
         raise AgentReportError(f"Step {position} isn't an object.")
     status = raw.get("status")
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         raise AgentReportError(f"Step {position} has an unknown status.")
     description = clean(raw.get("description"), 2000).strip()
     if not description:
@@ -137,7 +138,8 @@ def parse_run(data: bytes, *, folder: str = "") -> AgentRun:
     if not isinstance(raw, dict) or not isinstance(raw.get("steps"), list):
         raise AgentReportError("This isn't a forge-agent report: it has no steps.")
     scenario = clean(raw.get("scenario"), 300).strip()
-    if not scenario or raw.get("status") not in STATUSES:
+    status = raw.get("status")
+    if not scenario or not isinstance(status, str) or status not in STATUSES:
         raise AgentReportError("This isn't a forge-agent report: it has no scenario or status.")
     if len(raw["steps"]) > MAX_STEPS:
         raise AgentReportError(f"A run can have at most {MAX_STEPS} steps.")
@@ -160,8 +162,12 @@ def parse_run(data: bytes, *, folder: str = "") -> AgentRun:
 
 
 def _read(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
-    with archive.open(info) as handle:
-        data = handle.read(limit + 1)
+    try:
+        with archive.open(info) as handle:
+            data = handle.read(limit + 1)
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError, zlib.error):
+        # corrupt, encrypted or unsupported compression
+        raise AgentReportError(f"{info.filename} can't be read from the ZIP.") from None
     if len(data) > limit:
         raise AgentReportError(f"{info.filename} is too large.")
     return data
@@ -187,6 +193,7 @@ def _from_zip(data: bytes, warnings: list[str]) -> list[AgentRun]:
         if len(reports) > MAX_RUNS:
             raise AgentReportError(f"A ZIP can hold at most {MAX_RUNS} runs.")
         runs = []
+        cache: dict[str, bytes] = {}  # each entry is decompressed once, however often it's named
         for name in reports:
             folder = posixpath.dirname(name)
             run = parse_run(_read(archive, by_name[name], MAX_REPORT_BYTES), folder=folder)
@@ -197,7 +204,9 @@ def _from_zip(data: bytes, warnings: list[str]) -> list[AgentRun]:
                 if entry is None:
                     warnings.append(f"{run.scenario}: screenshot {step.screenshot} is missing.")
                     continue
-                run.shots[step.screenshot] = _read(archive, entry, MAX_SHOT_BYTES)
+                if entry.filename not in cache:
+                    cache[entry.filename] = _read(archive, entry, MAX_SHOT_BYTES)
+                run.shots[step.screenshot] = cache[entry.filename]
             runs.append(run)
     return runs
 

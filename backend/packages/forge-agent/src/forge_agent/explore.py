@@ -108,6 +108,7 @@ _SAMPLE_BY_TYPE = {
 }
 
 
+_CONTROL = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
 _NUMBER = re.compile(r"-?\d+(\.\d+)?")
 _LENGTH_FITTED = frozenset({"email", "tel", "search"})
 # Controls a fill step cannot drive; a form with one is not drafted (uploads are not supported).
@@ -150,8 +151,8 @@ def _page_text_safe(text: str) -> bool:
     """Page text that becomes a step target or value must not read as scenario syntax: a
     ``${env:NAME}`` value would make replay type a local secret into the page, and a
     ``css=``/``testid=``-style name would aim the step at an element the page chose."""
-    if "${env:" in text:
-        return False
+    if "${env:" in text or _CONTROL.search(text):
+        return False  # a line break would let page text add its own steps to a draft
     prefix, sep, rest = text.partition("=")
     return not (
         sep and rest and prefix.strip() in ("css", "testid", "label", "placeholder", "text")

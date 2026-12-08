@@ -26,6 +26,7 @@ from testforge.models import (
     DefectAttachment,
     DefectStatus,
     Priority,
+    Project,
     ResultStatus,
     TestResult,
     TestRun,
@@ -64,6 +65,13 @@ async def import_runs(
         upload = parse(data)
     except AgentReportError as exc:
         raise InvalidError(str(exc)) from None
+    # Lock the project before any insert, as defect numbering does, so two imports that both
+    # draft defects queue up instead of deadlocking; the hash check below then sees the other.
+    await db.scalar(
+        select(Project.id)
+        .where(Project.workspace_id == workspace_id, Project.id == project_id)
+        .with_for_update()
+    )
     existing = await db.scalar(
         select(TestRun).where(
             TestRun.workspace_id == workspace_id,
@@ -197,17 +205,18 @@ async def _propose(
         if row.signature and row.signature not in failures:
             failures[row.signature] = (agent_run, row)
     outcome.failure_groups = len(failures)
-    known = {
-        d.signature: d
-        for d in await db.scalars(
-            select(Defect).where(
-                Defect.workspace_id == run.workspace_id,
-                Defect.project_id == run.project_id,
-                Defect.signature.in_(list(failures) or [""]),
-                Defect.status.in_([DefectStatus.DRAFT, *OPEN_FOR_DUPLICATES]),
-            )
+    known: dict[str | None, Defect] = {}
+    for d in await db.scalars(
+        select(Defect).where(
+            Defect.workspace_id == run.workspace_id,
+            Defect.project_id == run.project_id,
+            Defect.signature.in_(list(failures) or [""]),
+            Defect.status.in_([DefectStatus.DRAFT, *OPEN_FOR_DUPLICATES]),
         )
-    }
+    ):
+        # A waiting draft wins over an open defect with the same signature.
+        if d.signature not in known or d.status == DefectStatus.DRAFT:
+            known[d.signature] = d
     pending = []
     for sig, (agent_run, row) in failures.items():
         match = known.get(sig)
