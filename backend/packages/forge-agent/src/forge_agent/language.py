@@ -136,7 +136,9 @@ def parse_line(text: str, line: int | None = None) -> Step | None:
 def parse_scenario(text: str, default_name: str = "Untitled scenario") -> Scenario:
     name = default_name
     steps: list[Step] = []
-    for number, raw in enumerate(text.splitlines(), start=1):
+    # Lines end only at \n (and \r\n). str.splitlines() would also split on characters such as
+    # U+2028 that can legitimately sit inside a quoted value.
+    for number, raw in enumerate(text.replace("\r\n", "\n").split("\n"), start=1):
         header = re.match(r"^\s*scenario\s*:\s*(.+?)\s*$", raw, re.I)
         if header:
             name = header.group(1)
