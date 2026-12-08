@@ -145,3 +145,19 @@ AL9 completes the mission's Definition of Done ("ALIE 0.1").
 | AL14 | Desktop adapter | Not started |
 | AL15 | Larger benchmark (keeps the AL9 false-positive gate), threshold review, security review, Python version matrix, user guide | Not started |
 | AL-I | Healing reports in TESTFORGE (import, review, flakiness signal) | Not started |
+
+## Phase 12: forge-agent, the live QA agent (Parth, 8 Dec 2026)
+
+FORGE as Parth's QA agent on his own PC, for any website or Android app: plain-language
+scenarios run in a live browser (and later on Android through Appium), with evidence, reports,
+exploration and generated cases. Independent package `backend/packages/forge-agent`, ADR 0035.
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| QA1 | Browser agent: scenario language (plain text and JSON), live Chromium, Chrome, Edge, Firefox, WebKit; explainable element finding that refuses ambiguity; evidence; HTML and JSON reports; explore mode drafting cases; CLI | Tested |
+| QA2 | Connect to FORGE: pairing (ADR 0017), a mission tool with effect `external`, results as test runs, failures as draft defects with screenshots | Not started |
+| QA3 | Live view and run page in FORGE: scenario editor, run button, step timeline, screenshots, learner and pro modes | Not started |
+| QA4 | Android: Appium (UiAutomator2) and ADB driver for BlueStacks, Android Studio or other emulators and USB phones, same scenarios; Android explore | Not started |
+| QA5 | Java and Python tools: import JUnit, TestNG and Robot results; run Maven, Gradle, pytest and Robot suites through the agent; export scenarios as Selenium Java (TestNG), pytest (Playwright or Selenium) and Robot Framework | Not started |
+| QA6 | Generate scenarios from requirements and user stories (native rules; optional BYOK models with the free-provider fallback) | Not started |
+| QA7 | Optional workflow packs: TickBoxes first, from Parth's material | Not started |

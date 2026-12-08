@@ -26,6 +26,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "alie",
+    "forge-agent",
     "anyio>=4.16.0",
     "httpx>=0.29.0",
     "hypothesis>=6.170.29",
@@ -44,6 +45,7 @@ members = ["packages/*"]
 [tool.uv.sources]
 forge-core = { workspace = true }
 alie = { workspace = true }
+forge-agent = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
@@ -56,7 +58,7 @@ packages = ["src/forge_app", "src/testforge"]
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-src = ["src", "packages/forge-core/src", "packages/alie/src", "tests"]
+src = ["src", "packages/forge-core/src", "packages/alie/src", "packages/forge-agent/src", "tests"]
 
 [tool.ruff.lint]
 select = [
@@ -80,11 +82,14 @@ select = [
 [tool.mypy]
 python_version = "3.13"
 strict = true
-packages = ["forge_app", "testforge", "forge_core", "alie"]
-mypy_path = ["src", "packages/forge-core/src", "packages/alie/src"]
+packages = ["forge_app", "testforge", "forge_core", "alie", "forge_agent"]
+mypy_path = ["src", "packages/forge-core/src", "packages/alie/src", "packages/forge-agent/src"]
 
 # ---------- pytest ----------
 [tool.pytest.ini_options]
-testpaths = ["tests", "packages/forge-core/tests", "packages/alie/tests"]
+testpaths = ["tests", "packages/forge-core/tests", "packages/alie/tests", "packages/forge-agent/tests"]
 addopts = ["--strict-markers", "--import-mode=importlib"]
-markers = ["integration: needs a running Postgres (DATABASE_URL)"]
+markers = [
+    "integration: needs a running Postgres (DATABASE_URL)",
+    "browser: drives a real browser (forge-agent)",
+]

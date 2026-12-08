@@ -66,8 +66,13 @@ jobs:
         run: uv run alembic downgrade base && uv run alembic upgrade head
       - name: Models and migrations match
         run: uv run alembic check
+      - name: Browser for the QA agent tests (Playwright Chromium)
+        run: uv run playwright install --with-deps chromium
       - name: Tests
         run: uv run pytest
+        env:
+          # The forge-agent browser tests fail instead of skipping when no browser is found.
+          FORGE_AGENT_REQUIRE_BROWSER: "1"
       - name: Intent evaluation report (gated at 90% by the tests above)
         run: uv run python scripts/eval_intents.py
 

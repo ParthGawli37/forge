@@ -5,6 +5,7 @@ root_packages =
     testforge
     forge_app
     alie
+    forge_agent
 # Needed so contracts can name third-party packages (fastapi, starlette, ...).
 include_external_packages = True
 
@@ -70,3 +71,22 @@ forbidden_modules =
     selenium
     playwright
     appium
+
+# The local QA agent (ADR 0035) installs on its own on the tester's computer: it never imports
+# the backend packages, a web framework or a database library.
+[importlinter:contract:forge-agent-independent]
+name = forge-agent never imports FORGE CORE, TESTFORGE, the app, ALIE, web frameworks or SQLAlchemy
+type = forbidden
+source_modules =
+    forge_agent
+forbidden_modules =
+    forge_core
+    testforge
+    forge_app
+    alie
+    forge_agent
+    fastapi
+    starlette
+    uvicorn
+    sqlalchemy
+    pydantic_settings

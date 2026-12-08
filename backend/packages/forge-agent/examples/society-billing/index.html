@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Society Billing Demo</title>
+<link rel="icon" href="data:,">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:0;background:#f5f7fb;color:#1c2333}
+  header{background:#1d3557;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
+  main{max-width:860px;margin:24px auto;padding:0 16px}
+  section{background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 1px 3px #0001}
+  label{display:block;margin:10px 0 4px;font-weight:600}
+  input,select,textarea{width:100%;max-width:360px;padding:8px;border:1px solid #b8c2d6;border-radius:6px;font:inherit}
+  button{margin-top:12px;padding:8px 14px;border:0;border-radius:6px;background:#2a6f97;color:#fff;font:inherit;cursor:pointer}
+  table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid #e3e8f0}
+  .error{color:#b00020}.ok{color:#11734b}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<!-- A stand-in for a housing society billing app: an owner sees the family's bills, a
+     Super Admin reconciles bank entries against bills, can unreconcile with a reason, and
+     every change lands in the audit trail. Data lives in memory only. -->
+<header><strong>Society Billing Demo</strong><span id="who"></span></header>
+<main>
+  <section id="login">
+    <h1>Sign in</h1>
+    <form id="login-form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" type="email" required autocomplete="username">
+      <label for="password">Password</label>
+      <input id="password" type="password" required minlength="6" autocomplete="current-password">
+      <button type="submit">Sign in</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="owner" hidden>
+    <h1>Welcome, Flat A-302</h1>
+    <h2>Family bills</h2>
+    <table aria-label="Family bills"><thead><tr><th>Month</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody id="bills"></tbody></table>
+    <button type="button" id="logout-owner">Sign out</button>
+  </section>
+
+  <section id="admin" hidden>
+    <h1>Bank reconciliation</h1>
+    <table aria-label="Bank entries"><thead><tr><th>Entry</th><th>Amount</th><th>Bill</th><th>Action</th></tr></thead>
+      <tbody id="entries"></tbody></table>
+    <div id="unreconcile-panel" hidden>
+      <h2>Unreconcile <span id="unrec-id"></span></h2>
+      <label for="reason">Reason</label>
+      <textarea id="reason" minlength="10" maxlength="200" required></textarea>
+      <button type="button" id="confirm-unrec">Confirm unreconcile</button>
+      <p id="reason-error" class="error" role="alert"></p>
+    </div>
+    <p id="admin-msg" class="ok" role="status"></p>
+    <h2>Audit trail</h2>
+    <ol id="audit" aria-label="Audit trail"></ol>
+    <button type="button" id="logout-admin">Sign out</button>
+  </section>
+</main>
+<script>
+const users = {"owner@society.test": {pw: "owner-pass", role: "owner"},
+               "admin@society.test": {pw: "admin-pass", role: "admin"}};
+const bills = [{id: "B-1001", month: "October 2026", amount: 2500, paid: true},
+               {id: "B-1002", month: "November 2026", amount: 2500, paid: false},
+               {id: "B-1003", month: "December 2026", amount: 2750, paid: false}];
+const entries = [{id: "TXN-501", amount: 2500, bill: "B-1001"},
+                 {id: "TXN-502", amount: 2500, bill: null}];
+const audit = [];
+let user = null, pending = null;
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => "₹" + n.toLocaleString("en-IN");
+
+function show(view) {
+  for (const v of ["login", "owner", "admin"]) $(v).hidden = v !== view;
+  $("who").textContent = user ? user : "";
+}
+function renderBills() {
+  $("bills").innerHTML = bills.map(b =>
+    `<tr><td>${b.month}</td><td>${fmt(b.amount)}</td><td>${b.paid ? "Paid" : "Due"}</td></tr>`).join("");
+}
+function renderEntries() {
+  $("entries").innerHTML = entries.map(e => {
+    const open = bills.filter(b => !b.paid && b.amount === e.amount);
+    const action = e.bill
+      ? `<button type="button" data-unrec="${e.id}" aria-label="Unreconcile ${e.id}">Unreconcile</button>`
+      : `<button type="button" data-rec="${e.id}" aria-label="Reconcile ${e.id}" ${open.length ? "" : "disabled"}>Reconcile</button>`;
+    return `<tr><td>${e.id}</td><td>${fmt(e.amount)}</td><td>${e.bill || "Unmatched"}</td><td>${action}</td></tr>`;
+  }).join("");
+  $("audit").innerHTML = audit.map(a => `<li>${a}</li>`).join("");
+}
+function log(text) { audit.unshift(`${user}: ${text}`); }
+
+$("login-form").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const email = $("email").value.trim(), pw = $("password").value;
+  const u = users[email];
+  if (!email || !pw) { $("login-error").textContent = "Email and password are required."; return; }
+  if (!u || u.pw !== pw) { $("login-error").textContent = "Wrong email or password."; return; }
+  user = email; $("login-error").textContent = "";
+  if (u.role === "owner") { renderBills(); show("owner"); } else { renderEntries(); show("admin"); }
+});
+$("entries").addEventListener("click", (ev) => {
+  const rec = ev.target.dataset.rec, unrec = ev.target.dataset.unrec;
+  if (rec) {
+    const e = entries.find(x => x.id === rec);
+    const bill = bills.find(b => !b.paid && b.amount === e.amount);
+    e.bill = bill.id; bill.paid = true;
+    log(`reconciled ${e.id} with ${bill.id}`);
+    $("admin-msg").textContent = `${e.id} reconciled with ${bill.id}.`;
+    renderEntries();
+  } else if (unrec) {
+    pending = unrec; $("unrec-id").textContent = unrec; $("reason").value = "";
+    $("unreconcile-panel").hidden = false; $("reason").focus();
+  }
+});
+$("confirm-unrec").addEventListener("click", () => {
+  const reason = $("reason").value.trim();
+  if (reason.length < 10) { $("reason-error").textContent = "Give a reason of at least 10 characters."; return; }
+  const e = entries.find(x => x.id === pending);
+  const bill = bills.find(b => b.id === e.bill);
+  bill.paid = false; log(`unreconciled ${e.id} from ${e.bill} (reason: ${reason})`);
+  $("admin-msg").textContent = `${e.id} unreconciled.`; e.bill = null;
+  $("reason-error").textContent = ""; $("unreconcile-panel").hidden = true; renderEntries();
+});
+for (const id of ["logout-owner", "logout-admin"]) $(id).addEventListener("click", () => {
+  user = null; $("email").value = ""; $("password").value = ""; show("login");
+});
+</script>
+</body>
+</html>
