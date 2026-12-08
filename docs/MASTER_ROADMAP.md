@@ -136,8 +136,8 @@ AL9 completes the mission's Definition of Done ("ALIE 0.1").
 | AL5 | Locator store and history (SQLite behind a `HistoryStore` protocol) | Not started |
 | AL6 | Deterministic matching (Levels 1 and 2) with scenario fixtures | Not started |
 | AL7 | Confidence: match score, bands, ambiguity margin, explanations | Not started |
-| AL8 | Self-healing execution and JSON reports | Not started |
-| AL9 | Validation, action policy, overrides and rollback, CLI, human-readable reports (ALIE 0.1) | Not started |
+| AL8 | Self-healing execution and JSON reports, suggest-only (never acts on a replacement until AL9) | Not started |
+| AL9 | Validation and action policy before any healed action, then healing may act; overrides and rollback, CLI, human-readable reports (ALIE 0.1) | Not started |
 | AL10 | Learning from execution history | Not started |
 | AL11 | Optional AI reasoner (OpenAI-compatible, redaction, timeouts, budgets) | Not started |
 | AL12 | Playwright adapter | Not started |

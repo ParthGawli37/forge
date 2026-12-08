@@ -48,7 +48,8 @@ on a laptop or a CI runner, often with no FORGE server reachable.
 - Some ideas are implemented twice in small form (provider request and error types, network
   rules for AI endpoints) instead of imported. That is deliberate: it keeps ALIE installable in
   a test environment without SQLAlchemy, cryptography or a database.
-- `requires-python >=3.13` at first, matching CI; widening it needs a CI matrix (AL15).
+- `requires-python >=3.13,<3.14` at first, exactly what CI and the lock file cover; widening it
+  in either direction needs a CI matrix (AL15).
 
 ## Alternatives considered
 

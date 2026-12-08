@@ -51,7 +51,7 @@ and docs finds only the device lab design's DL6 line and the product audit's not
 | C2 | Healing must happen inside the running test (the WebDriver lives there), but FORGE's runtime, database and approvals live in the server. | ALIE runs **in the test process**. Its decisions are local and fast; its history is a local store; reports are files. TESTFORGE imports those reports later (like Playwright reports). A server round trip per failed `find` would add latency and a network dependency to every test. |
 | C3 | The project uses PostgreSQL only (MVP scope ADR); ALIE needs persistence on a tester's laptop or CI runner with no FORGE server. | ALIE's store is a `HistoryStore` protocol. The first implementation is **SQLite via the standard library** (one file, no service, no extra dependency). This is a documented departure for the test-side library only; the FORGE app stays Postgres-only, and imported ALIE data will live in `tf_` tables in Postgres with RLS. |
 | C4 | Coordinator's note: reuse the existing provider abstraction for the AI tier. `forge_core.providers` brings SQLAlchemy, cryptography and workspace-scoped, database-stored keys. | ALIE keeps its **own tiny `Reasoner` protocol** with the same shape (request, result, typed errors) and one OpenAI-compatible client (covers NVIDIA NIM, Groq, OpenRouter, Ollama and others). Keys come from the environment of the test run. When ALIE runs inside FORGE (a future server-side analysis of reports), `testforge` can wrap a `forge_core` `ModelProvider` as a `Reasoner` in about 20 lines, so the provider work is reused without coupling ALIE to the server. |
-| C5 | Python version. The workspace pins 3.13; teams running Selenium suites often have 3.10–3.12. | AL2 ships `requires-python >=3.13` to match CI, because claiming 3.11 support without testing it would be dishonest. Widening the range with a CI matrix is recorded as technical debt and planned for AL15. |
+| C5 | Python version. The workspace pins 3.13; teams running Selenium suites often have 3.10–3.12. | AL2 ships `requires-python >=3.13,<3.14`, exactly what CI and the lock file cover, because claiming 3.11 or 3.14 support without testing it would be dishonest. Widening the range with a CI matrix is recorded as technical debt and planned for AL15. |
 | C6 | Vocabulary: "missions" and "runs" already mean several things. | ALIE uses **healing attempt**, **candidate**, **match score**, **verdict** and **healing report**, none of which collide. |
 
 ### 1.5 Reusable modules and dependencies
@@ -165,11 +165,17 @@ invent DOM attributes that do not exist. Snapshots serialize to JSON with a sche
    AI reasoner to rank the top candidates with a short reason. It cannot raise a score above
    the deterministic band ceiling, and its call has a timeout and a budget.
 6. **Confidence**: the best candidate's score, its margin over the runner-up, and the band.
-7. **Validation**: identity, context, visible and enabled, unique, action permitted, then the
-   action, then an optional post-condition supplied by the test.
-8. **Verdict**: `healed`, `needs_approval`, `refused_ambiguous`, `refused_low_score`,
-   `refused_destructive`, `not_found`. Everything is recorded; the test continues only on
-   `healed`.
+7. **Verdict before any action**: the band, the ambiguity rule and the action policy decide
+   first. `needs_approval`, `refused_ambiguous`, `refused_low_score`, `refused_destructive` and
+   `not_found` stop here: nothing is clicked or typed, the suggestion is recorded, and the test
+   fails with the report.
+8. **Pre-action validation** (only for a candidate allowed to act): identity, context, visible
+   and enabled, unique where uniqueness is expected. Any failure turns the verdict into a
+   refusal, still before the action.
+9. **Action, then post-condition**: the action runs; an optional post-condition supplied by the
+   test checks the resulting state. Only then is the verdict `healed`. A failed post-condition
+   is recorded as `healed_then_failed`, and the healed locator is not reused automatically.
+   Everything is recorded; the test continues only on `healed`.
 
 ### 2.4 Match score, not probability
 
@@ -243,8 +249,8 @@ Each milestone is one PR, merged when CI is green, with status recorded in
 | AL5 | Store and history (Phase 5) | `HistoryStore` protocol; SQLite store with schema version and migrations; record success and failure; bounded history; JSON export. |
 | AL6 | Deterministic matching (Phase 6) | Level 1 and Level 2 matchers with per-dimension scores; unit tests for each of the 15 scenario kinds on fake screens. |
 | AL7 | Confidence (Phase 7) | Bands, ambiguity margin, explanation text and structured breakdown; tests on boundaries. |
-| AL8 | Healing execution (Phase 8) | `alie.find` and the Selenium wrapper heal end to end on the test app; JSON report per attempt. |
-| AL9 | Validation, audit, CLI (Phase 9) | All six validation checks; action policy; overrides and rollback; `alie report/history/approve/rollback`; human-readable report. **This completes the mission's Definition of Done ("ALIE 0.1").** |
+| AL8 | Healing execution (Phase 8), suggest-only | `alie.find` and the Selenium wrapper find, score and report a replacement end to end on the test app, with a JSON report per attempt, but **never act on it**: healing that performs actions stays off until AL9's safeguards exist. |
+| AL9 | Validation, audit, CLI (Phase 9) | All six validation checks and the action policy run before any healed action (Section 2.3); only then can healing act; overrides and rollback; `alie report/history/approve/rollback`; human-readable report. **This completes the mission's Definition of Done ("ALIE 0.1").** |
 | AL10 | Learning (Phase 10) | Weight and volatility updates from recorded outcomes, approvals and rejections; shown to change outcomes on replayed history without raising false positives. |
 | AL11 | Optional AI (Phase 11) | Reasoner protocol, OpenAI-compatible client, redaction tests, timeout and budget, failure fallback tested with a fake server; off by default. |
 | AL12 | Playwright adapter (Phase 12) | Contract suite passes; no core change. |
