@@ -191,6 +191,14 @@ def test_draft_kind_and_evidence_log() -> None:
         drafts.draft_for(parse_run(passed()), run_name="x", environment="")
 
 
+def test_an_android_app_that_will_not_launch_is_a_navigation_failure() -> None:
+    data = json.loads(failed())
+    data["driver"] = "android:127.0.0.1:5555"
+    data["steps"][6].update(action="launch", error="Activity not started")
+    run = parse_run(json.dumps(data).encode())
+    assert drafts.kind(run) == "Navigation"
+
+
 def test_numbers_in_a_step_keep_failures_apart_but_ids_and_times_do_not() -> None:
     def failing(description: str, error: str) -> bytes:
         data = json.loads(failed())

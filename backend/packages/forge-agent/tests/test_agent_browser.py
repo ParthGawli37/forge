@@ -240,3 +240,24 @@ def test_a_secret_copied_into_a_placeholder_is_masked(
         driver.close()
     assert result.status is Status.PASSED, [s.error for s in result.steps]
     assert masked_ids == {"q", "hint"}
+
+
+def test_scroll_and_swipe_work_in_the_browser_and_launch_is_refused(
+    browser_available: str, site_url: str, tmp_path: Path
+) -> None:
+    scenario = parse_scenario(
+        f"open {site_url}/tests/site/tricky.html\n"
+        'scroll to "Load more"\n'
+        "swipe up\n"
+        'launch app "com.demo"\n'
+    )
+    driver = _driver(browser_available)
+    try:
+        result = run_scenario(scenario, driver, tmp_path)
+    finally:
+        driver.close()
+    assert [s.status for s in result.steps] == [
+        Status.PASSED, Status.PASSED, Status.PASSED, Status.FAILED
+    ]  # fmt: skip
+    assert result.steps[1].found_by == "button named"
+    assert "--android" in (result.steps[3].error or "")

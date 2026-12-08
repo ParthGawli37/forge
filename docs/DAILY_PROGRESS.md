@@ -2,6 +2,13 @@
 
 ## 2026-12-08
 
+- QA4 (ADR 0037): the agent drives Android apps. `forge-agent run x.forge --android` talks to
+  an Appium server (UiAutomator2) on the tester's PC, so BlueStacks, Android Studio emulators
+  and USB phones all work. Same scenarios, plus `launch app`, `swipe`, `scroll to` and
+  `press back`. Elements are found in the screen hierarchy and refused when ambiguous, and the
+  tap goes to a handle whose position was checked. `forge-agent devices` finds the device
+  (including BlueStacks' own adb) and checks Appium; `forge-agent inspect` lists what is on
+  the screen with the line that names each element. QA2 merged (PR 44).
 - QA1 follow-up: a last CodeRabbit round on PR 43 arrived as it merged. Fixed in PR 44: secrets
   scrubbed from every step field before progress prints, run reports show addresses without
   query or fragment, actions hit the exact element that passed the ambiguity check, placeholder

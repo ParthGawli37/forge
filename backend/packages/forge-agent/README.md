@@ -62,6 +62,33 @@ Playwright). Add `--headless` to hide the window. Exit code 0 means passed, 1 a 
 2 the scenario or command is wrong. Reports go to `forge-reports/<time>-run/report.html`
 unless you pass `--out`.
 
+## Android apps (BlueStacks, emulators, phones)
+
+The same scenarios run in an Android app through [Appium](https://appium.io) with the
+UiAutomator2 driver. One-time setup on your computer: Node.js, then
+`npm install -g appium` and `appium driver install uiautomator2`. Start it with `appium`.
+
+```bash
+forge-agent devices --connect 127.0.0.1:5555   # BlueStacks: turn on ADB in Settings > Advanced
+forge-agent inspect --device 127.0.0.1:5555    # what is on screen, and how to name it
+APP_PASSWORD=... forge-agent run login.forge --android --device 127.0.0.1:5555
+forge-agent run login.forge --android --app com.example.app/.MainActivity
+```
+
+Extra steps for apps (the browser understands `swipe` and `scroll to` too):
+
+| Step | Example |
+| --- | --- |
+| Start an installed app | `launch app "com.example.app"` |
+| Swipe the screen | `swipe up` (also down, left, right) |
+| Scroll a list to an item | `scroll to "Settings"` |
+| System keys | `press back`, `go home`, `press "Enter"` |
+
+Targets match the visible text, the accessibility label, the resource id (`login_button`
+matches "Login button"), a field's hint or the label in front of it. Pin one with `id=`,
+`desc=` or `text=`. Two matches fail the step, as in the browser. Your app's data is never
+reset, and a screenshot is skipped when a secret is readable on screen.
+
 ## Send results to FORGE
 
 ```bash

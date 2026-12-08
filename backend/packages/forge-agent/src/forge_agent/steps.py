@@ -28,6 +28,10 @@ class Action(StrEnum):
     EXPECT_TITLE = "expect_title"
     WAIT = "wait"
     SCREENSHOT = "screenshot"
+    # Added for Android (QA4); the browser supports the ones that make sense there.
+    LAUNCH = "launch"  # start an installed app by package name
+    SWIPE = "swipe"  # up, down, left or right
+    SCROLL_TO = "scroll_to"  # scroll until the target is on screen
 
 
 # Which fields each action needs. Validation is shared by every loader.
@@ -38,6 +42,7 @@ _NEEDS_TARGET = {
     Action.CHECK,
     Action.UNCHECK,
     Action.EXPECT_VISIBLE,
+    Action.SCROLL_TO,
 }
 _NEEDS_VALUE = {
     Action.OPEN,
@@ -49,7 +54,12 @@ _NEEDS_VALUE = {
     Action.EXPECT_URL,
     Action.EXPECT_TITLE,
     Action.WAIT,
+    Action.LAUNCH,
+    Action.SWIPE,
 }
+SWIPES = ("up", "down", "left", "right")
+# com.example.app, optionally with an activity: com.example.app/.MainActivity
+_PACKAGE = re.compile(r"^[A-Za-z]\w*(\.[A-Za-z]\w*)+(/\.?[A-Za-z][\w.$]*)?$")
 
 MAX_WAIT_SECONDS = 30.0
 _ENV_REF = re.compile(r"^\$\{env:([A-Z_][A-Z0-9_]{0,63})\}$")
@@ -140,6 +150,12 @@ class Step:
                 return f"Wait {self.value} seconds"
             case Action.SCREENSHOT:
                 return f"Take a screenshot {v}".rstrip()
+            case Action.LAUNCH:
+                return f"Launch the app {v}"
+            case Action.SWIPE:
+                return f"Swipe {self.value}"
+            case Action.SCROLL_TO:
+                return f"Scroll to {t}"
             case _:
                 return f"{self.action.value.capitalize()} {t}".rstrip()
 
@@ -167,6 +183,13 @@ def validate_step(step: Step) -> Step:
             raise ScenarioError("'wait' needs a number of seconds", step.line) from None
         if not 0 <= seconds <= MAX_WAIT_SECONDS:
             raise ScenarioError(f"'wait' must be 0 to {MAX_WAIT_SECONDS:g} seconds", step.line)
+    if step.action is Action.LAUNCH and not _PACKAGE.match(step.value or ""):
+        raise ScenarioError(
+            f"'launch app' needs a package name such as com.example.app, not {step.value!r}",
+            step.line,
+        )
+    if step.action is Action.SWIPE and (step.value or "").lower() not in SWIPES:
+        raise ScenarioError("'swipe' goes up, down, left or right", step.line)
     if step.is_secret and step.action is not Action.FILL:
         raise ScenarioError("secret ${env:...} values can only be typed into a field", step.line)
     return step

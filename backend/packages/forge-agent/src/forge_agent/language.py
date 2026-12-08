@@ -35,7 +35,12 @@ _Q = r"\"((?:[^\"\\]|\\.)*)\""  # a double-quoted string with \" escapes
 # (pattern, action, group index of target, group index of value). Order matters: the more
 # specific pattern goes first.
 _PATTERNS: list[tuple[re.Pattern[str], Action, int | None, int | None]] = [
+    (re.compile(rf"^(?:launch|start|open)\s+(?:the\s+)?app\s+{_Q}$", re.I), Action.LAUNCH, None, 1),
+    (re.compile(r"^(?:launch|start|open)\s+(?:the\s+)?app\s+(\S+)$", re.I), Action.LAUNCH, None, 1),
     (re.compile(r"^(?:open|go to|visit|navigate to)\s+(\S+)$", re.I), Action.OPEN, None, 1),
+    (re.compile(r"^swipe\s+(up|down|left|right)$", re.I), Action.SWIPE, None, 1),
+    (re.compile(rf"^scroll\s+(?:down\s+)?to\s+{_Q}$", re.I), Action.SCROLL_TO, 1, None),
+    (re.compile(r"^(?:press|go)\s+(back|home)$", re.I), Action.PRESS, None, 1),
     (re.compile(rf"^(?:type|enter)\s+{_Q}\s+(?:into|in)\s+{_Q}$", re.I), Action.FILL, 2, 1),
     (re.compile(rf"^fill\s+{_Q}\s+with\s+{_Q}$", re.I), Action.FILL, 1, 2),
     (re.compile(rf"^(?:select|choose)\s+{_Q}\s+(?:in|from)\s+{_Q}$", re.I), Action.SELECT, 2, 1),
@@ -103,6 +108,10 @@ EXAMPLES = [
     'expect title "Home"',
     "wait 2 seconds",
     'screenshot "after login"',
+    'launch app "com.example.app"',
+    "swipe up",
+    'scroll to "Settings"',
+    "press back",
 ]
 
 
@@ -203,4 +212,10 @@ def to_plain_language(scenario: Scenario) -> str:
                 lines.append(f"wait {s.value} seconds")
             case Action.SCREENSHOT:
                 lines.append("screenshot" + (f" {q(s.value)}" if s.value else ""))
+            case Action.LAUNCH:
+                lines.append(f"launch app {q(s.value)}")
+            case Action.SWIPE:
+                lines.append(f"swipe {s.value}")
+            case Action.SCROLL_TO:
+                lines.append(f"scroll to {q(s.target)}")
     return "\n".join(lines) + "\n"
