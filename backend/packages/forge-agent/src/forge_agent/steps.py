@@ -68,6 +68,11 @@ class ScenarioError(ValueError):
         super().__init__(f"line {line}: {message}" if line else message)
 
 
+def display_url(url: str) -> str:
+    """The address people read: without query or fragment, which can carry tokens."""
+    return url.split("?", 1)[0].split("#", 1)[0]
+
+
 @dataclass(frozen=True, slots=True)
 class Step:
     action: Action
@@ -113,8 +118,8 @@ class Step:
         t = f'"{self.target}"' if self.target else ""
         v = f'"{value}"' if value is not None else ""
         match self.action:
-            case Action.OPEN:
-                return f"Open {self.value}"
+            case Action.OPEN:  # query and fragment can carry tokens; replay keeps the full URL
+                return f"Open {display_url(self.value or '')}"
             case Action.FILL:
                 return f"Type {v} into {t}"
             case Action.SELECT:

@@ -2,6 +2,16 @@
 
 ## 2026-12-08
 
+- QA1 follow-up: a last CodeRabbit round on PR 43 arrived as it merged. Fixed in PR 44: secrets
+  scrubbed from every step field before progress prints, run reports show addresses without
+  query or fragment, actions hit the exact element that passed the ambiguity check, placeholder
+  echoes masked, page text that looks like `${env:}` or `css=` never reaches a draft, file-input
+  forms not drafted, samples respect minlength, ARIA button names and option labels read.
+- QA2 (ADR 0036): agent runs come into FORGE. `forge-agent pack` zips run folders; Test runs >
+  Import results > FORGE agent runs turns them into a completed run (one result per scenario
+  with step outcomes), and each failed scenario into a draft defect with the failing screenshot
+  and page errors attached. Tried with 3 real Chrome runs of the society-billing demo. Pairing
+  and the mission tool moved to QA3 with the live view, since they need a machine credential.
 - Parth asked for FORGE to act as his QA agent in a live browser and on Android apps (Appium on
   BlueStacks or any emulator), for any website or app (TickBoxes is the first), with Java and
   Python tool support. Phase 12 planned (QA1 to QA7, ADR 0035). QA1: the `forge-agent`

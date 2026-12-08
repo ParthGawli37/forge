@@ -121,7 +121,10 @@ Last updated: 2026-12-08
 | Secrets from `${env:NAME}`, masked with password-like fields in all output | Tested | QA1: runner, report and CLI tests |
 | HTML and JSON reports | Tested | QA1: escaping and no-secret tests; screenshots in the PR |
 | Explore mode: page snapshot and deterministic draft cases with their rule | Tested | QA1: 5 drafting tests and a real-browser snapshot of the demo |
-| Connection to FORGE, live view, Android, Java and Python tools, generation, workflow packs | Not started | QA2 to QA7 |
+| Import agent runs (`report.json` or ZIP) as a completed test run with per-step outcomes; same file twice returns the first run | Tested | QA2: unit tests on real Chrome reports, 3 Postgres integration tests; imported real runs through the UI (screenshots in the PR) |
+| Failed scenarios become signed draft defects with the failing screenshot and a page-evidence log; same failure not drafted twice | Tested | QA2: integration test reads the stored PNG back |
+| `forge-agent pack`: ZIP of reports and named screenshots only | Tested | QA2: 3 CLI tests incl. a path outside the run folder left out |
+| Pairing, mission tool, live view, Android, Java and Python tools, generation, workflow packs | Not started | QA3 to QA7 |
 
 ## Device lab (post-MVP, ADR 0017)
 

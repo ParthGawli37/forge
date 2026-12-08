@@ -171,7 +171,8 @@ def to_plain_language(scenario: Scenario) -> str:
         out = out.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
         return '"' + out + '"'
 
-    lines = [f"scenario: {scenario.name}"]
+    # The name is one line: a line break in it would turn the rest into steps when read back.
+    lines = ["scenario: " + " ".join(scenario.name.split())]
     for s in scenario.steps:
         match s.action:
             case Action.OPEN:

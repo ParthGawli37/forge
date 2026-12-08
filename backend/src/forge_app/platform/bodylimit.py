@@ -1,0 +1,65 @@
+"""A cap on request body size, enforced while the body arrives.
+
+FastAPI parses multipart forms (spooling files to disk) before a handler runs, so a handler's
+own ``file.read(limit + 1)`` comes too late to stop an oversized upload. This middleware answers
+413 as soon as the declared Content-Length, or the bytes actually received, pass the cap.
+"""
+
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from forge_app.platform.errors import error_body
+
+# The largest upload is a 20 MB report; the rest is multipart framing and form fields.
+MAX_BODY_BYTES = 21 * 1024 * 1024
+
+
+class _TooLarge(Exception):
+    pass
+
+
+class BodyLimitMiddleware:
+    def __init__(self, app: ASGIApp, *, max_bytes: int = MAX_BODY_BYTES) -> None:
+        self.app = app
+        self.max_bytes = max_bytes
+
+    async def _reject(self, scope: Scope, receive: Receive, send: Send) -> None:
+        from starlette.responses import JSONResponse
+
+        mb = self.max_bytes // (1024 * 1024)
+        response = JSONResponse(
+            error_body("too_large", f"The request is larger than {mb} MB."), status_code=413
+        )
+        await response(scope, receive, send)
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        declared = dict(scope["headers"]).get(b"content-length")
+        if declared is not None and declared.isdigit() and int(declared) > self.max_bytes:
+            await self._reject(scope, receive, send)
+            return
+        received = 0
+        started = False
+
+        async def counted() -> Message:
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > self.max_bytes:
+                    raise _TooLarge
+            return message
+
+        async def tracked(message: Message) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, counted, tracked)
+        except _TooLarge:
+            if started:  # pragma: no cover - a handler never answers before reading its body
+                raise
+            await self._reject(scope, receive, send)

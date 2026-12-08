@@ -28,6 +28,7 @@ from forge_app.platform import health
 from forge_app.platform.auth.google import GoogleOidcClient
 from forge_app.platform.auth.router import register_by_ip
 from forge_app.platform.auth.router import router as auth_router
+from forge_app.platform.bodylimit import BodyLimitMiddleware
 from forge_app.platform.csrf import CsrfHeaderMiddleware
 from forge_app.platform.db import create_engine, create_sessionmaker
 from forge_app.platform.errors import register_error_handlers
@@ -95,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Added last runs first: the request id wraps everything, and security headers are added to
     # every response, including CSRF rejections and errors.
+    app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(CsrfHeaderMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
     app.add_middleware(RequestContextMiddleware)

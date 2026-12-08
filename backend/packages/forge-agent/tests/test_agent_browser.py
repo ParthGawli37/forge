@@ -160,7 +160,10 @@ def test_snapshot_names_follow_aria_not_html_name(browser_available: str, site_u
     finally:
         driver.close()
     names = [e.name for e in snap.elements if e.kind == "field"]
-    assert names == ["Flat number", ""]
+    assert names == ["Flat number", "", "Plan"]
+    assert any(e.kind == "button" and e.name == "Save draft" for e in snap.elements)
+    plan = next(e for e in snap.elements if e.name == "Plan")
+    assert plan.options == ["Professional", "Free"]  # the label select_option(label=) matches
 
 
 def test_secrets_the_page_shows_elsewhere_are_masked_in_screenshots(
@@ -217,3 +220,23 @@ def test_an_unrecognised_alias_to_a_password_field_is_masked_on_every_path(
     with contextlib.redirect_stdout(out):
         assert main(["check", str(path)]) == 0
     assert "hunter2-literal" not in out.getvalue()
+
+
+def test_a_secret_copied_into_a_placeholder_is_masked(
+    browser_available: str, site_url: str, tmp_path: Path
+) -> None:
+    scenario = parse_scenario(
+        f"open {site_url}/tests/site/tricky.html\n"
+        'type "${env:API_TOKEN}" into "Search"\n'
+        'click "Hint"\n'
+    )
+    driver = _driver(browser_available)
+    try:
+        result = run_scenario(scenario, driver, tmp_path, env={"API_TOKEN": "tok-654321"})
+        masked_ids = {
+            m.evaluate("(e) => e.id") for m in driver.secret_masks(frozenset({"tok-654321"}))
+        }
+    finally:
+        driver.close()
+    assert result.status is Status.PASSED, [s.error for s in result.steps]
+    assert masked_ids == {"q", "hint"}

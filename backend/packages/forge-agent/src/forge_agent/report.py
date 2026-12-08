@@ -1,9 +1,11 @@
-"""Reports: JSON for machines (FORGE imports it in QA2) and one self-contained HTML page for
-people. Screenshots stay as files next to the report. Every value shown is escaped."""
+"""Reports: JSON for machines (FORGE imports it, QA2) and an HTML page for people. Screenshots
+stay as files in ``shots/`` beside it, so the report folder is what you share. Every value shown
+is escaped."""
 
 from __future__ import annotations
 
 import json
+import re
 from html import escape
 from importlib.resources import files
 from pathlib import Path
@@ -11,6 +13,7 @@ from pathlib import Path
 from forge_agent.explore import DraftCase, PageSnapshot
 from forge_agent.language import to_plain_language
 from forge_agent.runner import RunResult, Status
+from forge_agent.steps import display_url
 
 _CSS = (files("forge_agent") / "report.css").read_text(encoding="utf-8")
 
@@ -116,7 +119,15 @@ def write_run_report(result: RunResult, out_dir: Path) -> Path:
 
 
 def _short_url(url: str) -> str:
-    return url.split("?", 1)[0].split("#", 1)[0]
+    return display_url(url)
+
+
+_URL = re.compile(r"(https?://[^\s?#\"'<>]*)[?#][^\s\"'<>]*")
+
+
+def _short_urls(text: str) -> str:
+    """Every web address in display text, without its query or fragment."""
+    return _URL.sub(r"\1", text)
 
 
 def render_explore_html(snap: PageSnapshot, cases: list[DraftCase]) -> str:
@@ -130,9 +141,9 @@ def render_explore_html(snap: PageSnapshot, cases: list[DraftCase]) -> str:
             f"<div class='case'><div><span class='tag'>{escape(case.technique)}</span>"
             f"<span class='tag'>{escape(case.priority)} priority</span></div>"
             f"<h3 style='margin:8px 0 4px;font-size:15px'>{i}. {escape(case.title)}</h3>"
-            f"<p class='small'>Why: {escape(case.rule)}</p>"
+            f"<p class='small'>Why: {escape(_short_urls(case.rule))}</p>"
             f"<p class='small'>Expected: {escape(case.expected)}</p>"
-            f"<pre>{escape(to_plain_language(case.scenario).replace(snap.url, short))}</pre></div>"
+            f"<pre>{escape(_short_urls(to_plain_language(case.scenario)))}</pre></div>"
         )
     body = (
         "<header><div style='flex:1;min-width:220px'><p class='kicker'>Page explored</p>"

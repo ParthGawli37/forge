@@ -1,4 +1,4 @@
-"""Playwright report import and draft defect review over HTTP (ADR 0024)."""
+"""Playwright and forge-agent report imports and draft defect review over HTTP (ADR 0024, 0036)."""
 
 import uuid
 from typing import Annotated, Literal
@@ -9,7 +9,8 @@ from pydantic import BaseModel, Field
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.ratelimit import RateLimiter
 from forge_app.platform.workspaces.context import WorkspaceCtx
-from testforge import defect_service, playwright_service
+from testforge import agent_run_service, defect_service, playwright_service
+from testforge.agentrun.report import MAX_BYTES as AGENT_MAX_BYTES
 from testforge.playwright.report import MAX_BYTES
 
 router = APIRouter(prefix="/w/{workspace_id}/projects/{project_id}", tags=["playwright"])
@@ -70,6 +71,49 @@ async def import_playwright(
         environment=environment,
         build_label=build_label,
     )
+    return _import_read(outcome, response)
+
+
+AgentFile = Annotated[
+    UploadFile,
+    File(description="forge-agent report.json, or a ZIP of run folders with screenshots (20 MB)"),
+]
+
+
+@router.post(
+    "/imports/forge-agent",
+    response_model=ImportRead,
+    status_code=status.HTTP_201_CREATED,
+    responses={200: {"model": ImportRead, "description": "This file was imported before"}},
+)
+async def import_forge_agent(
+    ctx: WorkspaceCtx,
+    db: DbSession,
+    project_id: uuid.UUID,
+    response: Response,
+    file: AgentFile,
+    run_name: ShortText = "",
+    environment: ShortText = "",
+    build_label: Annotated[str, Form(max_length=100)] = "",
+) -> ImportRead:
+    """Store forge-agent runs as a completed test run; failures become draft defects with
+    the failing step's screenshot and page evidence attached."""
+    imports_by_user.hit(str(ctx.user.id))
+    data = await file.read(AGENT_MAX_BYTES + 1)
+    outcome = await agent_run_service.import_runs(
+        db,
+        ctx.workspace_id,
+        project_id,
+        ctx.user.id,
+        data,
+        run_name=run_name,
+        environment=environment,
+        build_label=build_label,
+    )
+    return _import_read(outcome, response)
+
+
+def _import_read(outcome: playwright_service.ImportOutcome, response: Response) -> ImportRead:
     if not outcome.created:
         response.status_code = status.HTTP_200_OK
     c = outcome.counts

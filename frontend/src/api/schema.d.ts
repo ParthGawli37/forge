@@ -791,6 +791,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/forge-agent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Forge Agent
+         * @description Store forge-agent runs as a completed test run; failures become draft defects with
+         *     the failing step's screenshot and page evidence attached.
+         */
+        post: operations["import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/projects/{project_id}/imports/playwright": {
         parameters: {
             query?: never;
@@ -1585,6 +1606,30 @@ export interface components {
             file: string;
             /** Mapping */
             mapping: string;
+        };
+        /** Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post */
+        Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post: {
+            /**
+             * Build Label
+             * @default
+             */
+            build_label: string;
+            /**
+             * Environment
+             * @default
+             */
+            environment: string;
+            /**
+             * File
+             * Format: binary
+             * @description forge-agent report.json, or a ZIP of run folders with screenshots (20 MB)
+             */
+            file: string;
+            /**
+             * Run Name
+             * @default
+             */
+            run_name: string;
         };
         /** Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post */
         Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post: {
@@ -5275,6 +5320,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportResultRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post"];
+            };
+        };
+        responses: {
+            /** @description This file was imported before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
                 };
             };
             /** @description Validation Error */

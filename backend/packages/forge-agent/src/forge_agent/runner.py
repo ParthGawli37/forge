@@ -94,6 +94,7 @@ def run_scenario(
         )
         if not failed:
             failed = not _run_step(step, driver, result, shots, env, secrets)
+        _scrub_result(result, secrets)  # before on_step prints it
         results.append(result)
         if on_step:
             on_step(result)
@@ -103,9 +104,8 @@ def run_scenario(
     # was masked anywhere before it reaches a report.
     for bucket in (evidence.console_errors, evidence.failed_requests, evidence.page_errors):
         bucket[:] = [_scrub(item, secrets)[:500] for item in bucket]
-    for r in results:
-        r.error = _scrub(r.error, secrets) if r.error else r.error
-        r.note = _scrub(r.note, secrets) if r.note else r.note
+    for r in results:  # a value recorded as secret later can appear in earlier steps
+        _scrub_result(r, secrets)
     return RunResult(
         scenario=scenario.name,
         driver=driver.name,
@@ -115,6 +115,14 @@ def run_scenario(
         steps=results,
         evidence=evidence,
     )
+
+
+def _scrub_result(result: StepResult, secrets: set[str]) -> None:
+    """Every text field of a step that could carry what the page echoed or the tester typed."""
+    result.description = _scrub(result.description, secrets)
+    result.error = _scrub(result.error, secrets) if result.error else result.error
+    result.note = _scrub(result.note, secrets) if result.note else result.note
+    result.location = _scrub(result.location, secrets) if result.location else result.location
 
 
 def _scrub(text: str, secrets: set[str]) -> str:

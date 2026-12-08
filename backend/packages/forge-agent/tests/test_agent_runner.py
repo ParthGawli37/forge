@@ -138,3 +138,27 @@ def test_typed_values_are_revealed_only_after_the_driver_saw_a_normal_field(
     result = run_scenario(scenario, FakeDriver(fail_on=Action.CLICK), tmp_path)
     assert "parth" in result.steps[1].description  # ran on a normal field
     assert "x1" not in result.steps[3].description  # skipped: never confirmed
+
+
+def test_secrets_are_scrubbed_from_every_field_before_progress_is_reported(tmp_path: Path) -> None:
+    class Echoing(FakeDriver):
+        def current_location(self) -> str:  # the page puts what was typed into its address
+            return "https://app.test/session/" + "".join(t or "" for t in self.typed[1:])
+
+    scenario = parse_scenario(
+        "open https://app.test/login?token=abc#frag\n"
+        'type "hunter2" into "Password"\n'
+        'type "hunter2" into "Search"\n'
+    )
+    seen: list[str] = []
+    result = run_scenario(
+        scenario,
+        Echoing(),
+        tmp_path,
+        on_step=lambda r: seen.append(f"{r.description} {r.location} {r.error} {r.note}"),
+    )
+    assert result.status is Status.PASSED
+    assert not any("hunter2" in line for line in seen)
+    assert all("hunter2" not in f"{s.description}{s.location}" for s in result.steps)
+    assert result.steps[0].description == "Open https://app.test/login"
+    assert scenario.steps[0].value == "https://app.test/login?token=abc#frag"  # replay keeps it

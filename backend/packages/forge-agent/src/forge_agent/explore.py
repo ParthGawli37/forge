@@ -14,7 +14,8 @@ Password-like fields are recorded by name only. Their values are never read.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+import re
+from dataclasses import asdict, dataclass, field, replace
 from importlib.resources import files
 from typing import TYPE_CHECKING, Any
 
@@ -107,6 +108,13 @@ _SAMPLE_BY_TYPE = {
 }
 
 
+_CONTROL = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]")
+_NUMBER = re.compile(r"-?(\d+(\.\d+)?|\.\d+)([eE][-+]?\d+)?")  # HTML floating-point number
+_LENGTH_FITTED = frozenset({"email", "tel", "search"})
+# Controls a fill step cannot drive; a form with one is not drafted (uploads are not supported).
+_UNFILLABLE = frozenset({"file"})
+
+
 def _sample(el: Element) -> str:
     if el.type == "number":
         if el.min is not None:
@@ -114,13 +122,53 @@ def _sample(el: Element) -> str:
         if el.max is not None:
             return el.max
     if el.type in _SAMPLE_BY_TYPE:
-        return _SAMPLE_BY_TYPE[el.type]
+        sample = _SAMPLE_BY_TYPE[el.type]
+        return _fit_length(el, sample) if el.type in _LENGTH_FITTED else sample
     base = "Test " + (el.name or "value")
     if el.max_length is not None:
         base = base[: el.max_length]
     if el.min_length is not None and len(base) < el.min_length:
         base = base + "x" * (el.min_length - len(base))
     return base
+
+
+def _fit_length(el: Element, value: str) -> str:
+    """The sample made to respect the field's declared minlength and maxlength."""
+    n = len(value)
+    if el.max_length is not None and n > el.max_length:
+        target = el.max_length
+    elif el.min_length is not None and n < el.min_length:
+        target = el.min_length
+    else:
+        return value
+    if el.type == "tel":
+        return "9" * target
+    fitted = _value_of_length(el, target)
+    return fitted if fitted is not None else value
+
+
+def _page_text_safe(text: str) -> bool:
+    """Page text that becomes a step target or value must not read as scenario syntax: a
+    ``${env:NAME}`` value would make replay type a local secret into the page, and a
+    ``css=``/``testid=``-style name would aim the step at an element the page chose."""
+    if "${env:" in text or _CONTROL.search(text):
+        return False  # a line break would let page text add its own steps to a draft
+    prefix, sep, rest = text.partition("=")
+    return not (
+        sep and rest and prefix.strip() in ("css", "testid", "label", "placeholder", "text")
+    )
+
+
+def _sanitise(el: Element) -> Element | None:
+    """Drop what the page supplied that could turn into scenario syntax (see above)."""
+    if el.name and not _page_text_safe(el.name):
+        return None
+    el.options = [o for o in el.options if _page_text_safe(o)]
+    for bound in ("min", "max"):
+        value = getattr(el, bound)
+        if value is not None and not _NUMBER.fullmatch(value):
+            setattr(el, bound, None)
+    return el
 
 
 def _fill_steps(fields: list[Element], override: dict[int, str | None]) -> list[Step]:
@@ -143,6 +191,8 @@ def _fill_steps(fields: list[Element], override: dict[int, str | None]) -> list[
 
 def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
     cases: list[DraftCase] = []
+    kept = [_sanitise(replace(e, options=list(e.options))) for e in snap.elements]
+    snap = replace(snap, elements=[e for e in kept if e is not None])
     open_step = Step(Action.OPEN, value=snap.url)
     short_url = snap.url.split("?", 1)[0].split("#", 1)[0]  # titles never carry a query
     page_name = snap.headings[0] if snap.headings else (snap.title or short_url)
@@ -155,7 +205,7 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
     for form_index, members in sorted(forms.items()):
         fields = [e for e in members if e.kind == "field" and e.name]
         submit = next((e for e in members if e.submits and e.name), None)
-        if not fields or submit is None:
+        if not fields or submit is None or any(e.type in _UNFILLABLE for e in members):
             continue
         same = submit.name.casefold() == page_name.casefold()
         label = page_name if same else f"{page_name}: {submit.name}"

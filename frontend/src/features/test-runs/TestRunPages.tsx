@@ -102,7 +102,7 @@ export function TestRunsPage() {
         <ErrorNote error={start.error} />
       </form>
 
-      <PlaywrightImport />
+      <ReportImport />
 
       <h2>Earlier runs</h2>
       {runs.data?.length === 0 && <p className="muted">No runs yet. Start one above.</p>}
@@ -111,7 +111,7 @@ export function TestRunsPage() {
           <li key={r.id}>
             <Link to={`/w/${workspaceId}/projects/${projectId}/test-runs/${r.id}`}>{r.name}</Link>{' '}
             <span className="muted">
-              {r.source === 'playwright' ? 'Playwright · ' : ''}
+              {SOURCE_LABEL[r.source] ?? ''}
               {r.status === 'completed' ? 'Completed' : 'Open'}
               {r.environment ? ` · ${r.environment}` : ''} · {countsLine(r.counts)} · pass rate {percent(r.counts.pass_rate)}
             </span>
@@ -122,10 +122,43 @@ export function TestRunsPage() {
   )
 }
 
-/** Upload a Playwright JSON report: it becomes a completed run, and failures become drafts. */
-function PlaywrightImport() {
+const SOURCE_LABEL: Record<string, string> = { playwright: 'Playwright · ', 'forge-agent': 'Agent · ' }
+
+const IMPORTS = {
+  playwright: {
+    choice: 'Playwright report',
+    fileLabel: 'Report file',
+    accept: '.json,application/json',
+    unit: 'tests',
+    help: (
+      <>
+        Create one with <code>npx playwright test --reporter=json &gt; results.json</code>. Each distinct failure
+        becomes a draft defect for you to review; nothing becomes a defect until you approve it.
+      </>
+    ),
+  },
+  'forge-agent': {
+    choice: 'FORGE agent runs',
+    fileLabel: 'Runs ZIP or report.json',
+    accept: '.zip,.json,application/zip,application/json',
+    unit: 'scenarios',
+    help: (
+      <>
+        Runs from the FORGE QA agent on your computer. Pack them with{' '}
+        <code>forge-agent pack forge-reports -o forge-runs.zip</code> so screenshots come along. Each failed scenario
+        becomes a draft defect with its screenshot and page errors attached, for you to review.
+      </>
+    ),
+  },
+} as const
+
+/** Upload a Playwright JSON report or forge-agent runs: they become a completed run, and
+ * failures become draft defects. */
+function ReportImport() {
   const { workspaceId = '', projectId = '' } = useParams()
   const queryClient = useQueryClient()
+  const [kind, setKind] = useState<keyof typeof IMPORTS>('playwright')
+  const copy = IMPORTS[kind]
   // a report handed over by the quick start is preselected; the user still presses Import
   const handed = handoffKey('playwright', projectId)
   const [file, setFile] = useState<File | null>(() => peekHandoff(handed))
@@ -142,11 +175,17 @@ function PlaywrightImport() {
       data.append('environment', environment)
       data.append('build_label', build)
       return unwrap(
-        await api.POST('/api/v1/w/{workspace_id}/projects/{project_id}/imports/playwright', {
-          params: { path: { workspace_id: workspaceId, project_id: projectId } },
-          body: { file: '', run_name: '', environment: '', build_label: '' },
-          bodySerializer: () => data,
-        }),
+        kind === 'playwright'
+          ? await api.POST('/api/v1/w/{workspace_id}/projects/{project_id}/imports/playwright', {
+              params: { path: { workspace_id: workspaceId, project_id: projectId } },
+              body: { file: '', run_name: '', environment: '', build_label: '' },
+              bodySerializer: () => data,
+            })
+          : await api.POST('/api/v1/w/{workspace_id}/projects/{project_id}/imports/forge-agent', {
+              params: { path: { workspace_id: workspaceId, project_id: projectId } },
+              body: { file: '', run_name: '', environment: '', build_label: '' },
+              bodySerializer: () => data,
+            }),
       )
     },
     onSuccess: async () => {
@@ -161,18 +200,36 @@ function PlaywrightImport() {
   }
   const done = upload.data
   return (
-    <form onSubmit={submit} aria-labelledby="import-playwright">
-      <h2 id="import-playwright">Import a Playwright report</h2>
-      <p className="muted">
-        Create one with <code>npx playwright test --reporter=json &gt; results.json</code>. Each distinct failure
-        becomes a draft defect for you to review; nothing becomes a defect until you approve it.
-      </p>
+    <form onSubmit={submit} aria-labelledby="import-report">
+      <h2 id="import-report">Import results</h2>
+      <fieldset className="row kind-choice" disabled={upload.isPending}>
+        <legend>What are you importing?</legend>
+        {(Object.keys(IMPORTS) as (keyof typeof IMPORTS)[]).map((k) => (
+          <label key={k} className="choice">
+            <input
+              type="radio"
+              name="import-kind"
+              value={k}
+              checked={kind === k}
+              onChange={() => {
+                setKind(k)
+                setFile(null)
+                setFromQuickStart(false)
+                upload.reset()
+              }}
+            />{' '}
+            {IMPORTS[k].choice}
+          </label>
+        ))}
+      </fieldset>
+      <p className="muted">{copy.help}</p>
       <div className="row">
         <label>
-          Report file
+          {copy.fileLabel}
           <input
+            key={kind}
             type="file"
-            accept=".json,application/json"
+            accept={copy.accept}
             onChange={(e) => {
               setFromQuickStart(false)
               setFile(e.target.files?.[0] ?? null)
@@ -206,7 +263,7 @@ function PlaywrightImport() {
           <p>
             {done.created ? 'Imported' : 'Already imported'}{' '}
             <Link to={`/w/${workspaceId}/projects/${projectId}/test-runs/${done.test_run_id}`}>{done.run_name}</Link>:{' '}
-            {done.counts.total} tests, {done.counts.passed} passed, {done.counts.failed} failed, {done.counts.skipped}{' '}
+            {done.counts.total} {copy.unit}, {done.counts.passed} passed, {done.counts.failed} failed, {done.counts.skipped}{' '}
             skipped, {done.flaky} flaky.
           </p>
           {done.created && (
@@ -348,6 +405,7 @@ export function TestRunPage() {
             onRecord={(status, note, steps) => record.mutate({ result: selected, status, note, steps })}
             onMove={move}
             environment={run.data.environment}
+            imported={run.data.source !== 'manual'}
           />
         )}
       </div>
@@ -365,10 +423,12 @@ type PanelProps = {
   onRecord: (status: ResultStatus, note: string, steps: Record<string, StepOutcome>) => void
   onMove: (delta: number) => void
   environment: string
+  /** imported results never had a case, so no "case was deleted" hint */
+  imported: boolean
 }
 
 /** One case of the run. Keyed by result id, so its draft note and step marks start fresh per case. */
-function CasePanel({ result, open, pending, error, onRecord, onMove, environment }: PanelProps) {
+function CasePanel({ result, open, pending, error, onRecord, onMove, environment, imported }: PanelProps) {
   const { workspaceId = '', projectId = '' } = useParams()
   const failed = result.status === 'failed' || result.status === 'blocked'
   const linked = useQuery({
@@ -405,7 +465,7 @@ function CasePanel({ result, open, pending, error, onRecord, onMove, environment
       <p className="muted">
         {STATUS_LABEL[result.status]} · {result.priority} priority
         {result.suite_name ? ` · ${result.suite_name}` : ''}
-        {result.test_case_id === null && !result.location ? ' · the original case was deleted' : ''}
+        {result.test_case_id === null && !imported ? ' · the original case was deleted' : ''}
       </p>
       {result.location && (
         <p className="muted">

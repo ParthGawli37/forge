@@ -1703,3 +1703,44 @@ installed (`--browser chromium` after `playwright install chromium`).
 - How would you keep test credentials out of reports and logs?
 - When should an automated step fail instead of picking the first matching element?
 - How would you design one scenario format that runs on web and Android?
+
+## QA2: bringing agent runs into FORGE
+
+**What.** Upload the agent's `report.json`, or a ZIP of run folders made by `forge-agent pack`,
+on the Test runs page. FORGE stores a completed run, one result per scenario with the outcome of
+every step, and proposes a draft defect for each failed scenario with its screenshot attached.
+
+**Why.** The agent runs on the tester's computer; FORGE is where results are tracked, triaged and
+reported. Upload first keeps the security model unchanged (a signed-in person uploads); a
+paired agent needs a machine credential, designed with the live view in QA3 (ADR 0036).
+
+**How.**
+- `testforge/agentrun/report.py` reads the upload in memory. A ZIP is checked before reading:
+  entry count, total unpacked size, then each named file with a size cap (`read(limit + 1)`).
+  Only screenshots a step names inside its own folder are read, so `../` tricks find nothing.
+- `agentrun/drafts.py` signs a failure from scenario, failing action, and the normalised step
+  and error text (numbers, ids and times removed), so tomorrow's identical failure matches.
+- `agent_run_service.py` mirrors the Playwright import: dedupe by file hash, store results,
+  look up drafts and open defects with the same signatures, create new drafts, attach evidence
+  through the same PNG and log checks as manual evidence, write one activity and audit entry.
+
+**Concepts.** Idempotent import (content hash), failure signatures and deduplication, zip bombs
+and path traversal, human review before a draft becomes a defect, reuse over a second pipeline.
+
+**Testing.** Real reports from forge-agent in Chrome are the fixtures, paired with tiny generated
+PNGs. Integration tests run against Postgres with row-level security and read the stored
+screenshot back over HTTP. The UI test drives the radio choice and upload.
+
+**Failure modes.** A plain `report.json` keeps no screenshots (FORGE warns and suggests the ZIP);
+a missing screenshot is a warning, not a failure; an image that is not a PNG is not attached; a
+step changed in the scenario creates a new signature and so a new draft.
+
+**Exercises.**
+1. Import the same ZIP twice and explain the 200 response.
+2. Change only the date in a failed report and import it: why is no new draft created?
+3. Build a ZIP with a step screenshot named `../../secret.png`. What does the parser do?
+
+**Interview questions.**
+- How do you make a file import idempotent, and what are the limits of hashing the file?
+- How would you defend a server that accepts ZIP uploads against zip bombs and path traversal?
+- Why group failures by a normalised signature instead of the raw error message?

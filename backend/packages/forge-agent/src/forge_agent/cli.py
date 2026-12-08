@@ -1,4 +1,5 @@
 """``forge-agent``: run scenarios in a live browser, explore pages, check scenario files.
+``pack`` zips run folders for FORGE's import.
 
 Exit codes: 0 passed, 1 a step failed, 2 the scenario or the command is wrong.
 """
@@ -13,6 +14,7 @@ from pathlib import Path
 from forge_agent import __version__
 from forge_agent.browser import BROWSERS, BrowserDriver
 from forge_agent.language import load_scenario
+from forge_agent.pack import PackError, pack
 from forge_agent.runner import StepResult, run_scenario
 from forge_agent.steps import ScenarioError, check_url
 
@@ -47,6 +49,12 @@ def _parser() -> argparse.ArgumentParser:
 
     check = sub.add_parser("check", help="check a scenario file without opening a browser")
     check.add_argument("scenario", type=Path)
+
+    packer = sub.add_parser(
+        "pack", help="zip run folders (report.json and screenshots) to import into FORGE"
+    )
+    packer.add_argument("folders", type=Path, nargs="+")
+    packer.add_argument("-o", "--output", type=Path, default=Path("forge-runs.zip"))
     return parser
 
 
@@ -84,7 +92,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "run":
             return _run(args)
+        if args.command == "pack":
+            count = pack(args.folders, args.output)
+            print(f"Packed {count} run(s) into {args.output}. Import it in FORGE under Test runs.")
+            return 0
         return _explore(args)
+    except PackError as exc:
+        print(f"Cannot pack: {exc}", file=sys.stderr)
+        return 2
     except ScenarioError as exc:
         print(f"Scenario problem: {exc}", file=sys.stderr)
         return 2

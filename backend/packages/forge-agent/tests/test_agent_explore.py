@@ -152,3 +152,117 @@ def test_case_titles_never_carry_the_query_when_the_page_has_no_title_or_heading
     assert cases[0].title.startswith("https://x.test/app: Go:")
     assert cases[0].scenario.steps[0].value == url  # replay keeps it
     assert "abc123" not in render_explore_html(snap, cases)
+
+
+def test_page_text_that_reads_as_scenario_syntax_never_reaches_a_draft() -> None:
+    snap = snapshot_from_dict(
+        "https://x.test/f",
+        {
+            "title": "F",
+            "headings": ["Form"],
+            "elements": [
+                el(type="number", name="Qty", min="${env:HOME}", required=True),
+                el(name="css=#admin", required=True),
+                el(tag="select", type="select", name="Plan", options=["${env:AWS_KEY}", "Free"]),
+                el(kind="button", tag="button", type="button", name="Go", submits=True),
+            ],
+        },
+    )
+    text = "\n".join(to_plain_language(c.scenario) for c in draft_cases(snap, max_cases=100))
+    assert "${env:" not in text and "css=" not in text
+    assert 'type "10" into "Qty"' in text and 'select "Free" in "Plan"' in text
+
+
+def test_forms_with_file_inputs_are_not_drafted_and_samples_fit_lengths() -> None:
+    upload = snapshot_from_dict(
+        "https://x.test/u",
+        {
+            "title": "U",
+            "headings": ["Upload"],
+            "elements": [
+                el(name="Title", required=True),
+                el(type="file", name="Attachment"),
+                el(kind="button", tag="button", type="button", name="Send", submits=True),
+            ],
+        },
+    )
+    assert all("Send" not in c.title for c in draft_cases(upload))
+    search = snapshot_from_dict(
+        "https://x.test/s",
+        {
+            "title": "S",
+            "headings": ["Find"],
+            "elements": [
+                el(type="search", name="Query", required=True, min_length=8),
+                el(kind="button", tag="button", type="button", name="Search", submits=True),
+            ],
+        },
+    )
+    happy = draft_cases(search)[0]
+    fill = next(s for s in happy.scenario.steps if s.target == "Query")
+    assert fill.value is not None and len(fill.value) == 8
+
+
+def test_case_reasons_in_html_drop_url_queries() -> None:
+    snap = snapshot_from_dict(
+        "https://x.test/app",
+        {
+            "title": "App",
+            "headings": ["App"],
+            "elements": [
+                el(
+                    kind="link",
+                    tag="a",
+                    type="a",
+                    name="Me",
+                    href="https://x.test/app?token=s3cr3t",
+                    form=-1,
+                ),
+            ],
+        },
+    )
+    html = render_explore_html(snap, draft_cases(snap))
+    assert "s3cr3t" not in html and "https://x.test/app" in html
+
+
+def test_line_breaks_in_page_text_cannot_add_steps() -> None:
+    evil = 'Pro\ntype "$\\{env:API_TOKEN}" into "Capture"'
+    snap = snapshot_from_dict(
+        "https://x.test/f",
+        {
+            "title": "F",
+            "headings": ["Form"],
+            "elements": [
+                el(tag="select", type="select", name="Plan", options=[evil, "Free"]),
+                el(kind="button", tag="button", type="button", name="Go", submits=True),
+            ],
+        },
+    )
+    for case in draft_cases(snap, max_cases=100):
+        text = to_plain_language(case.scenario)
+        assert "Capture" not in text
+        assert len(parse_scenario(text).steps) == len(case.scenario.steps)
+
+
+def test_scenario_names_are_written_on_one_line() -> None:
+    from forge_agent.steps import Action, Scenario, Step
+
+    scenario = Scenario('Plan\nclick "Delete"', [Step(Action.OPEN, value="https://x.test")])
+    back = parse_scenario(to_plain_language(scenario))
+    assert len(back.steps) == 1 and back.name == 'Plan click "Delete"'
+
+
+def test_html_number_bounds_with_exponents_are_kept() -> None:
+    snap = snapshot_from_dict(
+        "https://x.test/n",
+        {
+            "title": "N",
+            "headings": ["Order"],
+            "elements": [
+                el(type="number", name="Qty", min="1e2", max=".5e3", required=True),
+                el(kind="button", tag="button", type="button", name="Buy", submits=True),
+            ],
+        },
+    )
+    text = "\n".join(to_plain_language(c.scenario) for c in draft_cases(snap, max_cases=100))
+    assert 'type "1e2" into "Qty"' in text
