@@ -135,7 +135,7 @@ class AndroidDriver:
                 return screen, node, how
             if self._clock() >= deadline:
                 raise StepFailed(f'could not find "{target}" on the screen')
-            self._sleep(_POLL_SECONDS)
+            self._sleep(min(_POLL_SECONDS, deadline - self._clock()))
 
     def _element(self, node: Node) -> str:
         """Appium's handle for exactly this node, checked by identity and position: an element
@@ -189,7 +189,7 @@ class AndroidDriver:
         while not check(self.screen()):
             if self._clock() >= deadline:
                 raise StepFailed(message)
-            self._sleep(_POLL_SECONDS)
+            self._sleep(min(_POLL_SECONDS, deadline - self._clock()))
 
     # ---- steps ----------------------------------------------------------------------------
 
