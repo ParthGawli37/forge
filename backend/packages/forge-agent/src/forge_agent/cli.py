@@ -1,5 +1,5 @@
-"""``forge-agent``: run scenarios in a live browser, explore pages, check scenario files.
-``pack`` zips run folders for FORGE's import.
+"""``forge-agent``: run scenarios in a live browser or an Android app, explore pages, inspect
+app screens, check scenario files. ``pack`` zips run folders for FORGE's import.
 
 Exit codes: 0 passed, 1 a step failed, 2 the scenario or the command is wrong.
 """
@@ -12,11 +12,14 @@ from datetime import datetime
 from pathlib import Path
 
 from forge_agent import __version__
+from forge_agent.adb import AdbError
+from forge_agent.appium import DEFAULT_SERVER, AppiumError
 from forge_agent.browser import BROWSERS, BrowserDriver
+from forge_agent.driver import Driver
 from forge_agent.language import load_scenario
 from forge_agent.pack import PackError, pack
 from forge_agent.runner import StepResult, run_scenario
-from forge_agent.steps import ScenarioError, check_url
+from forge_agent.steps import Scenario, ScenarioError, check_url
 
 _MARK = {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}
 
@@ -34,6 +37,18 @@ def _browser_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--out", type=Path, default=None, help="report folder")
 
 
+def _android_args(p: argparse.ArgumentParser, *, switch: bool = True) -> None:
+    group = p.add_argument_group("Android (Appium with UiAutomator2)")
+    if switch:
+        group.add_argument("--android", action="store_true", help="run on an Android device")
+    group.add_argument("--appium", default=DEFAULT_SERVER, metavar="URL", help="Appium server")
+    group.add_argument(
+        "--device", metavar="SERIAL", help="adb serial, e.g. 127.0.0.1:5555 for BlueStacks"
+    )
+    group.add_argument("--app", metavar="PACKAGE[/ACTIVITY]", help="app to start")
+    group.add_argument("--apk", type=Path, metavar="FILE", help="install this .apk first")
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="forge-agent", description=__doc__)
     parser.add_argument("--version", action="version", version=f"forge-agent {__version__}")
@@ -42,6 +57,17 @@ def _parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="run a scenario file in a live browser")
     run.add_argument("scenario", type=Path)
     _browser_args(run)
+    _android_args(run)
+
+    inspect = sub.add_parser(
+        "inspect", help="list what is on an Android screen and how to name it in a scenario"
+    )
+    _android_args(inspect, switch=False)
+    inspect.add_argument("--out", type=Path, default=None, help="report folder")
+
+    devices = sub.add_parser("devices", help="list Android devices and check Appium")
+    devices.add_argument("--connect", metavar="HOST:PORT", help="adb connect (BlueStacks)")
+    devices.add_argument("--appium", default=DEFAULT_SERVER, metavar="URL")
 
     explore = sub.add_parser("explore", help="read a page and draft test cases from it")
     explore.add_argument("url")
@@ -77,7 +103,9 @@ def _out_dir(given: Path | None, kind: str) -> Path:
 
 
 def _print_step(r: StepResult) -> None:
-    extra = f"  ({r.error})" if r.error else ""
+    # Already scrubbed by the runner; shortened only for the terminal.
+    error = (r.error or "").strip().splitlines()[0][:300] if r.error and r.error.strip() else ""
+    extra = f"  ({error})" if error else ""
     print(f"  {_MARK[r.status.value]}  {r.index:02d}  {r.description}{extra}", flush=True)
 
 
@@ -92,11 +120,18 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "run":
             return _run(args)
+        if args.command == "inspect":
+            return _inspect(args)
+        if args.command == "devices":
+            return _devices(args)
         if args.command == "pack":
             count = pack(args.folders, args.output)
             print(f"Packed {count} run(s) into {args.output}. Import it in FORGE under Test runs.")
             return 0
         return _explore(args)
+    except (AppiumError, AdbError) as exc:
+        print(f"Android: {exc}", file=sys.stderr)
+        return 2
     except PackError as exc:
         print(f"Cannot pack: {exc}", file=sys.stderr)
         return 2
@@ -117,13 +152,35 @@ def _driver(args: argparse.Namespace) -> BrowserDriver:
     )
 
 
+def _android_driver(args: argparse.Namespace) -> Driver:
+    from forge_agent.android import AndroidDriver
+    from forge_agent.appium import AppiumSession, Target
+
+    apk = str(args.apk.resolve()) if args.apk else None
+    if apk and not args.apk.is_file():
+        raise OSError(f"{args.apk} is not a file")
+    session = AppiumSession(args.appium, Target(args.device, args.app, apk))
+    return AndroidDriver(session, device=args.device or "", timeout_s=args.timeout)
+
+
+def _check_android(scenario: Scenario) -> None:
+    from forge_agent.android import UNSUPPORTED
+
+    for step in scenario.steps:
+        if step.action in UNSUPPORTED:
+            raise ScenarioError(UNSUPPORTED[step.action], step.line)
+
+
 def _run(args: argparse.Namespace) -> int:
     from forge_agent.report import write_run_report
 
     scenario = load_scenario(args.scenario)
+    if args.android:
+        _check_android(scenario)
     out = _out_dir(args.out, "run")
-    print(f"Running '{scenario.name}' in {args.browser} ({len(scenario.steps)} steps)")
-    driver = _driver(args)
+    where = f"Android ({args.device or 'the connected device'})" if args.android else args.browser
+    print(f"Running '{scenario.name}' in {where} ({len(scenario.steps)} steps)")
+    driver = _android_driver(args) if args.android else _driver(args)
     try:
         result = run_scenario(scenario, driver, out, on_step=_print_step)
     finally:
@@ -135,6 +192,61 @@ def _run(args: argparse.Namespace) -> int:
         f"{c['skipped']} skipped. Report: {report}"
     )
     return 0 if result.status.value == "passed" else 1
+
+
+def _inspect(args: argparse.Namespace) -> int:
+    from forge_agent.android import AndroidDriver
+    from forge_agent.report import write_inspect_report
+    from forge_agent.uia import interesting, suggest
+
+    args.timeout = 10
+    driver = _android_driver(args)
+    assert isinstance(driver, AndroidDriver)  # noqa: S101 - built just above
+    try:
+        screen = driver.screen()
+        out = _out_dir(args.out, "inspect")
+        out.mkdir(parents=True, exist_ok=True)
+        driver.screenshot(out / "screen.png")
+        app = driver.current_location()
+    finally:
+        driver.close()
+    nodes = interesting(screen)
+    report = write_inspect_report(app, screen, nodes, out)
+    for node in nodes:
+        print("  " + suggest(screen, node))
+    print(f"Found {len(nodes)} elements on {app}. Report: {report}")
+    return 0
+
+
+def _devices(args: argparse.Namespace) -> int:
+    from forge_agent.adb import connect, find_adb, list_devices
+    from forge_agent.appium import server_status
+
+    adb = find_adb()
+    if adb is None:
+        print(
+            "adb was not found. Install Android platform-tools, or turn on ADB in BlueStacks "
+            "(Settings > Advanced) and use its HD-Adb.exe."
+        )
+    else:
+        if args.connect:
+            print(connect(adb, args.connect))
+        found = list_devices(adb)
+        if not found:
+            print(
+                "No Android devices. For BlueStacks: forge-agent devices --connect 127.0.0.1:5555"
+            )
+        for d in found:
+            state = "ready" if d.ready else d.state
+            print(f"  {d.serial:<24} {state:<12} {d.model}")
+    try:
+        build = server_status(args.appium).get("build", {})
+        version = build.get("version", "?") if isinstance(build, dict) else "?"
+        print(f"Appium {version} is running at {args.appium}")
+    except AppiumError as exc:
+        print(f"Appium is not reachable ({exc}). Start it with: appium")
+        return 1
+    return 0 if adb else 1
 
 
 def _explore(args: argparse.Namespace) -> int:

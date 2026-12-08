@@ -155,9 +155,9 @@ exploration and generated cases. Independent package `backend/packages/forge-age
 | # | Milestone | Status |
 | --- | --- | --- |
 | QA1 | Browser agent: scenario language (plain text and JSON), live Chromium, Chrome, Edge, Firefox, WebKit; explainable element finding that refuses ambiguity; evidence; HTML and JSON reports; explore mode drafting cases; CLI | Tested (PR #43 merged, CI green; run on Chrome here, not yet on Parth's PC) |
-| QA2 | Results into FORGE (ADR 0036): upload `report.json` or a ZIP from `forge-agent pack`; a completed test run with step outcomes; failures as draft defects with the failing screenshot and page evidence | Tested (PR open; imported real Chrome runs through the UI) |
+| QA2 | Results into FORGE (ADR 0036): upload `report.json` or a ZIP from `forge-agent pack`; a completed test run with step outcomes; failures as draft defects with the failing screenshot and page evidence | Verified (PR 44 merged; real Chrome runs imported through the UI) |
 | QA3 | Live view and run page in FORGE: pairing with backend-signed tickets (ADR 0017) and a mission tool with effect `external` (moved from QA2, ADR 0036), scenario editor, run button, step timeline, screenshots, learner and pro modes | Not started |
-| QA4 | Android: Appium (UiAutomator2) and ADB driver for BlueStacks, Android Studio or other emulators and USB phones, same scenarios; Android explore | Not started |
+| QA4 | Android (ADR 0037): Appium (UiAutomator2) driver with its own W3C client for BlueStacks, Android Studio or other emulators and USB phones, same scenarios plus launch, swipe, scroll to and back; `devices` and `inspect` commands. Android explore moves to QA6 | Tested (fake app and fake Appium server; live BlueStacks run waits for Appium on Parth's PC) |
 | QA5 | Java and Python tools: import JUnit, TestNG and Robot results; run Maven, Gradle, pytest and Robot suites through the agent; export scenarios as Selenium Java (TestNG), pytest (Playwright or Selenium) and Robot Framework | Not started |
 | QA6 | Generate scenarios from requirements and user stories (native rules; optional BYOK models with the free-provider fallback) | Not started |
 | QA7 | Optional workflow packs: TickBoxes first, from Parth's material | Not started |

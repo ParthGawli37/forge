@@ -1744,3 +1744,50 @@ step changed in the scenario creates a new signature and so a new draft.
 - How do you make a file import idempotent, and what are the limits of hashing the file?
 - How would you defend a server that accepts ZIP uploads against zip bombs and path traversal?
 - Why group failures by a normalised signature instead of the raw error message?
+
+## QA4: the agent on Android
+
+**What.** `forge-agent run login.forge --android` runs a scenario in an Android app on
+BlueStacks, an Android Studio emulator or a USB phone. `forge-agent devices` finds the device,
+`forge-agent inspect` lists what is on the screen with the line that names each element.
+
+**Why.** Parth tests apps as well as websites. One scenario language and one report format for
+both means one import, one set of drafts and one habit to learn.
+
+**How.**
+- Appium is a server that turns WebDriver commands into UiAutomator2 calls on the device over
+  ADB. `forge_agent/appium.py` is a small client for those commands (JSON over HTTP), written on
+  the standard library instead of pulling Selenium in.
+- `forge_agent/uia.py` parses the screen hierarchy (the XML UiAutomator2 returns) into nodes
+  with bounds, flags and an XPath by position. Finding a target walks strategies in order (text,
+  accessibility label, resource id, hint, the label before a field) and stops at the first with
+  exactly one visible match. Two matches fail the step.
+- `forge_agent/android.py` asks Appium for that one node by its XPath, compares the element's
+  rectangle with the node's bounds, and only then taps or types. A label inside a tappable row
+  taps the row; `check` taps only when the state differs and reads the state back.
+
+**Concepts.** The W3C WebDriver protocol, Appium drivers and capabilities (`noReset`, `udid`,
+`appPackage`), ADB and `adb connect` for emulators, the accessibility tree, stale elements and
+time-of-check versus time-of-use, deep links.
+
+**Testing.** No emulator in CI (no KVM), so two fakes: a small app that implements the driver's
+session protocol and renders real-shaped hierarchies, and a fake Appium server that speaks the
+wire format over HTTP and drives that app. `run --android` is tested end to end through the
+CLI, HTTP client, driver, runner and report.
+
+**Failure modes.** Appium not running (a readable "cannot reach Appium" and exit 2); no device
+or BlueStacks ADB off (`devices` says how to turn it on); an element that moves while it is
+being tapped (read again, never tapped blindly); a secret echoed on screen (screenshot withheld);
+`expect url` in an app (refused before the run starts).
+
+**Exercises.**
+1. Run `forge-agent inspect` on an app and pick an element marked "not unique". How would you
+   make it unique without changing the app? And with changing the app?
+2. Why does the driver check the element's rectangle after finding it by XPath?
+3. Write a scenario that scrolls a long list to an item and opens it.
+
+**Interview questions.**
+- What does Appium add on top of UiAutomator2, and what does `noReset` protect?
+- How do you choose a locator strategy for a native Android element, and why are
+  accessibility labels better than XPath for both tests and users?
+- How would you test an Appium-based tool without an emulator?

@@ -56,7 +56,7 @@ def kind(run: AgentRun) -> str:
     error = step.error.lower()
     if step.action in _ASSERTIONS:
         return "Assertion"
-    if step.action == "open":
+    if step.action in ("open", "launch"):  # a page, or an Android app (QA4)
         return "Navigation"
     if "could not find" in error:
         return "Element not found"

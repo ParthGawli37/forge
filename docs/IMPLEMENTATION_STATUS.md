@@ -121,10 +121,13 @@ Last updated: 2026-12-08
 | Secrets from `${env:NAME}`, masked with password-like fields in all output | Tested | QA1: runner, report and CLI tests |
 | HTML and JSON reports | Tested | QA1: escaping and no-secret tests; screenshots in the PR |
 | Explore mode: page snapshot and deterministic draft cases with their rule | Tested | QA1: 5 drafting tests and a real-browser snapshot of the demo |
-| Import agent runs (`report.json` or ZIP) as a completed test run with per-step outcomes; same file twice returns the first run | Tested | QA2: unit tests on real Chrome reports, 3 Postgres integration tests; imported real runs through the UI (screenshots in the PR) |
-| Failed scenarios become signed draft defects with the failing screenshot and a page-evidence log; same failure not drafted twice | Tested | QA2: integration test reads the stored PNG back |
-| `forge-agent pack`: ZIP of reports and named screenshots only | Tested | QA2: 3 CLI tests incl. a path outside the run folder left out |
-| Pairing, mission tool, live view, Android, Java and Python tools, generation, workflow packs | Not started | QA3 to QA7 |
+| Import agent runs (`report.json` or ZIP) as a completed test run with per-step outcomes; same file twice returns the first run | Verified | QA2: unit tests on real Chrome reports, 3 Postgres integration tests; imported real runs through the UI (screenshots in the PR) |
+| Failed scenarios become signed draft defects with the failing screenshot and a page-evidence log; same failure not drafted twice | Verified | QA2: integration test reads the stored PNG back |
+| `forge-agent pack`: ZIP of reports and named screenshots only | Verified | QA2: 3 CLI tests incl. a path outside the run folder left out |
+| Android runs through Appium + UiAutomator2 (BlueStacks, emulators, USB phones) with the same scenarios; `launch app`, `swipe`, `scroll to`, `press back` | Tested | QA4: 30 driver tests on a fake app, 11 tests against a fake Appium server incl. `run --android` end to end; not yet run on a real device |
+| Android element finding (text, accessibility label, resource id, hint, field label) that refuses ambiguity and acts on a position-checked handle | Tested | QA4: ambiguity, moved-element and disabled-button tests show nothing was tapped |
+| `forge-agent devices` (adb devices/connect, BlueStacks HD-Adb, Appium status) and `forge-agent inspect` (elements with the scenario line for each) | Tested | QA4: CLI tests with a fake adb and fake Appium |
+| Pairing, mission tool, live view, Java and Python tools, generation, workflow packs | Not started | QA3, QA5 to QA7 |
 
 ## Device lab (post-MVP, ADR 0017)
 

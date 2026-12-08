@@ -38,6 +38,18 @@ EXAMPLES = Path(__file__).parents[1] / "examples" / "society-billing"
         ('screenshot "after login"', Action.SCREENSHOT, None, "after login"),
         ("take a screenshot", Action.SCREENSHOT, None, None),
         (r'click "Say \"hi\""', Action.CLICK, 'Say "hi"', None),
+        ('launch app "com.demo.bills"', Action.LAUNCH, None, "com.demo.bills"),
+        (
+            "open app com.demo.bills/.MainActivity",
+            Action.LAUNCH,
+            None,
+            "com.demo.bills/.MainActivity",
+        ),
+        ("swipe up", Action.SWIPE, None, "up"),
+        ("Swipe Left", Action.SWIPE, None, "Left"),
+        ('scroll to "Bill 20"', Action.SCROLL_TO, "Bill 20", None),
+        ("press back", Action.PRESS, None, "back"),
+        ("go home", Action.PRESS, None, "home"),
     ],
 )
 def test_each_pattern_parses(
@@ -143,3 +155,26 @@ def test_multiline_values_round_trip_on_one_line() -> None:
     text = to_plain_language(original)
     assert len(text.strip().split("\n")) == 2  # header and one step
     assert parse_scenario(text).steps[0].value == tricky
+
+
+@pytest.mark.parametrize(
+    "line", ['launch app "not a package"', 'launch app "com"', "swipe sideways"]
+)
+def test_android_steps_are_validated(line: str) -> None:
+    with pytest.raises(ScenarioError):
+        parse_line(line, 1)
+
+
+def test_android_steps_round_trip() -> None:
+    text = 'launch app "com.demo/.Main"\nswipe down\nscroll to "Bill 9"\npress back\n'
+    scenario = parse_scenario(text)
+    again = parse_scenario(to_plain_language(scenario)).steps
+    assert [(s.action, s.target, s.value) for s in again] == [
+        (s.action, s.target, s.value) for s in scenario.steps
+    ]
+    assert [s.describe() for s in scenario.steps] == [
+        'Launch the app "com.demo/.Main"',
+        "Swipe down",
+        'Scroll to "Bill 9"',
+        'Press "back"',
+    ]

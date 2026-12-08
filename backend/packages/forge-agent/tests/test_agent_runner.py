@@ -162,3 +162,33 @@ def test_secrets_are_scrubbed_from_every_field_before_progress_is_reported(tmp_p
     assert all("hunter2" not in f"{s.description}{s.location}" for s in result.steps)
     assert result.steps[0].description == "Open https://app.test/login"
     assert scenario.steps[0].value == "https://app.test/login?token=abc#frag"  # replay keeps it
+
+
+def test_long_errors_are_shortened_only_after_secrets_are_removed(tmp_path: Path) -> None:
+    secret = "token-ABCDEFGHIJKLMNOP"
+
+    class Echoing(FakeDriver):
+        def perform(self, step: Step, value: str | None) -> Outcome:
+            if step.action is Action.CLICK:  # an error that echoes an earlier secret at the cut
+                raise RuntimeError("x" * 480 + secret + " more")
+            return super().perform(step, value)
+
+    scenario = parse_scenario('type "${env:TOKEN}" into "Token"\nclick "Go"\n')
+    result = run_scenario(scenario, Echoing(), tmp_path, env={"TOKEN": secret})
+    error = result.steps[1].error or ""
+    assert len(error) <= 500
+    assert "token-ABC" not in error and secret[:5] not in error.replace("x", "")
+
+
+def test_multiline_errors_keep_one_scrubbed_line(tmp_path: Path) -> None:
+    secret = "line-one\nline-two"
+
+    class Multi(FakeDriver):
+        def perform(self, step: Step, value: str | None) -> Outcome:
+            if step.action is Action.CLICK:
+                raise StepFailed(f"echo: {secret} end")
+            return super().perform(step, value)
+
+    scenario = parse_scenario('type "${env:S}" into "Secret"\nclick "Go"\n')
+    result = run_scenario(scenario, Multi(), tmp_path, env={"S": secret})
+    assert result.steps[1].error == f"echo: {MASK} end"

@@ -106,6 +106,8 @@ def run_scenario(
         bucket[:] = [_scrub(item, secrets)[:500] for item in bucket]
     for r in results:  # a value recorded as secret later can appear in earlier steps
         _scrub_result(r, secrets)
+        if r.error:  # shortened only after scrubbing: a cut secret would leave a fragment
+            r.error = (r.error.strip().splitlines() or [""])[0][:500]
     return RunResult(
         scenario=scenario.name,
         driver=driver.name,
@@ -141,6 +143,7 @@ def _run_step(
 ) -> bool:
     t0 = time.monotonic()
     ok = True
+    value: str | None = None
     try:
         value = step.resolved_value(env)
         if step.hides_value and value:
@@ -155,13 +158,15 @@ def _run_step(
         elif not step.hides_value:
             result.description = step.describe(reveal=True)  # the driver saw a normal field
     except (StepFailed, ScenarioError) as exc:
+        if isinstance(exc, StepFailed) and exc.sensitive and value:
+            secrets.add(value)  # it may be on screen now: keep it out of the failure evidence
         ok = False
         result.status = Status.FAILED
         result.error = _redact(str(exc), step, env)
     except Exception as exc:  # a driver crash is a failed step, never a crashed agent
         ok = False
         result.status = Status.FAILED
-        result.error = _redact(f"{exc.__class__.__name__}: {exc}", step, env)[:500]
+        result.error = _redact(f"{exc.__class__.__name__}: {exc}", step, env)
     result.duration_ms = int((time.monotonic() - t0) * 1000)
 
     name = f"{result.index:02d}-{step.action.value}.png"

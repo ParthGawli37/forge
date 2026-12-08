@@ -40,6 +40,7 @@ from forge_agent.steps import Action, Step, check_url
 
 BrowserName = Literal["chromium", "chrome", "msedge", "firefox", "webkit"]
 BROWSERS: tuple[BrowserName, ...] = ("chromium", "chrome", "msedge", "firefox", "webkit")
+_SWIPE_SCROLL = {"up": (0, 600), "down": (0, -600), "left": (600, 0), "right": (-600, 0)}
 _EVIDENCE_LIMIT = 50  # keep reports readable on a noisy page
 
 Strategy = tuple[str, Callable[[Page, str], Locator]]
@@ -268,6 +269,17 @@ class BrowserDriver:
                 return Outcome()
             case Action.SCREENSHOT:
                 return Outcome()
+            case Action.SCROLL_TO:
+                loc, how = self._find(target, _VISIBLE_STRATEGIES)
+                _pin(loc).scroll_into_view_if_needed()
+                return Outcome(found_by=how)
+            case Action.SWIPE:
+                # A swipe up moves the content up, like a finger: the page scrolls down.
+                dx, dy = _SWIPE_SCROLL[(value or "").lower()]
+                page.mouse.wheel(dx, dy)
+                return Outcome()
+            case Action.LAUNCH:
+                raise StepFailed("a browser cannot launch apps; run this scenario with --android")
         raise StepFailed(f"the browser cannot do {step.action.value}")  # pragma: no cover
 
     def _wait_for(self, check: Callable[[], bool], message: str) -> None:

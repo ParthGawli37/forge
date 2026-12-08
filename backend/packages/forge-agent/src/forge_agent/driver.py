@@ -11,7 +11,13 @@ from forge_agent.steps import Step
 
 
 class StepFailed(Exception):
-    """The step ran but its check failed, or its target could not be found safely."""
+    """The step ran but its check failed, or its target could not be found safely.
+    ``sensitive``: the value may have reached a password field before the failure, so it must
+    be treated as a secret in everything recorded afterwards."""
+
+    def __init__(self, message: str, *, sensitive: bool = False) -> None:
+        super().__init__(message)
+        self.sensitive = sensitive
 
 
 @dataclass(frozen=True, slots=True)

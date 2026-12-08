@@ -14,6 +14,7 @@ from forge_agent.explore import DraftCase, PageSnapshot
 from forge_agent.language import to_plain_language
 from forge_agent.runner import RunResult, Status
 from forge_agent.steps import display_url
+from forge_agent.uia import Node, Screen, suggest
 
 _CSS = (files("forge_agent") / "report.css").read_text(encoding="utf-8")
 
@@ -173,4 +174,49 @@ def write_explore_report(snap: PageSnapshot, cases: list[DraftCase], out_dir: Pa
         (scen / f"{i:02d}.forge").write_text(to_plain_language(case.scenario), encoding="utf-8")
     html_path = out_dir / "explore.html"
     html_path.write_text(render_explore_html(snap, cases), encoding="utf-8")
+    return html_path
+
+
+def render_inspect_html(app: str, rows: list[tuple[Node, str]]) -> str:
+    items = "".join(
+        f"<tr><td>{escape(n.cls.rpartition('.')[2])}</td>"
+        f"<td>{escape(n.text or n.desc or n.hint or n.id_name)}</td>"
+        f"<td><code>{escape(line)}</code></td></tr>"
+        for n, line in rows
+    )
+    body = (
+        "<header><div style='flex:1;min-width:220px'><p class='kicker'>Screen inspected</p>"
+        f"<h1>{escape(app or 'Android screen')}</h1>"
+        f"<p class='meta'>{len(rows)} elements</p></div></header>"
+        "<img class='screen' src='screen.png' alt='The inspected screen'>"
+        "<h2>Elements and the step that names each one</h2>"
+        "<p class='small'>Lines marked “not unique” match more than one element: ask for an id "
+        "or an accessibility label, or use id=/desc= targets.</p>"
+        "<div style='overflow-x:auto'><table><thead><tr><th>Kind</th><th>Name</th>"
+        f"<th>Scenario line</th></tr></thead><tbody>{items}</tbody></table></div>"
+    )
+    return _page(f"Inspected: {app}", body)
+
+
+def write_inspect_report(app: str, screen: Screen, nodes: list[Node], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rows = [(n, suggest(screen, n)) for n in nodes]
+    data = {
+        "app": app,
+        "elements": [
+            {
+                "class": n.cls,
+                "text": n.text,
+                "content_desc": n.desc,
+                "resource_id": n.resource_id,
+                "hint": n.hint,
+                "bounds": list(n.bounds),
+                "step": line,
+            }
+            for n, line in rows
+        ],
+    }
+    (out_dir / "inspect.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
+    html_path = out_dir / "inspect.html"
+    html_path.write_text(render_inspect_html(app, rows), encoding="utf-8")
     return html_path

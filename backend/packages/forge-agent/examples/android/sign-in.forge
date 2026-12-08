@@ -1,0 +1,13 @@
+scenario: Sign in to an Android app and open a bill
+# Replace the package and names with your app's (forge-agent inspect shows them).
+launch app "com.example.society"
+type "owner@example.test" into "Email"
+type "${env:APP_PASSWORD}" into "Password"
+check "Remember me"
+tap "Sign in"
+expect text "Family bills"
+scroll to "December 2026"
+tap "December 2026"
+expect "Pay now" to be visible
+screenshot "bill"
+press back
