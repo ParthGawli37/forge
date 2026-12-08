@@ -89,10 +89,11 @@ def test_ambiguous_targets_are_refused_not_guessed(
 def test_explore_reads_the_demo_login_form(browser_available: str, site_url: str) -> None:
     driver = _driver(browser_available)
     try:
-        driver.page.goto(f"{site_url}/examples/society-billing/index.html")
+        driver.page.goto(f"{site_url}/examples/society-billing/index.html?wing=A#/login")
         snap = snapshot_page(driver.page)
     finally:
         driver.close()
+    assert snap.url.endswith("index.html?wing=A#/login")  # kept for replay
     names = {(e.kind, e.name) for e in snap.elements}
     assert {("field", "Email"), ("field", "Password"), ("button", "Sign in")} <= names
     titles = [c.title for c in draft_cases(snap)]

@@ -112,3 +112,23 @@ def test_length_boundaries_keep_the_field_format() -> None:
     assert not any("'Phone' at the" in t for t in cases)  # no honest value: no claim
     # The query string that selected the page is kept for replay.
     assert at_limit.scenario.steps[0].value == "https://x.test/form?mode=signup"
+
+
+def test_explore_html_hides_query_and_fragment_but_drafts_keep_them() -> None:
+    url = "https://x.test/app?token=abc123#/signup"
+    snap = snapshot_from_dict(
+        url,
+        {
+            "title": "",
+            "headings": ["Join"],
+            "elements": [
+                el(name="Name", required=True),
+                el(kind="button", tag="button", type="button", name="Go", submits=True),
+            ],
+        },
+    )
+    cases = draft_cases(snap)
+    assert cases[0].scenario.steps[0].value == url
+    html = render_explore_html(snap, cases)
+    assert "abc123" not in html and "#/signup" not in html
+    assert "https://x.test/app" in html

@@ -83,8 +83,9 @@ class DraftCase:
 
 def snapshot_page(page: Page) -> PageSnapshot:
     raw: dict[str, Any] = page.evaluate(_SNAPSHOT_JS)
-    # Keep the full address: a query string can select the page the drafts were made from.
-    return snapshot_from_dict(page.url.split("#", 1)[0], raw)
+    # Keep the full address: a query string or a #/route can select the page the drafts were
+    # made from. The HTML report shows it without query and fragment.
+    return snapshot_from_dict(page.url, raw)
 
 
 def snapshot_from_dict(url: str, raw: dict[str, Any]) -> PageSnapshot:

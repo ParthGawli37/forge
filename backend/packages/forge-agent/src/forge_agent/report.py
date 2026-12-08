@@ -115,7 +115,14 @@ def write_run_report(result: RunResult, out_dir: Path) -> Path:
     return html_path
 
 
+def _short_url(url: str) -> str:
+    return url.split("?", 1)[0].split("#", 1)[0]
+
+
 def render_explore_html(snap: PageSnapshot, cases: list[DraftCase]) -> str:
+    """The page people read shows the address without query or fragment (they can carry
+    tokens). The replay address stays in explore.json and the .forge files on this computer."""
+    short = _short_url(snap.url)
     kinds = {k: sum(1 for e in snap.elements if e.kind == k) for k in ("field", "button", "link")}
     items = []
     for i, case in enumerate(cases, start=1):
@@ -125,12 +132,12 @@ def render_explore_html(snap: PageSnapshot, cases: list[DraftCase]) -> str:
             f"<h3 style='margin:8px 0 4px;font-size:15px'>{i}. {escape(case.title)}</h3>"
             f"<p class='small'>Why: {escape(case.rule)}</p>"
             f"<p class='small'>Expected: {escape(case.expected)}</p>"
-            f"<pre>{escape(to_plain_language(case.scenario))}</pre></div>"
+            f"<pre>{escape(to_plain_language(case.scenario).replace(snap.url, short))}</pre></div>"
         )
     body = (
         "<header><div style='flex:1;min-width:220px'><p class='kicker'>Page explored</p>"
-        f"<h1>{escape(snap.title or snap.url)}</h1>"
-        f"<p class='meta'>{escape(snap.url.split('?', 1)[0])}</p></div></header>"
+        f"<h1>{escape(snap.title or short)}</h1>"
+        f"<p class='meta'>{escape(short)}</p></div></header>"
         "<div class='tiles'>"
         f"<div class='tile'><b>{kinds['field']}</b><span>Fields</span></div>"
         f"<div class='tile'><b>{kinds['button']}</b><span>Buttons</span></div>"
@@ -140,7 +147,7 @@ def render_explore_html(snap: PageSnapshot, cases: list[DraftCase]) -> str:
         "<p class='small'>Drafts come from fixed test-design rules and what the page declares "
         "(required, maxlength, min, max, options). Review them before saving.</p>" + "".join(items)
     )
-    return _page(f"Explored: {snap.title or snap.url}", body)
+    return _page(f"Explored: {snap.title or short}", body)
 
 
 def write_explore_report(snap: PageSnapshot, cases: list[DraftCase], out_dir: Path) -> Path:
