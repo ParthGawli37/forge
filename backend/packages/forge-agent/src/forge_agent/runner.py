@@ -157,8 +157,12 @@ def _run_step(
 
     name = f"{result.index:02d}-{step.action.value}.png"
     try:
-        driver.screenshot(shots / name)
-        result.screenshot = f"shots/{name}"
+        if driver.screenshot(shots / name, frozenset(secrets)):
+            result.screenshot = f"shots/{name}"
+        else:
+            result.note = (result.note + "; " if result.note else "") + (
+                "screenshot withheld: a secret was on screen and could not be hidden"
+            )
     except Exception:  # a page that cannot be captured must not hide the step's own result
         result.screenshot = None
     try:

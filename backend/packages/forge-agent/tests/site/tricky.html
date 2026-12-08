@@ -12,6 +12,8 @@
 <p id="out"></p>
 <label>Search <input name="q" id="q"></label>
 <input id="pin" type="password" aria-label="Account code">
+<button type="button" onclick="document.getElementById('shown').textContent='Your token is ' + document.getElementById('q').value">Show</button>
+<p id="shown"></p>
 <button type="button" onclick="console.error('echo: ' + document.getElementById('pin').value + ' ' + document.getElementById('q').value)">Echo</button>
 <script>console.error("demo console error"); fetch("/missing-endpoint");</script>
 </body></html>

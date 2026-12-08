@@ -160,3 +160,25 @@ def test_snapshot_names_follow_aria_not_html_name(browser_available: str, site_u
         driver.close()
     names = [e.name for e in snap.elements if e.kind == "field"]
     assert names == ["Flat number", ""]
+
+
+def test_secrets_the_page_shows_elsewhere_are_masked_in_screenshots(
+    browser_available: str, site_url: str, tmp_path: Path
+) -> None:
+    scenario = parse_scenario(
+        f"open {site_url}/tests/site/tricky.html\n"
+        'type "${env:API_TOKEN}" into "Search"\n'
+        'click "Show"\n'
+        'expect text "Your token is"\n'
+    )
+    driver = _driver(browser_available)
+    try:
+        result = run_scenario(scenario, driver, tmp_path, env={"API_TOKEN": "tok-123456"})
+        masks = driver.secret_masks(frozenset({"tok-123456"}))
+        masked_ids = {m.evaluate("(e) => e.id") for m in masks}
+    finally:
+        driver.close()
+    assert result.status is Status.PASSED, [s.error for s in result.steps]
+    assert all(s.screenshot for s in result.steps)
+    # Both the field it was typed into and the paragraph that echoes it are blanked.
+    assert masked_ids == {"q", "shown"}

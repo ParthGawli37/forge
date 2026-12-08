@@ -276,8 +276,37 @@ class BrowserDriver:
                 self.page.wait_for_timeout(250)
         raise StepFailed(message)
 
-    def screenshot(self, path: Path) -> None:
-        self.page.screenshot(path=str(path), mask=self._masked, mask_color="#111")
+    def screenshot(self, path: Path, secrets: frozenset[str] = frozenset()) -> bool:
+        """Fields that received a secret are always blanked. A secret the page shows anywhere
+        else (echoed text, a field it was copied into) is blanked too; if it is on screen but
+        cannot be located, nothing is saved."""
+        masks = [*self._masked, *self.secret_masks(secrets)]
+        if secrets and masks == self._masked and self._secret_rendered(secrets):
+            return False
+        self.page.screenshot(path=str(path), mask=masks, mask_color="#111")
+        return True
+
+    def secret_masks(self, secrets: frozenset[str]) -> list[Locator]:
+        """Locators for every visible element that renders one of ``secrets``."""
+        masks: list[Locator] = []
+        for secret in secrets:
+            if not secret:
+                continue
+            text = self.page.get_by_text(secret)
+            if text.count():
+                masks.append(text)
+            index: list[int] = self.page.evaluate(
+                "(s) => [...document.querySelectorAll('input, textarea')]"
+                ".map((e, i) => (e.value || '').includes(s) ? i : -1).filter((i) => i >= 0)",
+                secret,
+            )
+            fields = self.page.locator("input, textarea")
+            masks.extend(fields.nth(i) for i in index)
+        return masks
+
+    def _secret_rendered(self, secrets: frozenset[str]) -> bool:
+        body = self.page.locator("body").inner_text(timeout=2000)
+        return any(s and s in body for s in secrets)
 
     def current_location(self) -> str:
         return _strip_query(self.page.url)

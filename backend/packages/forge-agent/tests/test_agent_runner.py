@@ -17,6 +17,8 @@ class FakeDriver:
         self.fail_on = fail_on
         self.crash_on = crash_on
         self.typed: list[str | None] = []
+        self.withhold = False
+        self.seen_secrets: frozenset[str] = frozenset()
         self.closed = False
 
     def perform(self, step: Step, value: str | None) -> Outcome:
@@ -27,8 +29,12 @@ class FakeDriver:
         self.typed.append(value)
         return Outcome(found_by="label" if step.target else None)
 
-    def screenshot(self, path: Path) -> None:
+    def screenshot(self, path: Path, secrets: frozenset[str] = frozenset()) -> bool:
+        self.seen_secrets = secrets
+        if self.withhold:
+            return False
         path.write_bytes(b"\x89PNG fake")
+        return True
 
     def current_location(self) -> str:
         return "https://app.test/page"
@@ -105,3 +111,12 @@ def test_reports_never_contain_secrets_and_escape_page_text(tmp_path: Path) -> N
     assert "<script>" not in html and "boom &lt;script&gt;" in html
     assert data["status"] == "passed" and data["counts"]["passed"] == 4
     assert "4 of 4 steps passed" in render_run_html(result)
+
+
+def test_screenshots_get_the_secrets_and_can_be_withheld(tmp_path: Path) -> None:
+    driver = FakeDriver()
+    driver.withhold = True
+    result = run_scenario(SCENARIO, driver, tmp_path, env={"PW": "s3cret-pw"})
+    assert driver.seen_secrets == frozenset({"s3cret-pw"})
+    assert all(s.screenshot is None for s in result.steps)
+    assert "screenshot withheld" in (result.steps[-1].note or "")
