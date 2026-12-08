@@ -10,6 +10,8 @@
 <button type="button" onclick="setTimeout(()=>{document.getElementById('late').hidden=false},400)">Load more</button>
 <p id="late" hidden>Late content</p>
 <p id="out"></p>
-<label>Search <input name="q"></label>
+<label>Search <input name="q" id="q"></label>
+<input id="pin" type="password" aria-label="Account code">
+<button type="button" onclick="console.error('echo: ' + document.getElementById('pin').value + ' ' + document.getElementById('q').value)">Echo</button>
 <script>console.error("demo console error"); fetch("/missing-endpoint");</script>
 </body></html>

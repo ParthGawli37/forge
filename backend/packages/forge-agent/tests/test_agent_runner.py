@@ -55,7 +55,8 @@ def test_all_steps_pass_with_a_screenshot_each(tmp_path: Path) -> None:
     assert result.status is Status.PASSED
     assert result.counts == {"passed": 4, "failed": 0, "skipped": 0}
     assert driver.typed[1] == "s3cret-pw"  # the real value reaches the driver
-    assert all((tmp_path / s.screenshot).exists() for s in result.steps if s.screenshot)
+    assert all(s.screenshot for s in result.steps)
+    assert all((tmp_path / str(s.screenshot)).exists() for s in result.steps)
     assert result.steps[1].found_by == "label"
 
 

@@ -68,6 +68,7 @@ unless you pass `--out`.
 reconciliation, unreconcile with a reason, audit trail) with three scenarios:
 
 ```bash
-cd examples/society-billing && python -m http.server 8765 --bind 127.0.0.1 &
+cd examples/society-billing
+python -m http.server 8765 --bind 127.0.0.1 &
 DEMO_ADMIN_PASSWORD=admin-pass forge-agent run admin-reconciliation.forge --browser chrome
 ```

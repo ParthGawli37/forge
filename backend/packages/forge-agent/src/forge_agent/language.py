@@ -106,8 +106,15 @@ EXAMPLES = [
 ]
 
 
+_ESCAPES = {"n": "\n", "t": "\t", "r": "\r"}
+
+
 def _unescape(text: str | None) -> str | None:
-    return None if text is None else re.sub(r"\\(.)", r"\1", text)
+    """``\\n``, ``\\t`` and ``\\r`` are line breaks and tabs; any other escaped character
+    stands for itself (``\\"`` and ``\\\\``)."""
+    if text is None:
+        return None
+    return re.sub(r"\\(.)", lambda m: _ESCAPES.get(m.group(1), m.group(1)), text)
 
 
 def parse_line(text: str, line: int | None = None) -> Step | None:
@@ -158,7 +165,9 @@ def to_plain_language(scenario: Scenario) -> str:
     """Write a scenario back out in the plain-language format (round-trips with the parser)."""
 
     def q(text: str | None) -> str:
-        return '"' + (text or "").replace("\\", "\\\\").replace('"', '\\"') + '"'
+        out = (text or "").replace("\\", "\\\\").replace('"', '\\"')
+        out = out.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+        return '"' + out + '"'
 
     lines = [f"scenario: {scenario.name}"]
     for s in scenario.steps:

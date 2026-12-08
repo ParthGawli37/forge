@@ -130,7 +130,7 @@ def render_explore_html(snap: PageSnapshot, cases: list[DraftCase]) -> str:
     body = (
         "<header><div style='flex:1;min-width:220px'><p class='kicker'>Page explored</p>"
         f"<h1>{escape(snap.title or snap.url)}</h1>"
-        f"<p class='meta'>{escape(snap.url)}</p></div></header>"
+        f"<p class='meta'>{escape(snap.url.split('?', 1)[0])}</p></div></header>"
         "<div class='tiles'>"
         f"<div class='tile'><b>{kinds['field']}</b><span>Fields</span></div>"
         f"<div class='tile'><b>{kinds['button']}</b><span>Buttons</span></div>"
@@ -149,6 +149,8 @@ def write_explore_report(snap: PageSnapshot, cases: list[DraftCase], out_dir: Pa
     (out_dir / "explore.json").write_text(json.dumps(data, indent=2), encoding="utf-8")
     scen = out_dir / "scenarios"
     scen.mkdir(exist_ok=True)
+    for stale in scen.glob("*.forge"):  # keep the folder in step with this report
+        stale.unlink()
     for i, case in enumerate(cases, start=1):
         (scen / f"{i:02d}.forge").write_text(to_plain_language(case.scenario), encoding="utf-8")
     html_path = out_dir / "explore.html"

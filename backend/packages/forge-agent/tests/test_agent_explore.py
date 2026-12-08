@@ -69,7 +69,7 @@ def test_every_draft_is_a_runnable_scenario_with_a_reason() -> None:
         # Passwords only ever come from the environment.
         for step in case.scenario.steps:
             if step.target == "Password":
-                assert step.value is None or step.is_secret
+                assert step.value in (None, "") or step.is_secret
 
 
 def test_draft_count_is_capped_and_html_escapes() -> None:
@@ -80,3 +80,35 @@ def test_draft_count_is_capped_and_html_escapes() -> None:
     )
     html = render_explore_html(evil, [])
     assert "<img src=x" not in html
+
+
+def _case(title: str):  # type: ignore[no-untyped-def]
+    return next(c for c in draft_cases(SNAP, max_cases=100) if c.title == title)
+
+
+def test_required_empty_drafts_clear_the_field() -> None:
+    case = _case("Create account: 'Name' left empty is rejected")
+    name_steps = [s for s in case.scenario.steps if s.target == "Name"]
+    assert len(name_steps) == 1 and name_steps[0].value == ""
+
+
+def test_length_boundaries_keep_the_field_format() -> None:
+    snap = snapshot_from_dict(
+        "https://x.test/form?mode=signup",
+        {
+            "title": "F",
+            "headings": ["Join"],
+            "elements": [
+                el(type="email", name="Email", max_length=20),
+                el(type="tel", name="Phone", max_length=10),
+                el(kind="button", tag="button", type="button", name="Go", submits=True),
+            ],
+        },
+    )
+    cases = {c.title: c for c in draft_cases(snap, max_cases=100)}
+    at_limit = cases["Join: Go: 'Email' at the 20-character limit is accepted"]
+    value = next(s.value for s in at_limit.scenario.steps if s.target == "Email")
+    assert value is not None and len(value) == 20 and value.endswith("@example.test")
+    assert not any("'Phone' at the" in t for t in cases)  # no honest value: no claim
+    # The query string that selected the page is kept for replay.
+    assert at_limit.scenario.steps[0].value == "https://x.test/form?mode=signup"

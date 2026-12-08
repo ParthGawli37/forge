@@ -129,3 +129,13 @@ def test_json_scenarios_load_and_validate(tmp_path: Path) -> None:
     bad.write_text("{nope")
     with pytest.raises(ScenarioError, match="not valid JSON"):
         load_scenario(bad)
+
+
+def test_multiline_values_round_trip_on_one_line() -> None:
+    from forge_agent.steps import Scenario
+
+    tricky = 'first\nsecond\tend "quoted" back\\slash'
+    original = Scenario("m", [Step(Action.FILL, "Notes", tricky)])
+    text = to_plain_language(original)
+    assert len(text.strip().splitlines()) == 2  # header and one step
+    assert parse_scenario(text).steps[0].value == tricky

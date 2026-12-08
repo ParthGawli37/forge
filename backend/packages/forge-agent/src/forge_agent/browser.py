@@ -105,6 +105,7 @@ class BrowserDriver:
         self.name: str = browser
         self._timeout = timeout_ms
         self._evidence = PageEvidence()
+        self._masked: list[Locator] = []
         self._pw: Playwright = sync_playwright().start()
         try:
             engine = {"firefox": self._pw.firefox, "webkit": self._pw.webkit}.get(
@@ -163,8 +164,8 @@ class BrowserDriver:
     def _find(self, target: str, strategies: list[Strategy]) -> tuple[Locator, str]:
         prefix, sep, rest = target.partition("=")
         if sep and prefix in _PREFIXES and rest:
-            matches = _visible(_PREFIXES[prefix](self.page, rest))
-            return self._single(matches, target, f"{prefix}=")
+            pinned = _PREFIXES[prefix]
+            strategies = [(f"{prefix}=", lambda p, _t: pinned(p, rest))]
         # Elements can appear a moment after an action, so poll until the timeout.
         deadline_polls = max(1, self._timeout // 250)
         for attempt in range(deadline_polls):
@@ -215,8 +216,12 @@ class BrowserDriver:
                 return Outcome(found_by=how)
             case Action.FILL:
                 loc, how = self._find(target, _FIELD_STRATEGIES)
+                sensitive = step.hides_value or _is_password_field(loc)
                 loc.fill(value or "")
-                return Outcome(found_by=how)
+                if sensitive:
+                    # Whatever was typed here is blanked out of every later screenshot.
+                    self._masked.append(loc)
+                return Outcome(found_by=how, sensitive=sensitive)
             case Action.SELECT:
                 loc, how = self._find(target, _FIELD_STRATEGIES)
                 loc.select_option(label=value)
@@ -272,7 +277,7 @@ class BrowserDriver:
         raise StepFailed(message)
 
     def screenshot(self, path: Path) -> None:
-        self.page.screenshot(path=str(path))
+        self.page.screenshot(path=str(path), mask=self._masked, mask_color="#111")
 
     def current_location(self) -> str:
         return _strip_query(self.page.url)
@@ -283,6 +288,12 @@ class BrowserDriver:
             self._browser.close()
         finally:
             self._pw.stop()
+
+
+def _is_password_field(loc: Locator) -> bool:
+    kind = (loc.get_attribute("type") or "").lower()
+    complete = (loc.get_attribute("autocomplete") or "").lower()
+    return kind == "password" or "password" in complete
 
 
 def _page_has_text(page: Page, text: str) -> bool:

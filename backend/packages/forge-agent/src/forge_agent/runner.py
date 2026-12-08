@@ -82,6 +82,7 @@ def run_scenario(
     t0 = time.monotonic()
     results: list[StepResult] = []
     failed = False
+    secrets: set[str] = set()
 
     for index, step in enumerate(scenario.steps, start=1):
         result = StepResult(
@@ -92,11 +93,19 @@ def run_scenario(
             line=step.line,
         )
         if not failed:
-            failed = not _run_step(step, driver, result, shots, env)
+            failed = not _run_step(step, driver, result, shots, env, secrets)
         results.append(result)
         if on_step:
             on_step(result)
 
+    evidence = driver.evidence()
+    # Pages can echo what was typed into console messages and errors; scrub every value that
+    # was masked anywhere before it reaches a report.
+    for bucket in (evidence.console_errors, evidence.failed_requests, evidence.page_errors):
+        bucket[:] = [_scrub(item, secrets) for item in bucket]
+    for r in results:
+        r.error = _scrub(r.error, secrets) if r.error else r.error
+        r.note = _scrub(r.note, secrets) if r.note else r.note
     return RunResult(
         scenario=scenario.name,
         driver=driver.name,
@@ -104,8 +113,14 @@ def run_scenario(
         status=Status.FAILED if failed else Status.PASSED,
         duration_ms=int((time.monotonic() - t0) * 1000),
         steps=results,
-        evidence=driver.evidence(),
+        evidence=evidence,
     )
+
+
+def _scrub(text: str, secrets: set[str]) -> str:
+    for secret in sorted(secrets, key=len, reverse=True):
+        text = text.replace(secret, MASK)
+    return text
 
 
 def _run_step(
@@ -114,14 +129,22 @@ def _run_step(
     result: StepResult,
     shots: Path,
     env: dict[str, str] | None,
+    secrets: set[str],
 ) -> bool:
     t0 = time.monotonic()
     ok = True
     try:
-        outcome = driver.perform(step, step.resolved_value(env))
+        value = step.resolved_value(env)
+        if step.hides_value and value:
+            secrets.add(value)
+        outcome = driver.perform(step, value)
         result.status = Status.PASSED
         result.found_by = outcome.found_by
         result.note = outcome.note
+        if outcome.sensitive:
+            result.description = step.describe(mask=True)
+            if value:
+                secrets.add(value)
     except (StepFailed, ScenarioError) as exc:
         ok = False
         result.status = Status.FAILED

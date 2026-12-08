@@ -8,12 +8,17 @@
   const nameOf = (el) => {
     if (el.getAttribute('aria-label')) return clean(el.getAttribute('aria-label'));
     const by = el.getAttribute('aria-labelledby');
-    if (by) { const l = document.getElementById(by); if (l) return clean(l.innerText); }
+    if (by) {
+      const text = by.split(/\s+/).map((id) => document.getElementById(id))
+        .filter(Boolean).map((l) => l.innerText).join(' ');
+      if (clean(text)) return clean(text);
+    }
     if (el.labels && el.labels.length) return clean(el.labels[0].innerText);
     if (el.placeholder) return clean(el.placeholder);
     if (['BUTTON', 'A'].includes(el.tagName)) return clean(el.innerText);
     if (el.tagName === 'INPUT' && ['submit', 'button'].includes(el.type)) return clean(el.value);
-    return clean(el.getAttribute('title') || el.name || '');
+    // The HTML name attribute is not an accessible name: a field with only that stays unnamed.
+    return clean(el.getAttribute('title') || '');
   };
   const forms = [...document.forms];
   const formOf = (el) => (el.form ? forms.indexOf(el.form) : -1);

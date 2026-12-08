@@ -29,3 +29,22 @@ def test_a_missing_file_exits_2(tmp_path: Path) -> None:
 
 def test_explore_refuses_non_web_addresses(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["explore", "file:///etc/passwd"]) == 2
+
+
+def test_default_report_folders_are_unique(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from forge_agent.cli import _out_dir
+
+    monkeypatch.chdir(tmp_path)
+    first, second = _out_dir(None, "run"), _out_dir(None, "run")
+    assert first != second and first.is_dir() and second.is_dir()
+
+
+def test_explore_report_replaces_old_scenarios(tmp_path: Path) -> None:
+    from forge_agent.explore import snapshot_from_dict
+    from forge_agent.report import write_explore_report
+
+    (tmp_path / "scenarios").mkdir()
+    (tmp_path / "scenarios" / "07.forge").write_text("old")
+    snap = snapshot_from_dict("https://x.test", {"title": "x", "headings": [], "elements": []})
+    write_explore_report(snap, [], tmp_path)
+    assert list((tmp_path / "scenarios").glob("*.forge")) == []

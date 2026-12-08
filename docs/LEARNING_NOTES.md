@@ -1659,7 +1659,9 @@ every decision it makes can be explained.
 - `explore.py` runs a small script in the page to list controls with accessible names and
   constraints, then applies test-design rules (equivalence partitions, boundary values,
   required fields) to draft cases.
-- `report.py` writes JSON and a self-contained HTML page; every value is escaped.
+- `report.py` writes JSON and an HTML page; every value is escaped. Screenshots are separate
+  files under `shots/` that the page links to, so share the whole report folder, not only
+  `report.html`.
 
 **Concepts.**
 - *Browser automation protocols*: Playwright talks to Chromium over the Chrome DevTools

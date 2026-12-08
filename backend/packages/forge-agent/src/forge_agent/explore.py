@@ -83,7 +83,8 @@ class DraftCase:
 
 def snapshot_page(page: Page) -> PageSnapshot:
     raw: dict[str, Any] = page.evaluate(_SNAPSHOT_JS)
-    return snapshot_from_dict(page.url.split("?", 1)[0], raw)
+    # Keep the full address: a query string can select the page the drafts were made from.
+    return snapshot_from_dict(page.url.split("#", 1)[0], raw)
 
 
 def snapshot_from_dict(url: str, raw: dict[str, Any]) -> PageSnapshot:
@@ -197,7 +198,7 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
                         "Negative: required field",
                         f"'{el.name}' is marked required",
                         "high",
-                        {i: None},
+                        {i: ""},  # typing nothing also clears a prefilled value
                         f"The form is not submitted and '{el.name}' shows it is required.",
                     )
                 )
@@ -212,7 +213,8 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
                         f"The form is not submitted and '{el.name}' explains the expected format.",
                     )
                 )
-            if el.max_length is not None and not el.is_sensitive:
+            at_limit = _value_of_length(el, el.max_length) if el.max_length else None
+            if el.max_length is not None and at_limit is not None:
                 n = el.max_length
                 cases.append(
                     case(
@@ -220,7 +222,7 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
                         "Boundary value analysis",
                         f"'{el.name}' has maxlength={n}",
                         "medium",
-                        {i: "a" * n},
+                        {i: at_limit},
                         f"All {n} characters are kept and the form is accepted.",
                     )
                 )
@@ -230,11 +232,15 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
                         "Boundary value analysis",
                         f"'{el.name}' has maxlength={n}",
                         "medium",
-                        {i: "a" * (n + 1)},
+                        {i: at_limit + "a"},
                         f"The field stops at {n} characters (or the form rejects the value).",
                     )
                 )
-            if el.min_length is not None and el.min_length > 1 and not el.is_sensitive:
+            if (
+                el.min_length is not None
+                and el.min_length > 1
+                and _value_of_length(el, el.min_length - 1) is not None
+            ):
                 n = el.min_length
                 cases.append(
                     case(
@@ -242,7 +248,7 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
                         "Boundary value analysis",
                         f"'{el.name}' has minlength={n}",
                         "medium",
-                        {i: "a" * (n - 1)},
+                        {i: _value_of_length(el, n - 1)},
                         f"The form is not submitted; '{el.name}' needs at least {n} characters.",
                     )
                 )
@@ -330,6 +336,23 @@ def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
             )
         )
     return cases[:max_cases]
+
+
+_EMAIL_DOMAIN = "@example.test"
+
+
+def _value_of_length(el: Element, n: int) -> str | None:
+    """A value of exactly ``n`` characters that is otherwise valid for the field, or ``None``
+    when there is none (so no draft claims a length boundary it cannot test honestly).
+    Passwords are never drafted: the value would sit in the scenario in plain text."""
+    if el.is_sensitive or n < 0:
+        return None
+    if el.type == "email":
+        local = n - len(_EMAIL_DOMAIN)
+        return "a" * local + _EMAIL_DOMAIN if local >= 1 else None
+    if el.tag == "textarea" or el.type in ("text", "search"):
+        return "a" * n
+    return None
 
 
 def _fmt(n: float) -> str:

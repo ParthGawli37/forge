@@ -51,9 +51,21 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _out_dir(given: Path | None, kind: str) -> Path:
+    """A new folder per run, created atomically so two runs started together never share
+    (and overwrite) one."""
     if given:
         return given
-    return Path("forge-reports") / f"{datetime.now():%Y%m%d-%H%M%S}-{kind}"
+    base = Path("forge-reports")
+    base.mkdir(exist_ok=True)
+    stamp = f"{datetime.now():%Y%m%d-%H%M%S}-{kind}"
+    for n in range(1, 1000):
+        candidate = base / (stamp if n == 1 else f"{stamp}-{n}")
+        try:
+            candidate.mkdir()
+        except FileExistsError:
+            continue
+        return candidate
+    raise OSError(f"too many report folders named {stamp}")
 
 
 def _print_step(r: StepResult) -> None:

@@ -39,9 +39,8 @@ def test_demo_scenarios_pass_in_a_real_browser(
         driver.close()
     failures = [(s.description, s.error) for s in result.steps if s.status != Status.PASSED]
     assert result.status is Status.PASSED, failures
-    assert all(
-        (tmp_path / s.screenshot).stat().st_size > 1000 for s in result.steps if s.screenshot
-    )
+    assert all(s.screenshot for s in result.steps)
+    assert all((tmp_path / str(s.screenshot)).stat().st_size > 1000 for s in result.steps)
 
 
 def test_a_wrong_expectation_fails_with_evidence(
@@ -111,3 +110,53 @@ def test_file_urls_are_refused_by_the_driver_too(browser_available: str) -> None
             driver.perform(Step(Action.OPEN, value="file:///etc/passwd"), "file:///etc/passwd")
     finally:
         driver.close()
+
+
+def test_pinned_targets_wait_for_late_elements(
+    browser_available: str, site_url: str, tmp_path: Path
+) -> None:
+    scenario = parse_scenario(
+        f"open {site_url}/tests/site/tricky.html\n"
+        'click "Load more"\n'
+        'expect "css=#late" to be visible\n'
+    )
+    driver = _driver(browser_available)
+    try:
+        result = run_scenario(scenario, driver, tmp_path)
+    finally:
+        driver.close()
+    assert result.status is Status.PASSED, [s.error for s in result.steps]
+
+
+def test_values_typed_into_password_fields_are_masked_whatever_the_target(
+    browser_available: str, site_url: str, tmp_path: Path
+) -> None:
+    """A pinned target gives no hint that the field is a password; the driver checks the field
+    itself, and the page echoing the value into the console is scrubbed too."""
+    scenario = parse_scenario(
+        f"open {site_url}/tests/site/tricky.html\n"
+        'type "hunter2-literal" into "css=#pin"\n'
+        'type "${env:API_TOKEN}" into "Search"\n'
+        'click "Echo"\n'
+    )
+    driver = _driver(browser_available)
+    try:
+        result = run_scenario(scenario, driver, tmp_path, env={"API_TOKEN": "tok-123456"})
+    finally:
+        driver.close()
+    assert result.status is Status.PASSED, [s.error for s in result.steps]
+    assert "hunter2-literal" not in result.steps[1].description
+    dumped = str(result.to_dict())
+    assert "hunter2-literal" not in dumped and "tok-123456" not in dumped
+    assert any("echo:" in e for e in result.evidence.console_errors)
+
+
+def test_snapshot_names_follow_aria_not_html_name(browser_available: str, site_url: str) -> None:
+    driver = _driver(browser_available)
+    try:
+        driver.page.goto(f"{site_url}/tests/site/names.html")
+        snap = snapshot_page(driver.page)
+    finally:
+        driver.close()
+    names = [e.name for e in snap.elements if e.kind == "field"]
+    assert names == ["Flat number", ""]

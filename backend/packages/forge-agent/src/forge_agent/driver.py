@@ -20,6 +20,7 @@ class Outcome:
 
     found_by: str | None = None
     note: str | None = None
+    sensitive: bool = False  # the value went into a password field: mask it everywhere
 
 
 @dataclass(slots=True)
