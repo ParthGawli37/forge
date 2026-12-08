@@ -1541,3 +1541,40 @@ per-tool override of the cap. Add a time limit checked at step boundaries.
 you show a person exactly what one approval covers? What should happen to in-flight runs when
 an Owner lowers the cap? (Here: the level is fixed at start; lowering affects new runs.)
 
+## AL1: ALIE audit and architecture
+
+**What.** An audit of the repository before building ALIE, the Adaptive Locator Intelligence
+Engine, and a plan of fifteen milestones ([design](design/alie.md), ADR 0034). No code.
+
+**Why.** Self-healing is easy to demo and hard to make safe. Deciding where the code runs,
+what it may depend on and when it must refuse, before writing it, avoids rebuilding later.
+
+**How.** Searched the code and docs for existing locator, Selenium, Appium and healing work
+(none), mapped the mission's proposed components onto modules of one library, and checked each
+against the repository's rules: one-way dependencies, Postgres-only, secrets from the
+environment, no silent changes.
+
+**Concepts.**
+- *Where a decision must run*: healing needs the live driver, so it belongs in the test process,
+  not the server. Latency and availability decide architecture as much as code style does.
+- *Ports and adapters*: the core depends on a protocol (`AutomationAdapter`); Selenium is one
+  plug. A contract test suite proves each plug behaves the same.
+- *Normalized model*: web, Android, iOS and desktop name the same ideas differently
+  (`id`, `resource-id`, `AutomationId`). The core sees one vocabulary; raw data stays available.
+- *Precision over recall*: a healed locator that clicks the wrong button hides a real bug. A
+  refusal costs one red test; a false heal can cost a missed regression.
+- *Match score is not a probability*: a weighted similarity has no calibration until it is
+  measured against labelled outcomes.
+
+**Testing.** Documentation only. The plan puts a scenario benchmark in from the first matcher
+(AL6) so false positives are measured early.
+
+**Failure modes of the design.** Weights tuned to our own test app (overfitting); adapter
+details leaking into the core; AI used to paper over weak deterministic matching.
+
+**Exercises.** For a page you test, list the attributes of one button and mark which ones would
+survive a redesign. Write down three changes where healing should refuse.
+
+**Interview questions.** What is a false positive in self-healing, and why is it worse than a
+false negative? Why might a self-healing library keep its own SQLite file instead of using the
+product's Postgres? How would you prove a confidence threshold is right?

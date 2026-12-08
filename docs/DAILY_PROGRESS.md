@@ -1,5 +1,15 @@
 # Daily progress
 
+## 2026-12-08
+
+- Parth assigned ALIE, an Adaptive Locator Intelligence Engine (self-healing locators, Selenium
+  first). AL1: audited the repository (no existing locator or healing code; Selenium and Appium
+  were deferred from the MVP; device lab DL6 planned its own locator derivation) and wrote the
+  architecture and plan in docs/design/alie.md. Decision (ADR 0034): ALIE is a fourth,
+  independent package that runs in the test process, with a framework-free core, adapters behind
+  optional extras, local SQLite history, an optional bounded AI advisor and no edits to test
+  source. Milestones AL2 to AL15 added to the roadmap.
+
 ## 2026-12-07
 
 - M27: autonomy levels. Every tool now declares an effect (read, reversible write, final

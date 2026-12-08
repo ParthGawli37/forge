@@ -4,7 +4,7 @@ Statuses: **Not started**, **In progress**, **Implemented** (code exists), **Tes
 (automated tests pass), **Verified** (tests pass in CI on `main` and behaviour was checked by
 running it), **Blocked**. Code existing is never enough for "Tested".
 
-Last updated: 2026-12-07
+Last updated: 2026-12-08
 
 ## Foundation
 
@@ -119,6 +119,15 @@ Last updated: 2026-12-07
 | Android phone and emulator viewer | Not started | DL3 to DL5 |
 | Exploration recorder | Not started | DL6 |
 | iOS | Not started (needs a Mac or a paid cloud; decision with Parth) | DL7 |
+
+## ALIE: Adaptive Locator Intelligence Engine (ADR 0034)
+
+| Feature | Status | Evidence |
+| --- | --- | --- |
+| Repository audit, architecture assessment and milestone plan | Implemented (design doc; no code) | docs/design/alie.md, AL1 |
+| Core package, normalized element model, adapter contract | Not started | AL2 |
+| Selenium adapter | Not started | AL3 |
+| Self-healing (fingerprints, store, matching, confidence, healing, validation) | Not started | AL4 to AL9 |
 
 ## PRD acceptance criteria
 
