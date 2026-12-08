@@ -119,3 +119,29 @@ when their phase starts.
 | --- | --- | --- |
 | M26 | P1: runs execute in a background worker (Postgres queue, leases), pause, resume, cancel, retry, live progress over SSE (ADR 0032) | Tested |
 | M27 | P1: tool effect levels and autonomy policy (assist, supervised, autonomous) enforced in the runtime, capped per workspace (ADR 0033); time and cost limits deferred to when slow or paid tools exist | Tested |
+
+## Phase 11: ALIE, the Adaptive Locator Intelligence Engine (Parth, 8 Dec 2026)
+
+Self-healing locators for Selenium first, then Playwright, Appium and desktop, as an
+independent package (`backend/packages/alie`) that runs in the tester's process with no AI key.
+Audit, architecture and acceptance criteria: [docs/design/alie.md](design/alie.md), ADR 0034.
+AL9 completes the mission's Definition of Done ("ALIE 0.1").
+
+| # | Milestone | Status |
+| --- | --- | --- |
+| AL1 | Repository audit, architecture assessment and plan; ADR 0034 | Implemented (this PR) |
+| AL2 | Core: normalized element model, locators, adapter contract, fake adapter, contract suite | Not started |
+| AL3 | Selenium adapter (`alie[selenium]`) on a dedicated test application | Not started |
+| AL4 | Element fingerprints, volatility detection, stable alternative locators, configurable weights | Not started |
+| AL5 | Locator store and history (SQLite behind a `HistoryStore` protocol) | Not started |
+| AL6 | Deterministic matching (Levels 1 and 2) with scenario fixtures | Not started |
+| AL7 | Confidence: match score, bands, ambiguity margin, explanations | Not started |
+| AL8 | Self-healing execution and JSON reports, suggest-only (never acts on a replacement until AL9) | Not started |
+| AL9 | Pre-action validation and action policy, post-state check after; healing may act only while the CI false-positive gate (zero wrong-element actions on all 15 scenario kinds) passes; overrides and rollback, CLI, human-readable reports (ALIE 0.1) | Not started |
+| AL10 | Learning from execution history | Not started |
+| AL11 | Optional AI reasoner (OpenAI-compatible, redaction, timeouts, budgets) | Not started |
+| AL12 | Playwright adapter | Not started |
+| AL13 | Appium adapter | Not started |
+| AL14 | Desktop adapter | Not started |
+| AL15 | Larger benchmark (keeps the AL9 false-positive gate), threshold review, security review, Python version matrix, user guide | Not started |
+| AL-I | Healing reports in TESTFORGE (import, review, flakiness signal) | Not started |

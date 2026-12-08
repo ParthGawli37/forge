@@ -93,3 +93,5 @@ Known shortcuts, each with the reason it is acceptable now and what would trigge
 | Google sign-in limiter is in-process, like the login limiters | One backend instance; pending sign-ins are already in Postgres | A second instance is deployed | M24 |
 | Local mode trusts the Host header and private client addresses | Defence in depth for a single-user computer, not authentication | Never: local mode must stay off on any reachable install (documented) | M24 |
 | Google sign-in not yet exercised against the real Google | Needs Parth's OAuth client (external account step) | Parth creates the client; then run the DEPLOYMENT_GUIDE check | M24 |
+| ALIE requires Python 3.13 although Selenium users often run 3.10 to 3.12 | CI tests only 3.13; claiming older versions untested would be dishonest (ADR 0034) | AL15, or the first user on an older Python: add a CI version matrix and lower `requires-python` | AL1 |
+| Device lab DL6 plans its own locator derivation | Designed before ALIE existed | DL6 starts after AL2 and AL4: build it on ALIE's element model and fingerprints instead | AL1 |

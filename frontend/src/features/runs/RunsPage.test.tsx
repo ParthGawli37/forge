@@ -92,6 +92,38 @@ describe('run page', () => {
     expect(requests.some((r) => r.method === 'POST' && r.url.endsWith('/approve'))).toBe(true)
   })
 
+  it('refreshes the workspace when the run finishes, even if the stream never says so', async () => {
+    const queued = {
+      ...base,
+      status: 'queued',
+      steps: [step(0, 'succeeded'), step(1, 'pending', true)],
+      approvals: [],
+      audit: [],
+    }
+    const done = {
+      ...queued,
+      status: 'succeeded',
+      steps: [step(0, 'succeeded'), step(1, 'succeeded', true, 'Created 6 draft test cases')],
+    }
+    vi.stubGlobal('EventSource', FakeEventSource)
+    let current: object = queued
+    mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      route('GET', `/api/v1/w/${WS}/runs/${RUN}`, () => json(current)),
+    )
+    const { queryClient } = renderAt(`/w/${WS}/runs/${RUN}`)
+    // A list cached before the run wrote to it (an empty test-case list, say).
+    queryClient.setQueryData(['w', WS, 'cached-before-the-run'], [])
+    expect((await screen.findByRole('status', { name: 'Run status' })).textContent).toBe('Queued')
+    const stream = FakeEventSource.last
+    current = done
+    // The page learns the run finished from an audit event; the stream's final "run" event is lost.
+    act(() => stream?.emit('audit', { action: 'step.succeeded' }))
+    expect(await screen.findByText('Created 6 draft test cases', { exact: false })).toBeDefined()
+    expect(stream?.closed).toBe(true)
+    expect(queryClient.getQueryState(['w', WS, 'cached-before-the-run'])?.isInvalidated).toBe(true)
+  })
+
   const running = {
     ...base,
     status: 'running',

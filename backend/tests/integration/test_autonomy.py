@@ -167,7 +167,10 @@ async def _approvals_needed(ada: Actor, ws: str, app: FastAPI, autonomy: str) ->
             assert run["status"] == "succeeded", (run["error"], run["steps"])
             assert {s["status"] for s in run["steps"]} == {"succeeded"}
             return previews
-        previews.append(run["approvals"][-1]["preview"])
+        # Approvals in one test transaction share created_at, so list order is not creation
+        # order: take the one that is waiting.
+        (pending,) = [a for a in run["approvals"] if a["status"] == "pending"]
+        previews.append(pending["preview"])
         await ada.client.post(f"{ws}/runs/{run_id}/approve")
     raise AssertionError("the run never finished")
 
