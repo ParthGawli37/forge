@@ -31,6 +31,7 @@ class FakeAppium:
         self.requests: list[tuple[str, str, Any]] = []
         self.caps: dict[str, Any] = {}
         self.fail_session = False
+        self.extra_log: list[dict[str, str]] = []
 
     def handle(self, method: str, path: str, body: Any) -> tuple[int, Any]:
         self.requests.append((method, path, body))
@@ -78,6 +79,7 @@ class FakeAppium:
                 return 200, [
                     {"message": "I ActivityManager: Start proc com.demo"},
                     {"message": "E AndroidRuntime: FATAL EXCEPTION: main"},
+                    *self.extra_log,
                 ]
             case ("POST", "/execute/sync"):
                 return 200, self.mobile(body["script"], body["args"][0])
@@ -303,3 +305,12 @@ def test_oversized_appium_errors_are_dropped_not_cut(appium: tuple[FakeAppium, s
     assert code == "unknown error" and "tail" not in message and "too long" in message
     exact = json.dumps({"value": {"error": "e", "message": "boom " + secret}})
     assert _message(exact.encode())[0].endswith(secret)  # trailing whitespace kept for scrubbing
+
+
+def test_oversized_crash_lines_are_dropped_not_cut(appium: tuple[FakeAppium, str]) -> None:
+    fake, url = appium
+    fake.extra_log = [{"message": "E AndroidRuntime: FATAL " + "x" * 19_990 + "tail-secret"}]
+    session = AppiumSession(url, Target(device="emulator-5554"))
+    lines = session.crash_log()
+    assert lines[1] == "crash line too long to show"
+    assert not any("tail" in line for line in lines)

@@ -238,7 +238,8 @@ class AppiumSession:
         for entry in value if isinstance(value, list) else []:
             message = str(entry.get("message", "")) if isinstance(entry, dict) else ""
             if _CRASH.search(message):
-                lines.append(message[:20_000])  # the runner scrubs secrets, then shortens
+                # Dropped, never cut: a cut could split a secret past the runner's scrubbing.
+                lines.append(message if len(message) <= 20_000 else "crash line too long to show")
         return lines
 
     def close(self) -> None:
