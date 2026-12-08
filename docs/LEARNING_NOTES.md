@@ -1578,3 +1578,58 @@ survive a redesign. Write down three changes where healing should refuse.
 **Interview questions.** What is a false positive in self-healing, and why is it worse than a
 false negative? Why might a self-healing library keep its own SQLite file instead of using the
 product's Postgres? How would you prove a confidence threshold is right?
+
+## AL2: ALIE core, normalized element model and adapter contract
+
+**What.** The `alie` package: a normalized description of a UI element that works for web,
+Android, iOS and desktop (`ElementSnapshot`), framework-neutral locators, the
+`AutomationAdapter` contract every framework plug must implement, an in-memory fake adapter,
+and a contract test suite. No healing yet: this is the floor the healing engine stands on.
+
+**Why.** If the matching code ever touches a Selenium `WebElement`, adding Appium later means
+rewriting it. Defining the element and the adapter first, and proving the contract with a
+second implementation (the fake), keeps every later milestone framework-free.
+
+**How.**
+- `ElementSnapshot` names concepts every platform has (`kind`, `text`, `accessible_name`,
+  `accessibility_id`, `native_id`, `path`, ancestors, neighbours, state). Everything except
+  platform, kind, raw tag and state is optional, so Android never fakes a CSS class.
+- `kind_from_web/android/ios/uia` turn each platform's type names into one vocabulary, so a
+  `<button>` that becomes `<a role="button">` is still a button.
+- `Locator` is `strategy=value`; `PLATFORM_STRATEGIES` says which strategies exist where.
+- `AutomationAdapter[H]` is a `typing.Protocol` generic over the framework's handle type. Handles
+  stay opaque; only snapshots cross into the core.
+- `AdapterContract` is a plain test class that adapter tests subclass with two fixtures.
+
+**Concepts.**
+- *Ports and adapters (hexagonal architecture)*: the core owns the interface; frameworks plug in.
+- *Structural typing*: a `Protocol` needs no inheritance; anything with the right methods fits.
+- *Contract tests*: one suite, many implementations. It is how you know a new adapter really
+  behaves like the others, not just compiles.
+- *Value objects*: frozen dataclasses compared by value; normalization in `__post_init__` means
+  two snapshots of the same element compare equal however the driver formatted them.
+- *Privacy by construction*: dropping `value` attributes in the model means no later code can
+  leak a typed password, however careless it is.
+- *Schema versioning*: stored JSON carries `schema: 1`; readers refuse versions they do not know.
+
+**Testing.** 124 ALIE tests: kind mappings per platform; locator parsing and platform rules;
+snapshot normalization, privacy and size caps; 12 malformed-data refusals; a Hypothesis
+property that any snapshot survives JSON and normalizing twice changes nothing; the fake
+adapter's strategies, XPath and CSS subsets, stale handles, navigation hooks and closed sessions;
+the contract suite run against the fake in two configurations; a meta-test that the suite fails
+an adapter which hides errors; and subprocess checks that importing ALIE loads nothing from
+FORGE or any framework. The two new import contracts were shown to fail on a planted import.
+
+**Failure modes.** A lenient fake makes scenarios pass that a browser would fail; the fake
+refuses anything outside its documented subset to prevent that. A snapshot that grows without
+limits fills the history store; text, attributes and context lists are capped. `inspect` on a
+huge page is slow; it takes a `limit` and a `kinds` filter.
+
+**Exercises.** Add `kind_from_flutter` for Flutter semantics roles. Write a `ContractPage` for
+an Android screen and run the suite against a fake Android screen. Extend the fake's CSS subset
+to descendant combinators and add tests first.
+
+**Interview questions.** Why is "nothing found" an empty list rather than an exception? Why do
+the core and the adapters share a `Protocol` instead of a base class? What belongs in a
+normalized model and what stays in `attributes`? How do you test that an interface is
+implementable by more than one framework before the second framework exists?
