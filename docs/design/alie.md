@@ -168,8 +168,9 @@ invent DOM attributes that do not exist. Snapshots serialize to JSON with a sche
      through `act`, which applies the full flow below. A caller who needs the raw handle must
      opt in explicitly per call; the report then marks the heal as unguarded.
 2. If a person accepted a replacement for this key (an **override**, Section 2.6), ALIE tries
-   the override first and the original locator only as a fallback, so an original that later
-   matches a different element cannot win over an accepted replacement. Rolling the override
+   the override first. If the override stops matching, the original locator is **not** trusted
+   blindly: its match becomes a candidate that is scored and validated like any other, so an
+   original that now points at a different element cannot slip through. Rolling the override
    back restores the original order. Then the adapter tries the locator. On success: return it, and (sampled) refresh the
    stored fingerprint. Done; no scoring.
 3. On failure, **Level 1**: try stored alternative locators and previously successful
