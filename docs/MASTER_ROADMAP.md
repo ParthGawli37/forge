@@ -137,11 +137,11 @@ AL9 completes the mission's Definition of Done ("ALIE 0.1").
 | AL6 | Deterministic matching (Levels 1 and 2) with scenario fixtures | Not started |
 | AL7 | Confidence: match score, bands, ambiguity margin, explanations | Not started |
 | AL8 | Self-healing execution and JSON reports, suggest-only (never acts on a replacement until AL9) | Not started |
-| AL9 | Validation and action policy before any healed action, then healing may act; overrides and rollback, CLI, human-readable reports (ALIE 0.1) | Not started |
+| AL9 | Pre-action validation and action policy, post-state check after; healing may act only while the CI false-positive gate (zero wrong-element actions on all 15 scenario kinds) passes; overrides and rollback, CLI, human-readable reports (ALIE 0.1) | Not started |
 | AL10 | Learning from execution history | Not started |
 | AL11 | Optional AI reasoner (OpenAI-compatible, redaction, timeouts, budgets) | Not started |
 | AL12 | Playwright adapter | Not started |
 | AL13 | Appium adapter | Not started |
 | AL14 | Desktop adapter | Not started |
-| AL15 | Benchmark, threshold review, security review, Python version matrix, user guide | Not started |
+| AL15 | Larger benchmark (keeps the AL9 false-positive gate), threshold review, security review, Python version matrix, user guide | Not started |
 | AL-I | Healing reports in TESTFORGE (import, review, flakiness signal) | Not started |

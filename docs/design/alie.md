@@ -160,9 +160,13 @@ invent DOM attributes that do not exist. Snapshots serialize to JSON with a sche
    - `act` always performs the action itself, whether the original locator worked or a
      replacement was healed, and the caller never repeats it. On the original-locator path no
      healing validation runs (the driver's own checks apply, as without ALIE).
-   - `find` never performs an action; it returns an element. On the healing path it applies
-     the same verdict and validation with the action treated as unknown, so an element that
-     looks destructive is never returned automatically.
+   - `find` never performs an action. On the original-locator path it returns the driver's
+     element, as without ALIE. On the healing path it returns a **read-only healed element**
+     (text, attributes, state) and never the raw driver handle, because ALIE cannot judge an
+     action it does not see: a later submit through a raw handle would bypass the
+     destructive-action rule and the post-condition. Interacting with a healed element goes
+     through `act`, which applies the full flow below. A caller who needs the raw handle must
+     opt in explicitly per call; the report then marks the heal as unguarded.
 2. The adapter tries the original locator. On success: return it, and (sampled) refresh the
    stored fingerprint. Done; no scoring.
 3. On failure, **Level 1**: try stored alternative locators and previously successful
@@ -258,13 +262,13 @@ Each milestone is one PR, merged when CI is green, with status recorded in
 | AL6 | Deterministic matching (Phase 6) | Level 1 and Level 2 matchers with per-dimension scores; unit tests for each of the 15 scenario kinds on fake screens. |
 | AL7 | Confidence (Phase 7) | Bands, ambiguity margin, explanation text and structured breakdown; tests on boundaries. |
 | AL8 | Healing execution (Phase 8), suggest-only | `alie.find` and the Selenium wrapper find, score and report a replacement end to end on the test app, with a JSON report per attempt, but **never act on it**: healing that performs actions stays off until AL9's safeguards exist. |
-| AL9 | Validation, audit, CLI (Phase 9) | All six validation checks and the action policy run before any healed action (Section 2.3); only then can healing act; overrides and rollback; `alie report/history/approve/rollback`; human-readable report. **This completes the mission's Definition of Done ("ALIE 0.1").** |
+| AL9 | Validation, audit, CLI (Phase 9) | The four pre-action validation checks and the action policy run before any healed action, and the post-state check runs after it (Section 2.3); `find` returns only read-only healed elements; **false-positive gate**: the scenario benchmark (AL6 fake screens plus the AL3/AL8 Selenium test app, all 15 scenario kinds) runs in CI and healing may act only while it shows zero wrong-element actions and every refusal scenario refused; only then can healing act; overrides and rollback; `alie report/history/approve/rollback`; human-readable report. **This completes the mission's Definition of Done ("ALIE 0.1").** |
 | AL10 | Learning (Phase 10) | Weight and volatility updates from recorded outcomes, approvals and rejections; shown to change outcomes on replayed history without raising false positives. |
 | AL11 | Optional AI (Phase 11) | Reasoner protocol, OpenAI-compatible client, redaction tests, timeout and budget, failure fallback tested with a fake server; off by default. |
 | AL12 | Playwright adapter (Phase 12) | Contract suite passes; no core change. |
 | AL13 | Appium adapter (Phase 13) | Contract suite passes against recorded `uiautomator` and XCUITest page sources; a live Android emulator run if one is available in CI. |
 | AL14 | Desktop adapters (Phase 14) | Decide target (Windows UIA first is likely, since Parth uses Windows); contract suite on recorded trees. |
-| AL15 | Benchmark, security and docs (Phase 15) | Reproducible benchmark over the 15 scenarios with recovery rate, false-positive and false-negative rates, time, overhead and AI usage; threshold review from data; Python version matrix; user guide. |
+| AL15 | Benchmark, security and docs (Phase 15) | Benchmark enlarged (more variants per scenario, Playwright and Appium fixtures) with recovery rate, false-positive and false-negative rates, time, overhead and AI usage; the AL9 false-positive gate stays a CI requirement; threshold review from data; Python version matrix; user guide. |
 | AL-I | Command Center integration | Import ALIE reports into TESTFORGE with review; after AL9, scheduled with Parth's other priorities. |
 
 The benchmark harness starts small in AL6 (scenarios as fake screens) and grows with each
