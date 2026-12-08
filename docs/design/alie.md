@@ -167,7 +167,10 @@ invent DOM attributes that do not exist. Snapshots serialize to JSON with a sche
      destructive-action rule and the post-condition. Interacting with a healed element goes
      through `act`, which applies the full flow below. A caller who needs the raw handle must
      opt in explicitly per call; the report then marks the heal as unguarded.
-2. The adapter tries the original locator. On success: return it, and (sampled) refresh the
+2. If a person accepted a replacement for this key (an **override**, Section 2.6), ALIE tries
+   the override first and the original locator only as a fallback, so an original that later
+   matches a different element cannot win over an accepted replacement. Rolling the override
+   back restores the original order. Then the adapter tries the locator. On success: return it, and (sampled) refresh the
    stored fingerprint. Done; no scoring.
 3. On failure, **Level 1**: try stored alternative locators and previously successful
    locators, most recent first. Each hit is a candidate, still scored and validated.
