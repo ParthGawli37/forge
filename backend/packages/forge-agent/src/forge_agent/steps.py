@@ -103,10 +103,13 @@ class Step:
             raise ScenarioError(f"the environment variable {name} is not set", self.line)
         return source[name]
 
-    def describe(self, *, mask: bool = False) -> str:
+    def describe(self, *, mask: bool = False, reveal: bool = False) -> str:
         """A human sentence for reports. Secret values never appear; ``mask`` forces masking
         when the driver found out the field was a password field."""
-        value = MASK if (mask or self.hides_value) else self.value
+        # A typed value stays masked until a driver has confirmed the field is not a password
+        # field (``reveal``): the target text alone cannot prove it (css=#pw, "Account code").
+        hidden = mask or self.hides_value or (self.action is Action.FILL and not reveal)
+        value = MASK if hidden else self.value
         t = f'"{self.target}"' if self.target else ""
         v = f'"{value}"' if value is not None else ""
         match self.action:

@@ -98,8 +98,12 @@ def test_literal_values_typed_into_password_like_fields_are_masked() -> None:
         step = parse_line(f'type "hunter22" into "{target}"')
         assert step is not None
         assert "hunter22" not in step.describe()
+    # Any typed value is masked until a driver confirms the field is not a password field.
     plain = parse_line('type "parth" into "Username"')
-    assert plain is not None and "parth" in plain.describe()
+    assert plain is not None and "parth" not in plain.describe()
+    assert "parth" in plain.describe(reveal=True)
+    alias = parse_line('type "hunter22" into "css=#pw"')
+    assert alias is not None and "hunter22" not in alias.describe()
 
 
 def test_secrets_cannot_be_used_outside_a_field() -> None:

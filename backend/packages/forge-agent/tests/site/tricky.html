@@ -12,6 +12,7 @@
 <p id="out"></p>
 <label>Search <input name="q" id="q"></label>
 <input id="pin" type="password" aria-label="Account code">
+<input id="pw" type="password" aria-label="Code">
 <button type="button" onclick="document.getElementById('shown').textContent='Your token is ' + document.getElementById('q').value">Show</button>
 <p id="shown"></p>
 <button type="button" onclick="console.error('echo: ' + document.getElementById('pin').value + ' ' + document.getElementById('q').value)">Echo</button>

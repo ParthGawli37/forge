@@ -40,7 +40,7 @@ class FakeDriver:
         return "https://app.test/page"
 
     def evidence(self) -> PageEvidence:
-        return PageEvidence(console_errors=["boom <script>"])
+        return PageEvidence(console_errors=["boom <script>", "x" * 495 + "s3cret-pw tail"])
 
     def close(self) -> None:
         self.closed = True
@@ -120,3 +120,21 @@ def test_screenshots_get_the_secrets_and_can_be_withheld(tmp_path: Path) -> None
     assert driver.seen_secrets == frozenset({"s3cret-pw"})
     assert all(s.screenshot is None for s in result.steps)
     assert "screenshot withheld" in (result.steps[-1].note or "")
+
+
+def test_secrets_crossing_the_evidence_length_limit_are_scrubbed_first(tmp_path: Path) -> None:
+    result = run_scenario(SCENARIO, FakeDriver(), tmp_path, env={"PW": "s3cret-pw"})
+    long = result.evidence.console_errors[1]
+    assert len(long) == 500 and "s3cr" not in long
+
+
+def test_typed_values_are_revealed_only_after_the_driver_saw_a_normal_field(
+    tmp_path: Path,
+) -> None:
+    scenario = parse_scenario(
+        'open https://app.test\ntype "parth" into "css=#user"\n'
+        'click "Go"\ntype "x1" into "css=#pw"\n'
+    )
+    result = run_scenario(scenario, FakeDriver(fail_on=Action.CLICK), tmp_path)
+    assert "parth" in result.steps[1].description  # ran on a normal field
+    assert "x1" not in result.steps[3].description  # skipped: never confirmed

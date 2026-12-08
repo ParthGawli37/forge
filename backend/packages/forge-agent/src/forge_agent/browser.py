@@ -137,7 +137,9 @@ class BrowserDriver:
     @staticmethod
     def _add(bucket: list[str], text: str) -> None:
         if len(bucket) < _EVIDENCE_LIMIT:
-            bucket.append(text[:500])
+            # Kept whole here: the runner scrubs secrets first and only then shortens it, so a
+            # secret cut in half can never survive.
+            bucket.append(text[:100_000])
 
     def _on_console(self, msg: ConsoleMessage) -> None:
         if msg.type == "error":

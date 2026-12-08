@@ -144,7 +144,8 @@ def _fill_steps(fields: list[Element], override: dict[int, str | None]) -> list[
 def draft_cases(snap: PageSnapshot, *, max_cases: int = 30) -> list[DraftCase]:
     cases: list[DraftCase] = []
     open_step = Step(Action.OPEN, value=snap.url)
-    page_name = snap.headings[0] if snap.headings else (snap.title or snap.url)
+    short_url = snap.url.split("?", 1)[0].split("#", 1)[0]  # titles never carry a query
+    page_name = snap.headings[0] if snap.headings else (snap.title or short_url)
 
     forms: dict[int, list[Element]] = {}
     for el in snap.elements:

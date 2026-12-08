@@ -102,7 +102,7 @@ def run_scenario(
     # Pages can echo what was typed into console messages and errors; scrub every value that
     # was masked anywhere before it reaches a report.
     for bucket in (evidence.console_errors, evidence.failed_requests, evidence.page_errors):
-        bucket[:] = [_scrub(item, secrets) for item in bucket]
+        bucket[:] = [_scrub(item, secrets)[:500] for item in bucket]
     for r in results:
         r.error = _scrub(r.error, secrets) if r.error else r.error
         r.note = _scrub(r.note, secrets) if r.note else r.note
@@ -142,9 +142,10 @@ def _run_step(
         result.found_by = outcome.found_by
         result.note = outcome.note
         if outcome.sensitive:
-            result.description = step.describe(mask=True)
             if value:
                 secrets.add(value)
+        elif not step.hides_value:
+            result.description = step.describe(reveal=True)  # the driver saw a normal field
     except (StepFailed, ScenarioError) as exc:
         ok = False
         result.status = Status.FAILED

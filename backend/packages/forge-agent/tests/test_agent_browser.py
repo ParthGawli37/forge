@@ -183,3 +183,37 @@ def test_secrets_the_page_shows_elsewhere_are_masked_in_screenshots(
     assert all(s.screenshot for s in result.steps)
     # Both the field it was typed into and the paragraph that echoes it are blanked.
     assert masked_ids == {"q", "shown"}
+
+
+def test_an_unrecognised_alias_to_a_password_field_is_masked_on_every_path(
+    browser_available: str, site_url: str, tmp_path: Path
+) -> None:
+    from forge_agent.cli import main
+
+    text = (
+        f"open {site_url}/tests/site/tricky.html\n"
+        'type "hunter2-literal" into "css=#pw"\n'  # passes: the driver sees type=password
+        'type "y" into "css=#missing"\n'  # fails
+        'type "hunter2-literal" into "css=#pw"\n'  # skipped
+    )
+    driver = _driver(browser_available)
+    try:
+        result = run_scenario(parse_scenario(text), driver, tmp_path)
+    finally:
+        driver.close()
+    assert [s.status for s in result.steps] == [
+        Status.PASSED,
+        Status.PASSED,
+        Status.FAILED,
+        Status.SKIPPED,
+    ]
+    assert "hunter2-literal" not in str(result.to_dict())
+    path = tmp_path / "s.forge"
+    path.write_text(text)
+    import contextlib
+    import io
+
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        assert main(["check", str(path)]) == 0
+    assert "hunter2-literal" not in out.getvalue()
