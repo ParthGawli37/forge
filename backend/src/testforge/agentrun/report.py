@@ -7,6 +7,7 @@ redaction, on top of the agent's own masking.
 import hashlib
 import io
 import json
+import lzma
 import posixpath
 import zipfile
 import zlib
@@ -167,11 +168,23 @@ def parse_run(data: bytes, *, folder: str = "") -> AgentRun:
     )
 
 
+# corrupt, encrypted or unsupported members
+_UNREADABLE = (
+    zipfile.BadZipFile,
+    RuntimeError,
+    NotImplementedError,
+    OSError,
+    EOFError,
+    zlib.error,
+    lzma.LZMAError,
+)
+
+
 def _read(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
     try:
         with archive.open(info) as handle:
             data = handle.read(limit + 1)
-    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError, zlib.error):
+    except _UNREADABLE:
         # corrupt, encrypted or unsupported compression
         raise AgentReportError(f"{info.filename} can't be read from the ZIP.") from None
     if len(data) > limit:

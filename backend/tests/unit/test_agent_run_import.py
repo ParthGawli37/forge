@@ -238,6 +238,46 @@ def test_a_screenshot_named_many_times_is_decompressed_once() -> None:
     assert len(shots) == 1 and shots[0] == png()
 
 
+def test_each_screenshot_is_read_once_across_steps_and_reports(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from testforge.agentrun import report as report_module
+
+    data = json.loads(failed())
+    for step in data["steps"]:
+        step["screenshot"] = "shots/same.png"
+    body = json.dumps(data).encode()
+    reads: list[str] = []
+    real = report_module._read
+
+    def counting(archive: zipfile.ZipFile, info: zipfile.ZipInfo, limit: int) -> bytes:
+        reads.append(info.filename)
+        return real(archive, info, limit)
+
+    monkeypatch.setattr(report_module, "_read", counting)
+    files = {
+        "a/report.json": body,
+        "b/report.json": body,
+        "a/shots/same.png": png(),
+        "b/shots/same.png": png(),
+    }
+    upload = parse(bundle(files))
+    shot_reads = [name for name in reads if name.endswith(".png")]
+    assert sorted(shot_reads) == ["a/shots/same.png", "b/shots/same.png"]
+    assert all(len(run.shots) == 1 for run in upload.runs)
+
+
+def test_a_corrupt_lzma_member_is_a_validation_error() -> None:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_LZMA) as archive:
+        archive.writestr("run/report.json", passed() * 50)
+    raw = bytearray(buf.getvalue())
+    name_length, extra_length = struct.unpack_from("<HH", raw, 26)
+    raw[30 + name_length + extra_length + 4] = 0xFF  # invalid LZMA properties byte
+    with pytest.raises(AgentReportError, match="can't be read"):
+        parse(bytes(raw))
+
+
 def test_runtime_counts_in_errors_do_not_split_a_failure() -> None:
     def ambiguous(count: int) -> bytes:
         data = json.loads(failed())
