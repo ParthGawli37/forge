@@ -364,3 +364,49 @@ def test_suggestions_keep_exact_values_and_read_back(app: FakeApp) -> None:
     parsed = parse_scenario(line).steps[0]
     found = find(screen, parsed.target or "", CLICK)
     assert found is not None and found[0].order == first.order
+
+
+def test_a_failed_fill_into_a_password_field_still_counts_as_secret(tmp_path: Path) -> None:
+    class Flaky(FakeApp):
+        def type_text(self, element: str, value: str) -> None:
+            super().type_text(element, value)
+            self.echo_password = True
+            raise RuntimeError("socket closed")  # the value arrived, the answer did not
+
+    app = Flaky()
+    clock = Clock()
+    driver = AndroidDriver(app, timeout_s=0.5, sleep=clock.sleep, clock=clock)
+    scenario = parse_scenario('type "hunter2" into "id=password"\n')
+    result = run_scenario(scenario, driver, tmp_path)
+    step_result = result.steps[0]
+    assert step_result.status is Status.FAILED
+    assert step_result.screenshot is None and "withheld" in (step_result.note or "")
+    assert "hunter2" not in str(result.to_dict())
+
+
+def test_a_hidden_checkbox_beside_a_label_is_ignored() -> None:
+    xml = render(
+        [
+            E(
+                "android.widget.LinearLayout",
+                {},
+                [
+                    E("android.widget.CheckBox", {"checkable": "true", "displayed": "false"}),
+                    E("android.widget.CheckBox", {"checkable": "true", "resource-id": "x:id/ok"}),
+                    text("Remember me"),
+                ],
+            )
+        ]
+    )
+    screen = parse_source(xml)
+    label = next(n for n in screen.nodes if n.text == "Remember me")
+    box = screen.checkable_for(label)
+    assert box is not None and box.id_name == "ok"
+
+
+def test_a_pinned_target_must_still_be_a_field_to_type_into(
+    app: FakeApp, driver: AndroidDriver
+) -> None:
+    with pytest.raises(StepFailed, match="could not find"):
+        driver.perform(Step(Action.FILL, "id=remember", "x"), "x")
+    assert app.clicks == []

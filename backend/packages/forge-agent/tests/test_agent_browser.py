@@ -245,19 +245,23 @@ def test_a_secret_copied_into_a_placeholder_is_masked(
 def test_scroll_and_swipe_work_in_the_browser_and_launch_is_refused(
     browser_available: str, site_url: str, tmp_path: Path
 ) -> None:
-    scenario = parse_scenario(
-        f"open {site_url}/tests/site/tricky.html\n"
-        'scroll to "Load more"\n'
-        "swipe up\n"
-        'launch app "com.demo"\n'
-    )
     driver = _driver(browser_available)
     try:
-        result = run_scenario(scenario, driver, tmp_path)
+        page = driver.page
+        page.goto(f"{site_url}/tests/site/long.html")
+        assert page.evaluate("window.scrollY") == 0
+        button = page.get_by_role("button", name="Download archive")
+        result = run_scenario(parse_scenario('scroll to "Download archive"\n'), driver, tmp_path)
+        assert result.status is Status.PASSED and result.steps[0].found_by == "button named"
+        box = button.bounding_box()
+        viewport = page.viewport_size
+        assert box is not None and viewport is not None
+        assert 0 <= box["y"] < viewport["height"]  # brought into view
+        before = page.evaluate("window.scrollY")
+        run_scenario(parse_scenario("swipe up\n"), driver, tmp_path)
+        page.wait_for_function(f"window.scrollY > {before}")  # the content moved up
+        launch = run_scenario(parse_scenario('launch app "com.demo"\n'), driver, tmp_path)
     finally:
         driver.close()
-    assert [s.status for s in result.steps] == [
-        Status.PASSED, Status.PASSED, Status.PASSED, Status.FAILED
-    ]  # fmt: skip
-    assert result.steps[1].found_by == "button named"
-    assert "--android" in (result.steps[3].error or "")
+    assert launch.steps[0].status is Status.FAILED
+    assert "--android" in (launch.steps[0].error or "")

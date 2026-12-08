@@ -277,3 +277,18 @@ def test_devices_lists_adb_devices_and_appium(
 def test_connect_takes_only_host_and_port(address: str) -> None:
     with pytest.raises(adb.AdbError):
         adb.connect("adb", address)
+
+
+def test_closing_warns_only_when_the_session_may_still_hold_the_device(
+    appium: tuple[FakeAppium, str], capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, url = appium
+    session = AppiumSession(url)
+    session._base = session._base.replace("s%2F1", "gone")  # Appium already ended it
+    session.close()
+    assert capsys.readouterr().err == ""
+    offline = AppiumSession(url)
+    offline._base = "http://127.0.0.1:9/session/x"
+    offline._timeout = 2
+    offline.close()
+    assert "may stay busy" in capsys.readouterr().err

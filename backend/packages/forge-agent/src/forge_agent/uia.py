@@ -121,7 +121,8 @@ class Screen:
         parent = self.parent(node)
         if parent is None:
             return None
-        nearby = [n for n in self.subtree(parent) if n.checkable]
+        shown = {n.order for n in self.visible()}
+        nearby = [n for n in self.subtree(parent) if n.checkable and n.order in shown]
         return nearby[0] if len(nearby) == 1 else None
 
     def field_after(self, label: Node) -> Node | None:
@@ -286,7 +287,10 @@ def find(screen: Screen, target: str, strategies: list[Strategy]) -> tuple[Node,
     nothing matches; ``Ambiguous`` when the first strategy that matches finds several."""
     prefix, sep, rest = target.partition("=")
     if sep and prefix in PREFIXES and rest:
-        strategies = [(f"{prefix}=", PREFIXES[prefix])]
+        pinned = PREFIXES[prefix]
+        if strategies is FIELD:  # a pinned target still has to be a field to type into
+            pinned = _only_fields(pinned)
+        strategies = [(f"{prefix}=", pinned)]
         wanted = rest
     else:
         wanted = normalise(target)

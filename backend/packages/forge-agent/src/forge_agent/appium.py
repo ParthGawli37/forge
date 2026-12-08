@@ -28,7 +28,12 @@ _MAX_RESPONSE = 32 * 1024 * 1024
 
 
 class AppiumError(RuntimeError):
-    """Appium answered with an error, or could not be reached."""
+    """Appium answered with an error, or could not be reached. ``code`` is the W3C error
+    code when Appium sent one (``invalid session id``, ``no such element``...)."""
+
+    def __init__(self, message: str, code: str = "") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,7 +81,8 @@ def _request(url: str, method: str, body: dict[str, Any] | None, timeout: float)
             raw = response.read(_MAX_RESPONSE + 1)
     except urllib.error.HTTPError as exc:
         raw = exc.read(_MAX_RESPONSE + 1)
-        raise AppiumError(_message(raw) or f"Appium answered HTTP {exc.code}") from None
+        message, code = _message(raw)
+        raise AppiumError(message or f"Appium answered HTTP {exc.code}", code) from None
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         reason = getattr(exc, "reason", exc)
         raise AppiumError(f"cannot reach Appium at {url.split('/session')[0]}: {reason}") from None
@@ -91,16 +97,18 @@ def _request(url: str, method: str, body: dict[str, Any] | None, timeout: float)
     return parsed
 
 
-def _message(raw: bytes) -> str:
+def _message(raw: bytes) -> tuple[str, str]:
+    """The error message and W3C code. The message is kept whole (up to 20,000 characters):
+    the runner removes secrets first, then shortens it for display."""
     try:
         value = json.loads(raw).get("value", {})
     except (json.JSONDecodeError, AttributeError):
-        return ""
+        return "", ""
     if not isinstance(value, dict):
-        return ""
-    message = str(value.get("message") or value.get("error") or "")
-    # Not shortened here: the runner removes secrets first, then shortens.
-    return message.strip().splitlines()[0][:20_000] if message.strip() else ""
+        return "", ""
+    code = str(value.get("error") or "")
+    message = str(value.get("message") or code)
+    return message.strip()[:20_000], code
 
 
 def server_status(server: str, timeout: float = 5) -> dict[str, Any]:
@@ -238,7 +246,7 @@ class AppiumSession:
         try:
             _request(self._base, "DELETE", None, self._timeout)
         except AppiumError as exc:
-            if "session" not in str(exc).lower():
+            if exc.code != "invalid session id":  # anything but "already ended"
                 print(
                     f"Warning: could not end the Appium session ({exc}); the device may stay "
                     "busy for up to 5 minutes.",

@@ -248,9 +248,16 @@ class AndroidDriver:
         def fill(_screen: Screen, node: Node, how: str) -> Outcome:
             element = self._element(node)
             sensitive = step.hides_value or node.password
-            self.session.click(element)
-            self.session.clear(element)
-            self.session.type_text(element, value)
+            try:
+                self.session.click(element)
+                self.session.clear(element)
+                self.session.type_text(element, value)
+            except Exception as exc:  # the value may have arrived although the call failed
+                if sensitive:
+                    raise StepFailed(
+                        f"typing into {node.label()} failed: {exc}", sensitive=True
+                    ) from None
+                raise
             return Outcome(found_by=how, sensitive=sensitive)
 
         return fill
