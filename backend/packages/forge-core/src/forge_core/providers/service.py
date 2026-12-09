@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlsplit
 
 import httpx
 from sqlalchemy import func, select, update
@@ -234,9 +235,17 @@ async def delete_connection(
     await db.commit()
 
 
+_LOOPBACK = {"localhost", "127.0.0.1", "::1"}
+
+
 def _adapter(
     spec: catalog.ProviderKind, url: str, key: str | None, settings: ProviderSettings
 ) -> ModelProvider:
+    if key and urlsplit(url).scheme == "http" and urlsplit(url).hostname not in _LOOPBACK:
+        raise InvalidError(
+            "A key is only sent over https (or plain http to this same machine). "
+            "Use an https address, or remove the key for a keyless local server."
+        )
     client = settings.client_factory()
     if spec.protocol == "anthropic":
         return AnthropicProvider(key or "", base_url=url, client=client)
@@ -287,7 +296,9 @@ async def preview_models(
     key = api_key.strip() if api_key and api_key.strip() else None
     if spec.needs_key and key is None:
         raise InvalidError(f"{spec.label} needs an API key.")
-    return await _listed(spec, _adapter(spec, url, key, settings))
+    models = await _listed(spec, _adapter(spec, url, key, settings))
+    # a provider could echo the key as a "model"; never offer it as something to save
+    return [m for m in models if not (key and key in m.id)]
 
 
 async def _listed(spec: catalog.ProviderKind, provider: ModelProvider) -> list[ModelInfo]:

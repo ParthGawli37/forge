@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
@@ -39,17 +39,20 @@ export function ProvidersPage() {
   // Name and address follow the provider until the owner edits them (null = provider default).
   const [labelEdit, setLabelEdit] = useState<string | null>(null)
   const [baseUrlEdit, setBaseUrlEdit] = useState<string | null>(null)
-  const [model, setModel] = useState('')
+  const [model, setModel] = useState<string | null>(null) // null: pick automatically
   const [apiKey, setApiKey] = useState('')
   const [isDefault, setIsDefault] = useState(true)
   const label = labelEdit ?? chosen?.label ?? ''
   const baseUrl = baseUrlEdit ?? chosen?.base_url ?? ''
-  const listing = useModelList(
-    workspaceId,
-    chosen && list.data?.can_manage
-      ? { kind: chosen.id, baseUrl: chosen.base_url_editable ? baseUrl : null, apiKey, needsKey: chosen.needs_key }
-      : null,
+  const canManage = !!list.data?.can_manage
+  const listRequest = useMemo(
+    () =>
+      chosen && canManage
+        ? { kind: chosen.id, baseUrl: chosen.base_url_editable ? baseUrl : null, apiKey, needsKey: chosen.needs_key }
+        : null,
+    [chosen, canManage, baseUrl, apiKey],
   )
+  const listing = useModelList(workspaceId, listRequest)
   const effectiveModel = pickModel(model, listing, chosen?.example_model ?? '')
   const add = useMutation({
     mutationFn: async () =>
@@ -69,7 +72,7 @@ export function ProvidersPage() {
     onSuccess: async () => {
       setApiKey('')
       setLabelEdit(null)
-      setModel('')
+      setModel(null)
       await refresh()
     },
   })
@@ -121,7 +124,7 @@ export function ProvidersPage() {
                   setApiKey('') // a key is never sent to a different provider
                   setLabelEdit(null)
                   setBaseUrlEdit(null)
-                  setModel('')
+                  setModel(null)
                 }}
                 style={{ maxWidth: '100%' }}
               >
@@ -237,6 +240,7 @@ function ConnectionItem({
       unwrap(await api.POST('/api/v1/w/{workspace_id}/providers/{connection_id}/check', { params: { path } })),
     onSuccess: async (result) => {
       setModels(result.models)
+      setSwitchTo('') // a new list replaces any pending choice
       await onChange()
     },
   })

@@ -313,3 +313,8 @@ async def test_a_refusal_never_echoes_the_key(app: FastAPI) -> None:
     got = (await ada.client.post(f"{ws}/providers/models",
                                  json={"kind": "nvidia", "api_key": leaky})).json()  # fmt: skip
     assert got["ok"] is False and leaky not in got["error"] and "[key]" in got["error"]
+    lan = await ada.client.post(f"{ws}/providers/models", json={
+        "kind": "custom", "base_url": "http://10.0.0.5/v1", "api_key": KEY})  # fmt: skip
+    assert lan.status_code == 422 and "https" in lan.text  # keys never cross a network in clear
+    keyless = await ada.client.post(f"{ws}/providers/models", json={"kind": "ollama"})
+    assert keyless.json()["ok"] is True
