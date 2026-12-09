@@ -11,6 +11,8 @@ from fastapi import FastAPI
 
 from forge_app import __version__
 from forge_app.activity import router as activity_router
+from forge_app.agentlink import AgentHub, link_secret
+from forge_app.api.chat import router as chat_router
 from forge_app.api.defects import router as defects_router
 from forge_app.api.flakiness import router as flakiness_router
 from forge_app.api.learning import router as learning_router
@@ -82,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.planner = build_planner()
     app.state.run_worker = build_worker(app.state, app.state.planner)
     app.state.provider_settings = build_provider_settings(settings)
+    app.state.agent_hub = AgentHub(link_secret(settings))
     app.state.google_oidc = (
         GoogleOidcClient(
             client_id=settings.google_client_id,
@@ -118,4 +121,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(learning_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)
     app.include_router(flakiness_router, prefix=API_PREFIX)
+    app.include_router(chat_router, prefix=API_PREFIX)
     return app

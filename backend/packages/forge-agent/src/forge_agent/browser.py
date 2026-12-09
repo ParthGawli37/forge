@@ -163,6 +163,10 @@ class BrowserDriver:
     def evidence(self) -> PageEvidence:
         return self._evidence
 
+    def reset_evidence(self) -> None:
+        """Start a fresh record, for a long-lived session that runs several scenarios."""
+        self._evidence = PageEvidence()
+
     # ---- finding elements -----------------------------------------------------------------
 
     def _find(self, target: str, strategies: list[Strategy]) -> tuple[Locator, str]:

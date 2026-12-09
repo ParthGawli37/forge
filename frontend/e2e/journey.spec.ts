@@ -10,6 +10,9 @@ async function register(page: Page, name: string) {
   await page.getByLabel('Email').fill(uniqueEmail(name.toLowerCase()))
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: /create account/i }).click()
+  // Home is the chat; the project dashboard is Mission control.
+  await expect(page.getByRole('heading', { name: 'What should we test?' })).toBeVisible()
+  await page.goto(new URL('dashboard', page.url().replace(/\/?$/, '/')).href)
   await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
 }
 
@@ -83,7 +86,7 @@ test("one user cannot open another user's project", async ({ browser }) => {
   await register(bob, 'Bob')
   await bob.goto(aliceUrl)
   // Bob is not a member of Alice's workspace: he lands in his own, and sees nothing of hers.
-  await expect(bob.getByRole('heading', { name: 'Projects' })).toBeVisible()
+  await expect(bob.getByRole('heading', { name: 'What should we test?' })).toBeVisible()
   await expect(bob).not.toHaveURL(aliceUrl)
   await expect(bob.getByText('Secret roadmap')).toHaveCount(0)
 
