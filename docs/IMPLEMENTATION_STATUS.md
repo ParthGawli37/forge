@@ -128,7 +128,10 @@ Last updated: 2026-12-08
 | Android runs through Appium + UiAutomator2 (BlueStacks, emulators, USB phones) with the same scenarios; `launch app`, `swipe`, `scroll to`, `press back` | Tested | QA4: 30 driver tests on a fake app, 11 tests against a fake Appium server incl. `run --android` end to end; not yet run on a real device |
 | Android element finding (text, accessibility label, resource id, hint, field label) that refuses ambiguity and acts on a position-checked handle | Tested | QA4: ambiguity, moved-element and disabled-button tests show nothing was tapped |
 | `forge-agent devices` (adb devices/connect, BlueStacks HD-Adb, Appium status) and `forge-agent inspect` (elements with the scenario line for each) | Tested | QA4: CLI tests with a fake adb and fake Appium |
-| Pairing, mission tool, live view, Java and Python tools, generation, workflow packs | Not started | QA3, QA5 to QA7 |
+| Import JUnit XML (Maven Surefire/Failsafe, Gradle, pytest), TestNG `testng-results.xml` and Robot Framework `output.xml`, one file or a ZIP, as a run with draft defects | Tested | QA5a: 17 parser tests incl. a real Surefire 3.5.2 + JUnit 5 report, DTD refusal, redaction; 1 Postgres integration test through `/imports/xunit` |
+| `forge-agent suite maven\|gradle\|pytest\|robot` runs the project's suite and packs fresh result files | Tested | QA5a: 8 tests incl. a real pytest run through the CLI; tried by hand with a real Maven + JUnit 5 project |
+| Export scenarios as Selenium Java, pytest and Robot code | Not started | QA5b |
+| Pairing, mission tool, live view, generation, workflow packs | Not started | QA3, QA6, QA7 |
 
 ## Device lab (post-MVP, ADR 0017)
 

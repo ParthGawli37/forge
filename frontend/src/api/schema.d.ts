@@ -852,6 +852,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/xunit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Xunit
+         * @description Results from Java and Python tools (Maven, Gradle, pytest, TestNG, Robot Framework)
+         *     become a completed test run; each distinct failure becomes a draft defect.
+         */
+        post: operations["import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/projects/{project_id}/report": {
         parameters: {
             query?: never;
@@ -1669,6 +1690,30 @@ export interface components {
              * File
              * Format: binary
              * @description Playwright JSON report, at most 20 MB
+             */
+            file: string;
+            /**
+             * Run Name
+             * @default
+             */
+            run_name: string;
+        };
+        /** Body_import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post */
+        Body_import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post: {
+            /**
+             * Build Label
+             * @default
+             */
+            build_label: string;
+            /**
+             * Environment
+             * @default
+             */
+            environment: string;
+            /**
+             * File
+             * Format: binary
+             * @description JUnit XML, TestNG testng-results.xml or Robot Framework output.xml, or a ZIP of them (20 MB)
              */
             file: string;
             /**
@@ -5496,6 +5541,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportPreviewRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post"];
+            };
+        };
+        responses: {
+            /** @description This file was imported before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRead"];
                 };
             };
             /** @description Validation Error */

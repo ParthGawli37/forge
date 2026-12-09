@@ -83,6 +83,7 @@ class FakeApp:
         self.crashes: list[str] = []
         self.echo_password = False
         self.focused = ""  # xpath of the field with focus
+        self.literal_null_text = False
         self.swap_on_attribute = ""  # rename this text when the driver checks identity
         self.digits = ""  # shown one character per box, like an OTP screen
 
@@ -182,10 +183,13 @@ class FakeApp:
         node = self._node(element)
         if self.swap_on_attribute and node.text == self.swap_on_attribute:
             return node.text + " (replaced)"  # a list refresh put another item here
+        if self.literal_null_text and name == "text" and not node.text:
+            return "null"  # an element whose text really changed to the word "null"
         values = {
             "class": node.cls,
             "resource-id": node.resource_id,
-            "content-desc": node.desc,
+            # like UiAutomator2, a missing label comes back as the string "null"
+            "content-desc": node.desc or "null",
             "text": node.text,
             "focused": str(element == self.focused).lower(),
         }

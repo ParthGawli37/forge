@@ -32,6 +32,7 @@ from testforge.models import (
 from testforge.playwright import drafts as drafting
 from testforge.playwright.report import ParsedReport, ParsedTest, ReportError, parse
 from testforge.service import get_project
+from testforge.xunit import report as xunit
 
 SOURCE = "playwright"
 MAX_DECISIONS = 200
@@ -80,13 +81,16 @@ async def import_report(
     run_name: str = "",
     environment: str = "",
     build_label: str = "",
+    kind: Literal["playwright", "xunit"] = "playwright",
 ) -> ImportOutcome:
-    """Parse, store the run and results, and propose one draft per new failure signature."""
+    """Parse, store the run and results, and propose one draft per new failure signature.
+    ``xunit`` reads JUnit XML, TestNG and Robot Framework results (QA5, ADR 0038)."""
     await get_project(db, workspace_id, project_id)
     try:
-        report = parse(data)
+        report = parse(data) if kind == "playwright" else xunit.parse(data)
     except ReportError as exc:
         raise InvalidError(str(exc)) from None
+    source = SOURCE if kind == "playwright" else _source(report.tool)
     existing = await db.scalar(
         select(TestRun).where(
             TestRun.workspace_id == workspace_id,
@@ -97,10 +101,13 @@ async def import_report(
     if existing is not None:
         return ImportOutcome(existing, created=False, counts=await _counts(db, existing))
 
-    name = run_name.strip()[:200] or (
-        f"Playwright run {report.started_at:%Y-%m-%d %H:%M}"
-        if report.started_at
-        else "Playwright run"
+    name = (
+        run_name.strip()[:200]
+        or (
+            f"{report.tool} run {report.started_at:%Y-%m-%d %H:%M}"
+            if report.started_at
+            else f"{report.tool} run"
+        )[:200]
     )
     run = TestRun(
         workspace_id=workspace_id,
@@ -110,7 +117,7 @@ async def import_report(
         status=TestRunStatus.COMPLETED,
         completed_at=datetime.now(UTC),
         created_by=user_id,
-        source=SOURCE,
+        source=source,
         tool_version=report.tool_version,
         build_label=build_label.strip()[:100],
         started_at=report.started_at,
@@ -135,7 +142,7 @@ async def import_report(
         user_id=user_id,
         kind="test_run.imported",
         title=(
-            f"Imported Playwright run {run.name}: {outcome.counts['passed']} passed, "
+            f"Imported {report.tool} run {run.name}: {outcome.counts['passed']} passed, "
             f"{outcome.counts['failed']} failed, {outcome.drafts_created} draft defect(s)"
         ),
         subject_type="tf_test_run",
@@ -150,7 +157,7 @@ async def import_report(
         "tf_test_run",
         run.id,
         {
-            "source": SOURCE,
+            "source": source,
             "sha256": report.sha256,
             "tests": len(rows),
             "drafts": outcome.drafts_created,
@@ -159,6 +166,13 @@ async def import_report(
     await db.commit()
     await db.refresh(run)
     return outcome
+
+
+def _source(tool: str) -> str:
+    """Where a run came from, as stored on the run and its drafts (at most 20 characters)."""
+    if " + " in tool:
+        return "xunit"
+    return {"JUnit XML": "junit", "TestNG": "testng", "Robot Framework": "robot"}.get(tool, "xunit")
 
 
 def _results(report: ParsedReport, run: TestRun) -> list[TestResult]:
@@ -231,7 +245,11 @@ async def _propose(
             outcome.already_proposed += 1
             continue
         text = drafting.draft_for(
-            group, run_name=run.name, environment=run.environment, version=report.tool_version
+            group,
+            run_name=run.name,
+            environment=run.environment,
+            version=report.tool_version,
+            tool=report.tool,
         )
         texts.append((group.signature, text, match))
     if not report.tests and report.global_errors:
@@ -260,7 +278,7 @@ async def _propose(
             priority=text.priority,
             test_result_id=result.id if result else None,
             status=DefectStatus.DRAFT,
-            source=SOURCE,
+            source=run.source,
             signature=sig,
             commit=False,
         )

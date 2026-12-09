@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot generator="Robot 7.1.1 (Python 3.12.7 on win32)" generated="2026-12-09T12:00:05.000000" rpa="false" schemaversion="5">
+<suite id="s1" name="Tests" source="C:\FORGE\tests">
+<suite id="s1-s1" name="Sign In" source="C:\FORGE\tests\sign_in.robot">
+<test id="s1-s1-t1" name="Valid Login" line="8">
+<kw name="Open Browser" owner="SeleniumLibrary">
+<arg>https://demo.example/login</arg>
+<arg>chrome</arg>
+<status status="PASS" start="2026-12-09T12:00:01.000000" elapsed="1.200000"/>
+</kw>
+<tag>smoke</tag>
+<status status="PASS" start="2026-12-09T12:00:01.000000" elapsed="1.900000"/>
+</test>
+<test id="s1-s1-t2" name="Wrong Password Shows Error" line="15">
+<kw name="Login With">
+<arg>parth</arg>
+<arg>wrong</arg>
+<kw name="Element Should Contain" owner="SeleniumLibrary">
+<arg>id:error</arg>
+<arg>Invalid</arg>
+<msg time="2026-12-09T12:00:04.100000" level="FAIL">Element 'id:error' should have contained text 'Invalid' but its text was ''.</msg>
+<status status="FAIL" start="2026-12-09T12:00:03.500000" elapsed="0.600000">Element 'id:error' should have contained text 'Invalid' but its text was ''.</status>
+</kw>
+<status status="FAIL" start="2026-12-09T12:00:03.000000" elapsed="1.100000">Element 'id:error' should have contained text 'Invalid' but its text was ''.</status>
+</kw>
+<tag>Critical</tag>
+<status status="FAIL" start="2026-12-09T12:00:03.000000" elapsed="1.200000">Element 'id:error' should have contained text 'Invalid' but its text was ''.</status>
+</test>
+<test id="s1-s1-t3" name="Remember Me" line="22">
+<status status="SKIP" start="2026-12-09T12:00:04.300000" elapsed="0.000000">Skipped with --skip.</status>
+</test>
+<status status="FAIL" start="2026-12-09T12:00:00.900000" elapsed="3.500000"/>
+</suite>
+<status status="FAIL" start="2026-12-09T12:00:00.800000" elapsed="3.700000"/>
+</suite>
+</robot>

@@ -1792,6 +1792,50 @@ being tapped (read again, never tapped blindly); a secret echoed on screen (scre
   accessibility labels better than XPath for both tests and users?
 - How would you test an Appium-based tool without an emulator?
 
+## QA5a: results from Java and Python test tools
+
+**What.** FORGE imports JUnit XML, TestNG and Robot Framework results, and `forge-agent suite`
+runs a Maven, Gradle, pytest or Robot suite and packs the result files for that import.
+
+**Why.** Most real automation already exists as Selenium/TestNG, JUnit, pytest or Robot suites.
+Taking their results in, rather than asking for rewrites, makes FORGE useful on day one for a
+team that already tests.
+
+**How.**
+- `testforge/xunit/report.py` recognises the format by its root element (`testsuites` or
+  `testsuite`, `testng-results`, `robot`) and turns each test into the same `ParsedTest` row the
+  Playwright import uses, so storing, grouping, drafts and flaky detection are shared.
+- Failures are located from the test's own stack frame (`at com.shop.CheckoutTest.appliesCoupon
+  (CheckoutTest.java:6)` or pytest's `tests/test_login.py:18:`), so one broken page that fails
+  many tests becomes one draft.
+- `forge_agent/suites.py` builds the tool command (wrapper first), records the start time, runs
+  it, and keeps only result files modified after the start.
+
+**Concepts.** JUnit XML as the de facto results format; Surefire per-class reports and rerun
+elements; TestNG configuration methods and why a failed `@BeforeMethod` skips tests; Robot
+keywords and long names; XML external entities (XXE) and billion-laughs attacks, and why we
+refuse DTDs; file modification times as a freshness check.
+
+**Testing.** Hand-written fixtures for each format (shapes from the published schemas), plus one
+real Surefire report from a real Maven + JUnit 5 run. The API is tested on Postgres. The agent's
+`suite` command is tested with a fake runner and with a real pytest run through the CLI.
+
+**Failure modes.** A file that is not a result file (named in a warning when inside a ZIP,
+refused alone); a DTD (refused); stale reports from an earlier build (not packed); a build that
+does not compile (no result files, exit 2 with a hint); one result file over 20 MB (left out and
+named).
+
+**Exercises.**
+1. Run `forge-agent suite pytest` on a project with one failing test, import the ZIP, and read
+   the draft. What command does it give to rerun the test?
+2. Why would importing `system-out` be risky? Find something sensitive in a real Surefire file.
+3. Make a TestNG `@BeforeMethod` fail and import the result. Which tests are skipped and why is
+   the setup failure kept?
+
+**Interview questions.**
+- What is JUnit XML, and why can tools as different as pytest and Maven both produce it?
+- What is an XXE attack, and how do you parse untrusted XML safely in Python?
+- How would you tell a flaky test from a real failure using only result files?
 ## Live model list (ADR 0039)
 
 - **What:** picking a provider fills the form; the key unlocks a dropdown of real model ids.
