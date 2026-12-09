@@ -277,6 +277,7 @@ def _text_of(name: str, data: bytes) -> str:
         if ext in ("xlsx", "xlsm"):
             from openpyxl import load_workbook
 
+            _check_zip(data)
             wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
             parts = []
             for ws in wb.worksheets:

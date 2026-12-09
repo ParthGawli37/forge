@@ -160,7 +160,7 @@ test('account fits the screen', async ({ page }, info) => {
 })
 
 test('HUD quick actions fit the screen', async ({ page }, info) => {
-  await page.goto(`/w/${data().ws}`)
+  await page.goto(`/w/${data().ws}/dashboard`)
   await page.getByRole('button', { name: 'Open quick actions' }).click()
   const items = page.getByRole('menuitem')
   await expect(items).toHaveCount(5)

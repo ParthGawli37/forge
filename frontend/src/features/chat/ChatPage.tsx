@@ -483,7 +483,7 @@ function ChatItem({
     return (
       <div className={item.error && item.error !== 'agent_offline' ? 'bubble assistant warn' : 'bubble assistant'}>
         <p>{item.text}</p>
-        {item.error === 'no_model' && <Link to="../models">Connect a model</Link>}
+        {item.error === 'no_model' && <Link to="models">Connect a model</Link>}
         {item.error && item.error !== 'no_model' && item.error !== 'provider' && item.error !== 'agent_offline' && (
           <small className="muted">Tool call problem: {item.error}</small>
         )}
