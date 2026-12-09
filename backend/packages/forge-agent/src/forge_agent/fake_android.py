@@ -185,7 +185,8 @@ class FakeApp:
         values = {
             "class": node.cls,
             "resource-id": node.resource_id,
-            "content-desc": node.desc,
+            # like UiAutomator2, a missing label comes back as the string "null"
+            "content-desc": node.desc or "null",
             "text": node.text,
             "focused": str(element == self.focused).lower(),
         }

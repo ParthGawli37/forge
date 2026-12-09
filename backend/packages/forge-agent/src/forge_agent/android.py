@@ -150,7 +150,10 @@ class AndroidDriver:
             ("content-desc", node.desc),
             ("text", node.text),
         ):
-            if (self.session.attribute(ids[0], name) or "") != expected:
+            value = self.session.attribute(ids[0], name) or ""
+            if value == "null" and not expected:  # UiAutomator2 sends a missing label as "null"
+                value = ""
+            if value != expected:
                 raise _Moved
         x, y, width, height = self.session.rect(ids[0])
         left, top, right, bottom = node.bounds

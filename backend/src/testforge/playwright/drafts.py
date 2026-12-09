@@ -51,8 +51,8 @@ def error_kind(message: str, final_status: str) -> str:
     """Timeout, Navigation, Assertion or Error, from the first error line (expect() wins)."""
     line = first_line(message).lower()
     text = message.lower()
-    if "expect(" in line:
-        return "Assertion"
+    if "expect(" in line or "assertionerror" in line or " should " in f" {line} ":
+        return "Assertion"  # also Java/Python AssertionError and Robot "... should ..." (QA5)
     if final_status == "timedOut" or "timeout" in line or "timed out" in line:
         return "Timeout"
     if "net::" in text or "navigation" in line or "page.goto" in line:

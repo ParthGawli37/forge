@@ -210,3 +210,13 @@ def test_a_real_surefire_report() -> None:
     failed = report.tests[0]
     assert failed.error is not None and failed.error.location == "CheckoutTest.java:6"
     assert failed.error.message == "total after coupon ==> expected: <90> but was: <100>"
+
+
+def test_python_and_robot_assertions_are_named_as_such() -> None:
+    assert drafts.error_kind("AssertionError: assert 'Welcome' in 'Invalid'", "failed") == (
+        "Assertion"
+    )
+    assert drafts.error_kind("Element 'id:error' should have contained text", "failed") == (
+        "Assertion"
+    )
+    assert drafts.error_kind("Connection refused", "failed") == "Error"

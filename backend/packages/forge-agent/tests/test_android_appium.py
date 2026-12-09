@@ -41,6 +41,9 @@ class FakeAppium:
         if path == "/session" and method == "POST":
             if self.fail_session:
                 return 500, {"error": "session not created", "message": "Could not find a device"}
+            if body["capabilities"]["alwaysMatch"].get("appium:appPackage") == "com.hidden":
+                message = "Unable to resolve the launchable activity of 'com.hidden'"
+                return 500, {"error": "session not created", "message": message}
             self.caps = body["capabilities"]["alwaysMatch"]
             return 200, {"sessionId": "s/1", "capabilities": self.caps}
         m = re.match(r"^/session/s%2F1(/.*)?$", path)
@@ -182,6 +185,13 @@ def test_appium_errors_are_readable(appium: tuple[FakeAppium, str]) -> None:
     with pytest.raises(AppiumError, match="http"):
         AppiumSession("file:///etc/passwd")
     assert server_status(url)["build"]["version"] == "2.19.0"
+
+
+def test_an_app_without_a_launcher_entry_gets_a_hint(appium: tuple[FakeAppium, str]) -> None:
+    """BlueStacks hides Settings from the launcher (seen live on 9 Dec)."""
+    _fake, url = appium
+    with pytest.raises(AppiumError, match=r"no launcher entry.*com\.android\.settings/\.Settings"):
+        AppiumSession(url, Target(device="127.0.0.1:5555", app="com.hidden"))
 
 
 SCENARIO = """scenario: Sign in on the demo app
