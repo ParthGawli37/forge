@@ -19,17 +19,35 @@ DEFAULT_TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 MAX_ERROR_TEXT = 300
 
 
-def _message(response: httpx.Response) -> str:
+def _secrets(headers: Mapping[str, str]) -> list[str]:
+    """Credentials sent in this request, so an error that echoes one can be scrubbed."""
+    found = []
+    for name, value in headers.items():
+        if name.lower() in ("authorization", "x-api-key", "api-key"):
+            secret = value.removeprefix("Bearer ").strip()
+            if len(secret) >= 4:
+                found.append(secret)
+    return found
+
+
+def _message(response: httpx.Response, secrets: list[str]) -> str:
+    """The provider's error text with any sent credential replaced, then shortened (scrubbing
+    first, so a cut can't leave part of a key behind)."""
     try:
         body = response.json()
     except ValueError:
-        return response.text[:MAX_ERROR_TEXT] or response.reason_phrase
-    error = body.get("error") if isinstance(body, dict) else None
-    if isinstance(error, dict):
-        return str(error.get("message") or error)[:MAX_ERROR_TEXT]
-    if isinstance(error, str):
-        return error[:MAX_ERROR_TEXT]
-    return str(body)[:MAX_ERROR_TEXT]
+        text = response.text or response.reason_phrase
+    else:
+        error = body.get("error") if isinstance(body, dict) else None
+        if isinstance(error, dict):
+            text = str(error.get("message") or error)
+        elif isinstance(error, str):
+            text = error
+        else:
+            text = str(body)
+    for secret in secrets:
+        text = text.replace(secret, "[key]")
+    return text[:MAX_ERROR_TEXT]
 
 
 async def request_json(
@@ -50,16 +68,21 @@ async def request_json(
             provider, f"Couldn't reach the provider ({type(exc).__name__})."
         ) from None
     status = response.status_code
+    secrets = _secrets(headers)
     if status in (401, 403):
-        raise ProviderAuthError(provider, f"The key was refused: {_message(response)}")
+        raise ProviderAuthError(provider, f"The key was refused: {_message(response, secrets)}")
     if status == 429:
         retry = response.headers.get("retry-after")
         seconds = float(retry) if retry and retry.replace(".", "", 1).isdigit() else None
-        raise ProviderRateLimitError(provider, f"Rate limited: {_message(response)}", seconds)
+        raise ProviderRateLimitError(
+            provider, f"Rate limited: {_message(response, secrets)}", seconds
+        )
     if status >= 500:
-        raise ProviderUnavailableError(provider, f"Provider error {status}: {_message(response)}")
+        raise ProviderUnavailableError(
+            provider, f"Provider error {status}: {_message(response, secrets)}"
+        )
     if status >= 300:
-        raise ProviderError(provider, f"Request refused ({status}): {_message(response)}")
+        raise ProviderError(provider, f"Request refused ({status}): {_message(response, secrets)}")
     try:
         return response.json()
     except ValueError:

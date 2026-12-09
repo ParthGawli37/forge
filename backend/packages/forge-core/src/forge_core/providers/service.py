@@ -171,7 +171,7 @@ async def create_connection(
         kind=spec.id,
         label=await _check_label(db, workspace_id, label),
         base_url=url,
-        model=_check_model(model),
+        model=_check_model(_model_id(spec, model.strip())),
     )
     if api_key and api_key.strip():
         conn.encrypted_key, conn.key_hint = _seal_key(settings, workspace_id, api_key)
@@ -203,7 +203,7 @@ async def update_connection(
     if label is not None:
         conn.label = await _check_label(db, workspace_id, label, exclude=conn.id)
     if model is not None:
-        conn.model = _check_model(model)
+        conn.model = _check_model(_model_id(spec, model.strip()))
     if base_url is not None:
         if not spec.base_url_editable:
             raise InvalidError(f"The address of {spec.label} can't be changed.")
@@ -327,12 +327,10 @@ async def check_connection(
     models: Sequence[ModelInfo] = []
     provider = await build_provider(conn, settings)
     try:
-        models = await provider.list_models()
+        models = await _listed(catalog.kind(conn.kind), provider)
         conn.last_status, conn.last_error = "ok", None
     except ProviderError as exc:
         conn.last_status, conn.last_error = "failed", str(exc)[:300]
-    finally:
-        await _close(provider)
     conn.last_checked_at = datetime.now(UTC)
     await db.commit()
     await db.refresh(conn)

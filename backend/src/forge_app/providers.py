@@ -280,10 +280,8 @@ async def preview_models(
             settings, kind=body.kind, base_url=body.base_url, api_key=body.api_key
         )
     except ProviderError as exc:
-        reason = str(exc)
-        if body.api_key and body.api_key.strip():
-            reason = reason.replace(body.api_key.strip(), "[key]")
-        return ModelsRead(ok=False, models=[], error=reason[:300])
+        # the adapter already replaced any echoed key with [key] before shortening the text
+        return ModelsRead(ok=False, models=[], error=str(exc)[:300])
     return ModelsRead(
         ok=True,
         models=[ModelOption(id=m.id, label=m.display_name or m.id) for m in models[:MAX_LISTED]],

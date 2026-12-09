@@ -294,6 +294,8 @@ async def test_the_form_lists_live_models_without_saving_the_key(
                                             "base_url": "http://169.254.169.254/v1"})  # fmt: skip
     assert meta.status_code == 422
     assert await db.scalar(text("SELECT count(*) FROM core_provider_connections")) == 0
+    saved = await _connect(ada, ws, kind="gemini", label="G", model="models/gemini-2.5-pro")
+    assert saved["model"] == "gemini-2.5-pro"  # stored as the chat endpoint expects
 
     bo = await register_actor(app, "Bo")
     await ada.client.post(f"{ws}/members", json={"email": bo.email})
@@ -307,7 +309,7 @@ async def test_a_refusal_never_echoes_the_key(app: FastAPI) -> None:
         client_factory=fake_catalogs(calls), resolver=fake_dns,
     )  # fmt: skip
     ada, ws = await _owner(app)
-    leaky = KEY + "-x"  # the fake echoes the key it was sent, as a careless provider might
+    leaky = KEY + "-x" * 200  # echoed past the 300-character cut, as a careless provider might
     got = (await ada.client.post(f"{ws}/providers/models",
                                  json={"kind": "nvidia", "api_key": leaky})).json()  # fmt: skip
     assert got["ok"] is False and leaky not in got["error"] and "[key]" in got["error"]

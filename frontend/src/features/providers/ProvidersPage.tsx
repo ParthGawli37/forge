@@ -118,6 +118,7 @@ export function ProvidersPage() {
                 value={chosen?.id ?? ''}
                 onChange={(e) => {
                   setKind(e.target.value)
+                  setApiKey('') // a key is never sent to a different provider
                   setLabelEdit(null)
                   setBaseUrlEdit(null)
                   setModel('')
