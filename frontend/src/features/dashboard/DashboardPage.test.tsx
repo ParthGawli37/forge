@@ -38,7 +38,7 @@ const progress = {
 describe('mission control', () => {
   it('lands on the dashboard with totals, readiness, missions and the projects panel', async () => {
     api()
-    renderAt(`/w/${WS}`)
+    renderAt(`/w/${WS}/dashboard`)
     expect(await screen.findByText('Mission control', { selector: '.eyebrow' })).toBeDefined()
     expect(screen.getByRole('heading', { name: 'Projects' })).toBeDefined()
     await waitFor(() => expect(screen.getByRole('img', { name: '67% of active test cases are ready' })).toBeDefined())
@@ -58,7 +58,7 @@ describe('mission control', () => {
 
   it('opens the command palette with Ctrl+K and jumps to a new test case', async () => {
     api()
-    const { router } = renderAt(`/w/${WS}`)
+    const { router } = renderAt(`/w/${WS}/dashboard`)
     const user = userEvent.setup()
     await screen.findByRole('link', { name: 'Checkout' })
     await user.keyboard('{Control>}k{/Control}')
@@ -71,7 +71,7 @@ describe('mission control', () => {
 
   it('opens bug capture with paste or pick when screen capture is unavailable', async () => {
     api()
-    renderAt(`/w/${WS}`)
+    renderAt(`/w/${WS}/dashboard`)
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Capture a screenshot for a bug report' }))
     expect(await screen.findByRole('heading', { name: 'Bug capture' })).toBeDefined()
@@ -82,7 +82,7 @@ describe('mission control', () => {
   it('offers HUD quick actions in a radial menu that Escape closes', async () => {
     localStorage.removeItem('forge:hud')
     api()
-    const { router } = renderAt(`/w/${WS}`)
+    const { router } = renderAt(`/w/${WS}/dashboard`)
     const user = userEvent.setup()
     await screen.findByRole('link', { name: 'Checkout' })
     await user.click(screen.getByRole('button', { name: 'Open quick actions' }))
@@ -101,7 +101,7 @@ describe('mission control', () => {
   it('remembers when HUD mode is turned off', async () => {
     localStorage.removeItem('forge:hud')
     api()
-    renderAt(`/w/${WS}`)
+    renderAt(`/w/${WS}/dashboard`)
     const user = userEvent.setup()
     const toggle = await screen.findByRole('button', { name: /HUD mode on/ })
     expect(toggle.getAttribute('aria-pressed')).toBe('true')
@@ -115,7 +115,7 @@ describe('mission control', () => {
   it('shows XP, level, streak and badge progress from the server and celebrates new badges once', async () => {
     localStorage.removeItem(`forge:achievements:${me.id}`)
     api()
-    renderAt(`/w/${WS}`)
+    renderAt(`/w/${WS}/dashboard`)
     expect(await screen.findByText('Level 2 · 85 XP')).toBeDefined()
     expect(screen.getByText('4-day streak', { exact: false })).toBeDefined()
     expect(screen.getByText('115 XP to level 3', { exact: false })).toBeDefined()

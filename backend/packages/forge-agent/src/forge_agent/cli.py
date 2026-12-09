@@ -8,6 +8,7 @@ Exit codes: 0 passed, 1 a step failed, 2 the scenario or the command is wrong.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -95,6 +96,14 @@ def _parser() -> argparse.ArgumentParser:
     suite.add_argument("--dir", type=Path, default=Path(), help="project folder (default: here)")
     suite.add_argument("--out", type=Path, default=None, help="report folder")
     suite.add_argument("args", nargs="*", help="after --, passed to the tool")
+
+    link = sub.add_parser("connect", help="let FORGE's chat drive browsers and apps here")
+    link.add_argument("--server", default="http://localhost:8080", help="FORGE's address")
+    link.add_argument(
+        "--token", default=None, help="from 'Connect your PC' in the chat (or FORGE_AGENT_TOKEN)"
+    )
+    link.add_argument("--appium", default=DEFAULT_SERVER, metavar="URL")
+    link.add_argument("--out", type=Path, default=None, help="report folder")
     return parser
 
 
@@ -141,6 +150,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "run":
             return _run(args)
+        if args.command == "connect":
+            from forge_agent.link import connect
+
+            token = args.token or os.environ.get("FORGE_AGENT_TOKEN", "")
+            if not token:
+                print("Give --token (from 'Connect your PC' in FORGE's chat).", file=sys.stderr)
+                return 2
+            return connect(args.server, token, args.out, args.appium)
         if args.command == "inspect":
             return _inspect(args)
         if args.command == "devices":

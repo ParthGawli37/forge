@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     # Allow provider addresses on private networks or this machine (Ollama, LM Studio).
     # Unset: allowed when ENVIRONMENT=local, refused otherwise.
     allow_private_provider_urls: bool | None = None
+    # Signs the token that pairs forge-agent on the tester's computer with a workspace. Unset:
+    # derived from PROVIDER_KEYS_ENCRYPTION_KEY, or random per start (re-pair after a restart).
+    agent_link_secret: SecretStr | None = None
 
     @field_validator("database_url", "migration_database_url")
     @classmethod
