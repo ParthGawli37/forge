@@ -1,5 +1,23 @@
 # Daily progress
 
+## 2026-12-09
+
+- QA5a (ADR 0038): FORGE now takes results from Java and Python tools. Test runs > Import results
+  > Java and Python test results reads JUnit XML (Maven, Gradle, pytest), TestNG
+  `testng-results.xml` and Robot Framework `output.xml`, alone or zipped, through the same
+  pipeline as Playwright: a completed run, flaky tests from Surefire reruns, and one draft defect
+  per distinct failure with the command that runs that test again. `forge-agent suite maven`
+  (or `gradle`, `pytest`, `robot`) runs the project's own suite and packs only the result files
+  it wrote. Tried with a real Maven + JUnit 5 project. Export to code is QA5b.
+- QA4 live on BlueStacks (Parth's PC): connect, Appium session, launch, reading the screen and
+  scroll to worked on the real device. Two fixes from it: UiAutomator2 returns a missing label as
+  the string "null", which made every tap on a row without a label refuse as "kept changing"
+  (the fake app now answers the same way, so the tests catch it); and an app hidden from the
+  launcher (BlueStacks Settings) now gets a hint to name its activity.
+- QA4 merged (PR 45). Appium 3.9.1 and UiAutomator2 were already on Parth's PC and pass
+  `appium driver doctor`; forge-agent there is on the merged version. The live BlueStacks run
+  waits for BlueStacks to be open with ADB on.
+
 ## 2026-12-08
 
 - QA4 (ADR 0037): the agent drives Android apps. `forge-agent run x.forge --android` talks to

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testng-results ignored="0" total="4" passed="2" failed="1" skipped="1">
+  <reporter-output>
+  </reporter-output>
+  <suite started-at="2026-12-09T09:00:01 IST" name="Regression" finished-at="2026-12-09T09:00:09 IST" duration-ms="8012">
+    <groups>
+    </groups>
+    <test started-at="2026-12-09T09:00:01 IST" name="Bills" finished-at="2026-12-09T09:00:09 IST" duration-ms="8012">
+      <class name="com.tick.BillsTest">
+        <test-method is-config="true" signature="setUp()[pri:0, instance:com.tick.BillsTest@1]" name="setUp" started-at="2026-12-09T09:00:01 IST" finished-at="2026-12-09T09:00:02 IST" duration-ms="980" status="PASS">
+        </test-method>
+        <test-method signature="viewsOwnBills()[pri:0, instance:com.tick.BillsTest@1]" name="viewsOwnBills" started-at="2026-12-09T09:00:02 IST" finished-at="2026-12-09T09:00:04 IST" duration-ms="2011" status="PASS">
+        </test-method>
+        <test-method signature="reconcilesBankLine()[pri:0, instance:com.tick.BillsTest@1]" name="reconcilesBankLine" started-at="2026-12-09T09:00:04 IST" finished-at="2026-12-09T09:00:07 IST" duration-ms="3120" status="FAIL">
+          <exception class="org.openqa.selenium.NoSuchElementException">
+            <message>
+              <![CDATA[no such element: Unable to locate element: {"method":"css selector","selector":"#reconcile"}]]>
+            </message>
+            <full-stacktrace>
+              <![CDATA[org.openqa.selenium.NoSuchElementException: no such element
+	at com.tick.BillsTest.reconcilesBankLine(BillsTest.java:88)]]>
+            </full-stacktrace>
+          </exception>
+        </test-method>
+        <test-method signature="unreconciles()[pri:0, instance:com.tick.BillsTest@1]" name="unreconciles" started-at="2026-12-09T09:00:07 IST" finished-at="2026-12-09T09:00:07 IST" duration-ms="0" status="SKIP">
+        </test-method>
+        <test-method signature="auditTrail()[pri:0, instance:com.tick.BillsTest@1]" name="auditTrail" started-at="2026-12-09T09:00:07 IST" finished-at="2026-12-09T09:00:09 IST" duration-ms="1901" status="PASS">
+        </test-method>
+      </class>
+    </test>
+  </suite>
+</testng-results>

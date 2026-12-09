@@ -91,6 +91,24 @@ reset, and a screenshot is skipped when a secret is readable on screen (checked 
 after the capture, also when it is spread over several boxes). `inspect` saves the screen as it
 is, so clear any personal or secret values from it first.
 
+## Java and Python suites (Maven, Gradle, pytest, Robot Framework)
+
+Already have Selenium/TestNG, JUnit, pytest or Robot tests? Run them through the agent and it
+packs their results for FORGE:
+
+```bash
+forge-agent suite maven --dir C:\work\shop            # mvn -B test (mvnw if the project has it)
+forge-agent suite maven --dir shop -- test -Dtest=LoginTest
+forge-agent suite gradle --dir shop                    # gradlew test
+forge-agent suite pytest --dir shop -- tests/ui -q     # adds --junitxml
+forge-agent suite robot --dir shop -- tests            # writes output.xml only
+```
+
+Everything after `--` goes to the tool and replaces its default goal or target. Only result
+files written by this run are packed, into `forge-results.zip` in the report folder. Import it
+in FORGE under Test runs > Import results > Java and Python test results. Result files from any
+other run (CI, your IDE) can be imported the same way, without the agent.
+
 ## Send results to FORGE
 
 ```bash

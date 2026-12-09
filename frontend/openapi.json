@@ -493,6 +493,40 @@
         "title": "Body_import_playwright_api_v1_w__workspace_id__projects__project_id__imports_playwright_post",
         "type": "object"
       },
+      "Body_import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post": {
+        "properties": {
+          "build_label": {
+            "default": "",
+            "maxLength": 100,
+            "title": "Build Label",
+            "type": "string"
+          },
+          "environment": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Environment",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "JUnit XML, TestNG testng-results.xml or Robot Framework output.xml, or a ZIP of them (20 MB)",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "run_name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Run Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post",
+        "type": "object"
+      },
       "Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post": {
         "properties": {
           "file": {
@@ -8805,6 +8839,80 @@
         "summary": "Preview Import",
         "tags": [
           "transfer"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/projects/{project_id}/imports/xunit": {
+      "post": {
+        "description": "Results from Java and Python tools (Maven, Gradle, pytest, TestNG, Robot Framework)\nbecome a completed test run; each distinct failure becomes a draft defect.",
+        "operationId": "import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_xunit_api_v1_w__workspace_id__projects__project_id__imports_xunit_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRead"
+                }
+              }
+            },
+            "description": "This file was imported before"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Xunit",
+        "tags": [
+          "playwright"
         ]
       }
     },

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="3" time="1.532" timestamp="2026-12-09T11:02:10.123456+05:30" hostname="parth-pc"><testcase classname="tests.test_login" name="test_login_ok" time="0.410" /><testcase classname="tests.test_login" name="test_login_wrong_password" time="0.902"><failure message="AssertionError: assert 'Welcome' in 'Invalid credentials'">def test_login_wrong_password(page):
+&gt;       assert "Welcome" in page.text
+E       AssertionError: assert 'Welcome' in 'Invalid credentials'
+
+tests/test_login.py:18: AssertionError</failure></testcase><testcase classname="tests.test_login" name="test_logout[chromium]" time="0.220" /></testsuite></testsuites>

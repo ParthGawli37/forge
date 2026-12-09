@@ -119,6 +119,23 @@ def server_status(server: str, timeout: float = 5) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+_NO_LAUNCHER = ("launchable activity", "no activity found", "cannot be launched")
+
+
+def _launcher_hint(exc: AppiumError, app: str | None) -> AppiumError:
+    """Some apps have no launcher entry (BlueStacks hides Settings), so Appium can't find the
+    activity to start: say how to name it instead of passing the raw error on."""
+    text = str(exc).lower()
+    if not app or "/" in app or not any(hint in text for hint in _NO_LAUNCHER):
+        return exc
+    return AppiumError(
+        f"{app} has no launcher entry on this device, so give the screen to open as "
+        "package/activity, for example com.android.settings/.Settings. "
+        f"Appium said: {exc}",
+        exc.code,
+    )
+
+
 class AppiumSession:
     """One Appium session; implements ``forge_agent.android.AndroidSession``."""
 
@@ -135,7 +152,10 @@ class AppiumSession:
         body = {
             "capabilities": {"alwaysMatch": capabilities(target or Target()), "firstMatch": [{}]}
         }
-        answer = _request(self._server + "/session", "POST", body, start_timeout)
+        try:
+            answer = _request(self._server + "/session", "POST", body, start_timeout)
+        except AppiumError as exc:
+            raise _launcher_hint(exc, (target or Target()).app) from None
         value = answer.get("value")
         session_id = value.get("sessionId") if isinstance(value, dict) else None
         session_id = session_id or answer.get("sessionId")
@@ -212,8 +232,11 @@ class AppiumSession:
         if activity:
             component = f"{package}/{activity}"
             self._mobile("startActivity", {"intent": component, "wait": True})
-        else:
+            return
+        try:
             self._mobile("activateApp", {"appId": package})
+        except AppiumError as exc:
+            raise _launcher_hint(exc, package) from None
 
     def deep_link(self, url: str) -> None:
         self._mobile("deepLink", {"url": url})
