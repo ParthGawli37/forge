@@ -232,6 +232,11 @@ def test_odd_durations_never_break_the_import() -> None:
         parse(huge)
     with pytest.raises(ReportError, match="too large to be right"):
         parse(huge.replace(b"3000000", b"1e308"))
+    testng = b"""<testng-results><suite name="S"><test name="T"><class name="a.B">
+    <test-method name="t" status="PASS" duration-ms="2147483648"/></class></test></suite>
+    </testng-results>"""
+    with pytest.raises(ReportError, match="too large to be right"):
+        parse(testng)
     many = b'<testsuite name="s">' + b'<testcase classname="A" name="a" time="2000000"/>' * 2
     report = parse(many + b"</testsuite>")
     assert report.duration_ms is None and "too large to store" in report.warnings[0]

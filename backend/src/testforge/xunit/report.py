@@ -220,6 +220,12 @@ def _junit(root: Element, out: list[ParsedTest]) -> datetime | None:
 # ---------- TestNG ----------
 
 
+def _testng_ms(value: str | None) -> int:
+    """TestNG writes milliseconds; checked against the column like every other time."""
+    text = (value or "").strip()
+    return _seconds_ms(str(int(text) / 1000)) if text.isdigit() and len(text) < 300 else 0
+
+
 def _testng(root: Element, out: list[ParsedTest]) -> datetime | None:
     started = None
     for suite in root.iter():
@@ -258,7 +264,7 @@ def _testng(root: Element, out: list[ParsedTest]) -> datetime | None:
                             file=class_name,
                             line=None,
                             status=status,
-                            duration_ms=_int(method.get("duration-ms")) or 0,
+                            duration_ms=_testng_ms(method.get("duration-ms")),
                             error=error,
                         )
                     )
