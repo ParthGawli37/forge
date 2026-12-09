@@ -1,5 +1,12 @@
 # Daily progress
 
+## 2026-12-09
+
+- Models page (ADR 0039): choosing a provider fills the name and address; entering the key
+  loads that provider's models into a dropdown through a new server endpoint (the key stays on
+  the server side). Works for Anthropic, OpenAI, Gemini, Groq, OpenRouter, NVIDIA NIM and Ollama;
+  typing a model id remains the fallback. Saved connections can switch model after a check.
+
 ## 2026-12-08
 
 - QA4 (ADR 0037): the agent drives Android apps. `forge-agent run x.forge --android` talks to

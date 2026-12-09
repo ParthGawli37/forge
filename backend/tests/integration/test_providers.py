@@ -210,3 +210,104 @@ async def test_keys_cannot_be_saved_without_an_encryption_key(app: FastAPI) -> N
     refused = await _post(ada, ws, kind="openai", label="G", model="m", api_key=KEY)
     assert refused.status_code == 422 and "PROVIDER_KEYS_ENCRYPTION_KEY" in refused.text
     assert (await ada.client.get(f"{ws}/providers")).json()["keys_can_be_saved"] is False
+
+
+def fake_catalogs(calls: list[httpx.Request]) -> Callable[[], httpx.AsyncClient]:
+    """Each provider's list-models answer, in the shape its documentation gives."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        host, path = request.url.host, request.url.path
+        if host == "api.anthropic.com" and path == "/v1/models":
+            return httpx.Response(
+                200,
+                json={"data": [{"id": "claude-sonnet-5-5", "display_name": "Claude Sonnet 5.5"}]},
+            )
+        if host == "generativelanguage.googleapis.com":
+            return httpx.Response(
+                200,
+                json={"data": [{"id": "models/gemini-2.5-flash"}, {"id": "models/gemini-2.5-pro"}]},
+            )
+        if host == "integrate.api.nvidia.com" and path == "/v1/models":
+            if request.headers.get("authorization") != f"Bearer {KEY}":
+                sent = request.headers.get("authorization", "").removeprefix("Bearer ")
+                return httpx.Response(401, json={"error": {"message": f"Bad key: {sent}"}})
+            return httpx.Response(
+                200,
+                json={
+                    "data": [
+                        {"id": "nvidia/llama-3.3-nemotron"},
+                        {"id": "meta/llama-3.3-70b-instruct"},
+                        {"id": "meta/llama-3.3-70b-instruct"},
+                    ]
+                },
+            )
+        if host == "localhost" and path == "/v1/models":
+            return httpx.Response(200, json={"data": [{"id": "llama3.2:latest"}]})
+        return httpx.Response(200, json={"data": [{"id": f"{host}-model"}]})
+
+    return lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+async def test_the_form_lists_live_models_without_saving_the_key(
+    app: FastAPI, db: AsyncSession
+) -> None:
+    """ADR 0039: pick a provider, enter a key, and the server fetches that provider's models."""
+    calls: list[httpx.Request] = []
+    use(app, calls)
+    app.state.provider_settings = ProviderSettings(
+        box=SecretBox.from_config(ENCRYPTION_KEY), allow_private=True,
+        client_factory=fake_catalogs(calls), resolver=fake_dns,
+    )  # fmt: skip
+    ada, ws = await _owner(app)
+    url = f"{ws}/providers/models"
+
+    nvidia = (await ada.client.post(url, json={"kind": "nvidia", "api_key": KEY})).json()
+    assert nvidia["ok"] is True
+    assert [m["id"] for m in nvidia["models"]] == [
+        "meta/llama-3.3-70b-instruct",
+        "nvidia/llama-3.3-nemotron",
+    ]  # sorted, no duplicates
+    assert str(calls[-1].url) == "https://integrate.api.nvidia.com/v1/models"
+    assert calls[-1].headers["authorization"] == f"Bearer {KEY}"
+    # a base URL sent for a fixed-address provider is ignored: no way to aim the key elsewhere
+    await ada.client.post(url, json={"kind": "nvidia", "api_key": KEY,
+                                     "base_url": "https://evil.example/v1"})  # fmt: skip
+    assert calls[-1].url.host == "integrate.api.nvidia.com"
+
+    claude = (await ada.client.post(url, json={"kind": "anthropic", "api_key": KEY})).json()
+    assert claude["models"] == [{"id": "claude-sonnet-5-5", "label": "Claude Sonnet 5.5"}]
+    assert calls[-1].url.params["limit"] == "1000" and calls[-1].headers["x-api-key"] == KEY
+    gemini = (await ada.client.post(url, json={"kind": "gemini", "api_key": KEY})).json()
+    assert [m["id"] for m in gemini["models"]] == ["gemini-2.5-flash", "gemini-2.5-pro"]
+    for kind in ("openai", "groq", "openrouter"):
+        listed = (await ada.client.post(url, json={"kind": kind, "api_key": KEY})).json()
+        assert listed["ok"] is True and len(listed["models"]) == 1, kind
+    ollama = (await ada.client.post(url, json={"kind": "ollama"})).json()  # no key needed
+    assert ollama["models"] == [{"id": "llama3.2:latest", "label": "llama3.2:latest"}]
+
+    wrong = (await ada.client.post(url, json={"kind": "nvidia", "api_key": "nvapi-wrong"})).json()
+    assert wrong["ok"] is False and wrong["models"] == [] and "key was refused" in wrong["error"]
+    no_key = await ada.client.post(url, json={"kind": "groq"})
+    assert no_key.status_code == 422 and "needs an API key" in no_key.text
+    meta = await ada.client.post(url, json={"kind": "custom",
+                                            "base_url": "http://169.254.169.254/v1"})  # fmt: skip
+    assert meta.status_code == 422
+    assert await db.scalar(text("SELECT count(*) FROM core_provider_connections")) == 0
+
+    bo = await register_actor(app, "Bo")
+    await ada.client.post(f"{ws}/members", json={"email": bo.email})
+    assert (await bo.client.post(url, json={"kind": "ollama"})).status_code == 403
+
+
+async def test_a_refusal_never_echoes_the_key(app: FastAPI) -> None:
+    calls: list[httpx.Request] = []
+    app.state.provider_settings = ProviderSettings(
+        box=SecretBox.from_config(ENCRYPTION_KEY), allow_private=True,
+        client_factory=fake_catalogs(calls), resolver=fake_dns,
+    )  # fmt: skip
+    ada, ws = await _owner(app)
+    leaky = KEY + "-x"  # the fake echoes the key it was sent, as a careless provider might
+    got = (await ada.client.post(f"{ws}/providers/models",
+                                 json={"kind": "nvidia", "api_key": leaky})).json()  # fmt: skip
+    assert got["ok"] is False and leaky not in got["error"] and "[key]" in got["error"]

@@ -1791,3 +1791,20 @@ being tapped (read again, never tapped blindly); a secret echoed on screen (scre
 - How do you choose a locator strategy for a native Android element, and why are
   accessibility labels better than XPath for both tests and users?
 - How would you test an Appium-based tool without an emulator?
+
+## Live model list (ADR 0039)
+
+- **What:** picking a provider fills the form; the key unlocks a dropdown of real model ids.
+- **Why:** model ids are long and easy to mistype; the provider already publishes them.
+- **How:** the browser posts kind + key to `/providers/models`; the server builds the same
+  adapter it uses for chats, calls `GET /models` (Anthropic `GET /v1/models?limit=1000`), and
+  returns sorted ids. The form debounces (600 ms) so typing a key sends one request, not twenty.
+- **Concepts:** backend-for-frontend proxy (keys never touch provider CORS from the browser),
+  SSRF guard reuse, debouncing, derived state (name follows the provider until edited, no effect).
+- **Testing:** httpx `MockTransport` fakes each provider's response shape; vitest mocks the API.
+- **Failure modes:** wrong key (shown, typing still allowed), rate limit (429), local Ollama
+  unreachable from a container (`ALLOW_PRIVATE_PROVIDER_URLS`, address `host.docker.internal`).
+- **Exercise:** show each model's context window where the provider returns it.
+- **Interview question:** why proxy a list call through your server instead of calling the
+  provider from the browser? (Key exposure, CORS, SSRF and logging control.)
+

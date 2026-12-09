@@ -234,6 +234,17 @@ async def delete_connection(
     await db.commit()
 
 
+def _adapter(
+    spec: catalog.ProviderKind, url: str, key: str | None, settings: ProviderSettings
+) -> ModelProvider:
+    client = settings.client_factory()
+    if spec.protocol == "anthropic":
+        return AnthropicProvider(key or "", base_url=url, client=client)
+    return OpenAICompatibleProvider(
+        spec.id, url, key, client=client, new_token_param=spec.id == "openai"
+    )
+
+
 async def build_provider(conn: ProviderConnection, settings: ProviderSettings) -> ModelProvider:
     """A live adapter for this connection. The destination is checked again on every use (the
     host's DNS answer may have changed since it was saved)."""
@@ -247,12 +258,49 @@ async def build_provider(conn: ProviderConnection, settings: ProviderSettings) -
             key = settings.box.decrypt(conn.encrypted_key, context=_context(conn.workspace_id))
         except SecretsError as exc:
             raise InvalidError(f"The saved key can't be used: {exc}") from None
-    client = settings.client_factory()
-    if spec.protocol == "anthropic":
-        return AnthropicProvider(key or "", base_url=url, client=client)
-    return OpenAICompatibleProvider(
-        spec.id, url, key, client=client, new_token_param=spec.id == "openai"
-    )
+    return _adapter(spec, url, key, settings)
+
+
+def _model_id(spec: catalog.ProviderKind, model_id: str) -> str:
+    """Gemini lists ``models/gemini-2.5-flash``; its chat endpoint takes the bare name."""
+    if spec.id == "gemini" and model_id.startswith("models/"):
+        return model_id.removeprefix("models/")
+    return model_id
+
+
+async def preview_models(
+    settings: ProviderSettings,
+    *,
+    kind: str,
+    base_url: str | None = None,
+    api_key: str | None = None,
+) -> list[ModelInfo]:
+    """List a provider's models before a connection is saved (ADR 0039), so the form can offer a
+    dropdown. The key is used for this one request and never stored or logged. A base URL is
+    honoured only for providers whose address is editable. Raises ``ProviderError`` when the
+    provider refuses, ``InvalidError`` for a bad address or a missing key."""
+    spec = catalog.kind(kind)
+    url = base_url if spec.base_url_editable and base_url else spec.base_url
+    if not url:
+        raise InvalidError("Enter the server address, e.g. http://localhost:1234/v1.")
+    url = await settings.destination(url)
+    key = api_key.strip() if api_key and api_key.strip() else None
+    if spec.needs_key and key is None:
+        raise InvalidError(f"{spec.label} needs an API key.")
+    return await _listed(spec, _adapter(spec, url, key, settings))
+
+
+async def _listed(spec: catalog.ProviderKind, provider: ModelProvider) -> list[ModelInfo]:
+    try:
+        models = await provider.list_models()
+    finally:
+        await _close(provider)
+    seen: dict[str, ModelInfo] = {}
+    for m in models:
+        model_id = _model_id(spec, m.id)
+        if model_id and len(model_id) <= MAX_MODEL and model_id not in seen:
+            seen[model_id] = ModelInfo(id=model_id, display_name=m.display_name)
+    return sorted(seen.values(), key=lambda m: m.id.lower())
 
 
 def _error_kind(exc: ProviderError) -> str:

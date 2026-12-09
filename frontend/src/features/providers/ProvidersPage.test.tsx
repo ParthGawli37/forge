@@ -26,13 +26,25 @@ describe('models page', () => {
         connections = [conn]
         return json(conn, 201)
       }),
+      route('POST', `${base}/models`, () =>
+        json({ ok: true, error: null, models: [
+          { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' }, { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }] }),
+      ),
       route('POST', `${base}/c1/try`, () => json({ ok: true, text: 'BVA tests the edges.', model: 'claude-sonnet-5-5', input_tokens: 9, output_tokens: 6 })),
     )
     renderAt(`/w/${WS}/models`)
     const user = userEvent.setup()
     expect(await screen.findByText('No models connected. FORGE uses its own engine.')).toBeDefined()
     await screen.findByRole('option', { name: 'Anthropic (Claude)' })
+    // choosing a provider fills the name and address; entering the key loads its models
+    expect((screen.getByLabelText(/Name/) as HTMLInputElement).value).toBe('Anthropic (Claude)')
+    expect((screen.getByLabelText(/Server address/) as HTMLInputElement).value).toBe('https://api.anthropic.com')
+    expect(screen.getByText("Enter your API key to load Anthropic (Claude)'s models.")).toBeDefined()
     await user.type(screen.getByLabelText(/API key/), 'sk-ant-secret-abcd')
+    expect(await screen.findByText('2 models available from Anthropic (Claude).', {}, { timeout: 3000 })).toBeDefined()
+    const modelsCall = requests.find((r) => new URL(r.url).pathname === `${base}/models`)
+    expect(await modelsCall?.json()).toEqual({ kind: 'anthropic', base_url: null, api_key: 'sk-ant-secret-abcd' })
+    expect((screen.getByRole('combobox', { name: /Model/ }) as HTMLSelectElement).value).toBe('claude-sonnet-5-5')
     await user.click(screen.getByRole('button', { name: 'Connect' }))
     expect(await screen.findByText(/key …abcd/)).toBeDefined()
     expect(document.body.textContent).not.toContain('sk-ant-secret')
@@ -43,6 +55,26 @@ describe('models page', () => {
     await user.click(screen.getByRole('button', { name: 'Try it' }))
     expect(await screen.findByRole('status', { name: 'Answer from Claude' })).toBeDefined()
     expect(screen.getByText(/BVA tests the edges\. \(claude-sonnet-5-5, 15 tokens\)/)).toBeDefined()
+  })
+
+  it('falls back to typing the model when the list cannot be loaded', async () => {
+    mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      route('GET', `${base}/kinds`, () => json(kinds)),
+      route('GET', `${base}/usage`, () => json([])),
+      route('GET', base, () => json({ can_manage: true, keys_can_be_saved: true, private_urls_allowed: false, connections: [] })),
+      route('POST', `${base}/models`, () => json({ ok: false, models: [], error: 'ollama: Could not reach the server' })),
+    )
+    renderAt(`/w/${WS}/models`)
+    const user = userEvent.setup()
+    await screen.findByRole('option', { name: 'Ollama (on your computer)' })
+    await user.selectOptions(screen.getByLabelText('Provider'), 'ollama')
+    expect((screen.getByLabelText(/Name/) as HTMLInputElement).value).toBe('Ollama (on your computer)')
+    expect(
+      await screen.findByText(/Couldn't load the model list: ollama: Could not reach the server\. Type the model id instead\./, {}, { timeout: 3000 }),
+    ).toBeDefined()
+    expect(screen.getByRole('textbox', { name: /Model/ })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDefined()
   })
 
   it('members see connections but no management controls', async () => {

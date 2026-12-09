@@ -46,7 +46,11 @@ class AnthropicProvider:
 
     async def list_models(self) -> Sequence[ModelInfo]:
         body = await request_json(
-            self._client, self.name, "GET", f"{self._base}/v1/models", headers=self._headers()
+            self._client,
+            self.name,
+            "GET",
+            f"{self._base}/v1/models?limit=1000",
+            headers=self._headers(),
         )
         data = body.get("data") if isinstance(body, dict) else None
         if not isinstance(data, list):
