@@ -4,6 +4,8 @@ import { useParams } from 'react-router'
 import { api, unwrap, type Schemas } from '../../api/client'
 import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
+import { ModelField } from './ModelField'
+import { pickModel, useModelList } from './useModelList'
 
 type Connection = Schemas['ConnectionRead']
 
@@ -34,11 +36,21 @@ export function ProvidersPage() {
 
   const [kind, setKind] = useState('')
   const chosen = kinds.data?.find((k) => k.id === (kind || kinds.data?.[0]?.id))
-  const [label, setLabel] = useState('')
+  // Name and address follow the provider until the owner edits them (null = provider default).
+  const [labelEdit, setLabelEdit] = useState<string | null>(null)
+  const [baseUrlEdit, setBaseUrlEdit] = useState<string | null>(null)
   const [model, setModel] = useState('')
   const [apiKey, setApiKey] = useState('')
-  const [baseUrl, setBaseUrl] = useState('')
   const [isDefault, setIsDefault] = useState(true)
+  const label = labelEdit ?? chosen?.label ?? ''
+  const baseUrl = baseUrlEdit ?? chosen?.base_url ?? ''
+  const listing = useModelList(
+    workspaceId,
+    chosen && list.data?.can_manage
+      ? { kind: chosen.id, baseUrl: chosen.base_url_editable ? baseUrl : null, apiKey, needsKey: chosen.needs_key }
+      : null,
+  )
+  const effectiveModel = pickModel(model, listing, chosen?.example_model ?? '')
   const add = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -46,17 +58,17 @@ export function ProvidersPage() {
           params: { path: ws },
           body: {
             kind: chosen?.id ?? '',
-            label: label || chosen?.label || '',
-            model: model || chosen?.example_model || '',
+            label: label.trim() || chosen?.label || '',
+            model: effectiveModel,
             api_key: apiKey || null,
-            base_url: chosen?.base_url_editable ? baseUrl || chosen.base_url || null : null,
+            base_url: chosen?.base_url_editable ? baseUrl || null : null,
             is_default: isDefault,
           },
         }),
       ),
     onSuccess: async () => {
       setApiKey('')
-      setLabel('')
+      setLabelEdit(null)
       setModel('')
       await refresh()
     },
@@ -106,8 +118,10 @@ export function ProvidersPage() {
                 value={chosen?.id ?? ''}
                 onChange={(e) => {
                   setKind(e.target.value)
+                  setApiKey('') // a key is never sent to a different provider
+                  setLabelEdit(null)
+                  setBaseUrlEdit(null)
                   setModel('')
-                  setBaseUrl('')
                 }}
                 style={{ maxWidth: '100%' }}
               >
@@ -119,30 +133,20 @@ export function ProvidersPage() {
               </select>
             </label>
             <label>
-              Name <input value={label} placeholder={chosen?.label} onChange={(e) => setLabel(e.target.value)} maxLength={80} />
+              Name <input value={label} onChange={(e) => setLabelEdit(e.target.value)} maxLength={80} required />
             </label>
             <label>
-              Model{' '}
+              Server address{' '}
               <input
-                value={model}
-                placeholder={chosen?.example_model || 'model id'}
-                onChange={(e) => setModel(e.target.value)}
-                maxLength={200}
-                required={!chosen?.example_model}
+                value={baseUrl}
+                placeholder={chosen?.base_url_editable ? 'http://localhost:1234/v1' : undefined}
+                onChange={(e) => setBaseUrlEdit(e.target.value)}
+                readOnly={!chosen?.base_url_editable}
+                title={chosen?.base_url_editable ? undefined : `Fixed for ${chosen?.label ?? 'this provider'}`}
+                maxLength={500}
+                required={chosen?.base_url_editable}
               />
             </label>
-            {chosen?.base_url_editable && (
-              <label>
-                Server address{' '}
-                <input
-                  value={baseUrl}
-                  placeholder={chosen.base_url || 'http://localhost:1234/v1'}
-                  onChange={(e) => setBaseUrl(e.target.value)}
-                  maxLength={500}
-                  required={!chosen.base_url}
-                />
-              </label>
-            )}
             <label>
               API key{chosen?.needs_key ? '' : ' (optional)'}{' '}
               <input
@@ -154,11 +158,22 @@ export function ProvidersPage() {
                 required={chosen?.needs_key}
               />
             </label>
+          </div>
+          <ModelField
+            key={chosen?.id}
+            providerLabel={chosen?.label ?? 'the provider'}
+            needsKey={!!chosen?.needs_key}
+            listing={listing}
+            value={effectiveModel}
+            onChange={setModel}
+            placeholder={chosen?.example_model || 'model id'}
+          />
+          <div className="row">
             <label>
               <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} /> Use for
               questions FORGE can't answer
             </label>
-            <button type="submit" disabled={add.isPending || !chosen}>
+            <button type="submit" disabled={add.isPending || !chosen || !effectiveModel}>
               Connect
             </button>
           </div>
@@ -216,6 +231,7 @@ function ConnectionItem({
   const path = { workspace_id: workspaceId, connection_id: c.id }
   const [prompt, setPrompt] = useState('In one sentence, what is boundary value analysis?')
   const [models, setModels] = useState<string[] | null>(null)
+  const [switchTo, setSwitchTo] = useState('')
   const check = useMutation({
     mutationFn: async () =>
       unwrap(await api.POST('/api/v1/w/{workspace_id}/providers/{connection_id}/check', { params: { path } })),
@@ -257,7 +273,31 @@ function ConnectionItem({
         {!c.enabled && ' · turned off'} · {status}
       </span>
       {c.last_error && <p className="muted">{c.last_error}</p>}
-      {models && <p className="muted">Models available: {models.slice(0, 12).join(', ') || 'none listed'}</p>}
+      {models && models.length === 0 && <p className="muted">The provider listed no models.</p>}
+      {models && models.length > 0 && canManage && (
+        <form
+          className="inline-form"
+          aria-label={`Change the model of ${c.label}`}
+          onSubmit={(e) => {
+            e.preventDefault()
+            update.mutate({ model: switchTo || c.model })
+          }}
+        >
+          <label style={{ flex: '1 1 16rem', minWidth: 0 }}>
+            {models.length} model{models.length === 1 ? '' : 's'} available{' '}
+            <select value={switchTo || c.model} onChange={(e) => setSwitchTo(e.target.value)} style={{ maxWidth: '100%' }}>
+              {(models.includes(c.model) ? models : [c.model, ...models]).map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="secondary" disabled={update.isPending || !switchTo || switchTo === c.model}>
+            Use this model
+          </button>
+        </form>
+      )}
       <div className="row">
         {canManage && (
           <>

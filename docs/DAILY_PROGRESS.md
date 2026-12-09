@@ -17,6 +17,10 @@
 - QA4 merged (PR 45). Appium 3.9.1 and UiAutomator2 were already on Parth's PC and pass
   `appium driver doctor`; forge-agent there is on the merged version. The live BlueStacks run
   waits for BlueStacks to be open with ADB on.
+- Models page (ADR 0039): choosing a provider fills the name and address; entering the key
+  loads that provider's models into a dropdown through a new server endpoint (the key stays on
+  the server side). Works for Anthropic, OpenAI, Gemini, Groq, OpenRouter, NVIDIA NIM and Ollama;
+  typing a model id remains the fallback. Saved connections can switch model after a check.
 
 ## 2026-12-08
 

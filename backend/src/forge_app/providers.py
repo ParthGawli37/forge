@@ -154,6 +154,28 @@ class CheckRead(BaseModel):
     models: list[str]
 
 
+class ModelsPreview(BaseModel):
+    """What the "Connect a model" form knows so far."""
+
+    kind: str = Field(max_length=30)
+    base_url: str | None = Field(default=None, max_length=500)
+    api_key: str | None = Field(default=None, max_length=500)
+
+
+class ModelOption(BaseModel):
+    id: str
+    label: str
+
+
+class ModelsRead(BaseModel):
+    ok: bool
+    models: list[ModelOption]
+    error: str | None = None
+
+
+MAX_LISTED = 1000
+
+
 class TryCreate(BaseModel):
     prompt: str = Field(min_length=1, max_length=2000)
 
@@ -242,6 +264,28 @@ async def delete_connection(ctx: WorkspaceCtx, db: DbSession, connection_id: uui
     _owner(ctx)
     await providers.delete_connection(db, ctx.workspace_id, connection_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/providers/models", response_model=ModelsRead)
+async def preview_models(
+    ctx: WorkspaceCtx, settings: ProviderSettingsDep, body: ModelsPreview
+) -> ModelsRead:
+    """The provider's live model list, fetched by the server so the key never leaves it (owners
+    only, rate limited like any model call). A refusal comes back as ok=false with the reason,
+    so the form can fall back to typing a model id."""
+    limits.model_calls_by_user.hit(str(ctx.user.id))
+    _owner(ctx)
+    try:
+        models = await providers.preview_models(
+            settings, kind=body.kind, base_url=body.base_url, api_key=body.api_key
+        )
+    except ProviderError as exc:
+        # the adapter already replaced any echoed key with [key] before shortening the text
+        return ModelsRead(ok=False, models=[], error=str(exc)[:300])
+    return ModelsRead(
+        ok=True,
+        models=[ModelOption(id=m.id, label=m.display_name or m.id) for m in models[:MAX_LISTED]],
+    )
 
 
 @router.post("/providers/{connection_id}/check", response_model=CheckRead)

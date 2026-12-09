@@ -70,6 +70,7 @@ Last updated: 2026-12-08
 | Import and export page | Verified (PR #22) | M13c: Vitest (preview, remap, multipart with CSRF header), Playwright journey (import CSV, download .xlsx), five viewports |
 | Model provider adapters (OpenAI-compatible: OpenAI, Gemini, Groq, OpenRouter, NVIDIA NIM, Ollama, custom; Anthropic) | Verified (PR #24) | M14: 11 unit tests with a fake HTTP transport (payloads, headers, error mapping, no key in errors) |
 | Encrypted workspace provider keys, Owner-managed connections, network guard, usage log | Verified (PR #24) | M14: secret box and network unit tests, 5 integration tests, isolation matrix (+8 routes) |
+| Model form auto-fill and live model list for every BYOK provider (ADR 0039) | Tested | 2 integration tests (all 7 providers, key never echoed, guards), 2 UI tests (dropdown, fallback) |
 | Assistant asks the connected model only when FORGE has no answer, labelled | Verified (PR #24) | M14: integration (history, attribution, failure fallback), Playwright journey |
 | Models page | Verified (PR #24) | M14: Vitest (connect, hint only, try, member view), Playwright journey, five viewports |
 | Test runs with case snapshots, results, step outcomes, complete and reopen, RLS | Verified (PR #25) | M15: 7 integration tests, isolation matrix (+8 routes), RLS meta-test, 4 unit tests for counts |

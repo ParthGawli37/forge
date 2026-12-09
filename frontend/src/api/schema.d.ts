@@ -996,6 +996,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/providers/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Models
+         * @description The provider's live model list, fetched by the server so the key never leaves it (owners
+         *     only, rate limited like any model call). A refusal comes back as ok=false with the reason,
+         *     so the form can fall back to typing a model id.
+         */
+        post: operations["preview_models_api_v1_w__workspace_id__providers_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/providers/usage": {
         parameters: {
             query?: never;
@@ -2605,6 +2627,34 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+        };
+        /** ModelOption */
+        ModelOption: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * ModelsPreview
+         * @description What the "Connect a model" form knows so far.
+         */
+        ModelsPreview: {
+            /** Api Key */
+            api_key?: string | null;
+            /** Base Url */
+            base_url?: string | null;
+            /** Kind */
+            kind: string;
+        };
+        /** ModelsRead */
+        ModelsRead: {
+            /** Error */
+            error?: string | null;
+            /** Models */
+            models: components["schemas"]["ModelOption"][];
+            /** Ok */
+            ok: boolean;
         };
         /** Page[ProjectRead] */
         Page_ProjectRead_: {
@@ -5911,6 +5961,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KindRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_models_api_v1_w__workspace_id__providers_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelsPreview"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelsRead"];
                 };
             };
             /** @description Validation Error */
