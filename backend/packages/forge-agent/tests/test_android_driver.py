@@ -280,6 +280,18 @@ def test_a_replaced_element_at_the_same_place_is_not_tapped(
     assert app.clicks == []
 
 
+def test_only_a_missing_label_reads_as_null(app: FakeApp, driver: AndroidDriver) -> None:
+    """UiAutomator2 sends a missing content-desc as "null" (seen live on BlueStacks); that
+    must not block a tap, but text that changed to "null" is still a change."""
+    do(driver, 'tap "Remember me"')  # its row has no label: "null" from the device
+    assert app.clicks
+    app.clicks.clear()
+    app.literal_null_text = True
+    with pytest.raises(StepFailed, match="kept changing"):
+        do(driver, 'tap "Remember me"')
+    assert app.clicks == []
+
+
 def test_the_timeout_counts_elapsed_time_not_screen_reads(app: FakeApp) -> None:
     clock = Clock()
     reads = 0

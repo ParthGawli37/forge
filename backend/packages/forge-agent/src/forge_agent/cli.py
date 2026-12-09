@@ -124,7 +124,14 @@ def _print_step(r: StepResult) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = _parser().parse_args(argv)
+    given = list(sys.argv[1:] if argv is None else argv)
+    tail: list[str] = []
+    if given[:1] == ["suite"] and "--" in given:  # everything after -- belongs to the tool
+        cut = given.index("--")
+        given, tail = given[:cut], given[cut + 1 :]
+    args = _parser().parse_args(given)
+    if args.command == "suite":
+        args.args = [*args.args, *tail]
     try:
         if args.command == "check":
             scenario = load_scenario(args.scenario)

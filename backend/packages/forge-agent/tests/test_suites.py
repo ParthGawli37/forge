@@ -34,7 +34,7 @@ def test_arguments_replace_the_default_goal(tmp_path: Path, monkeypatch) -> None
     assert plan("maven", tmp_path, tmp_path, ["verify"]).argv == ["/bin/mvn", "-B", "verify"]
     wrapper = tmp_path / ("mvnw.cmd" if os.name == "nt" else "mvnw")
     wrapper.write_text("")
-    assert plan("maven", tmp_path, tmp_path, []).argv[0] == str(wrapper)
+    assert plan("maven", tmp_path, tmp_path, []).argv[0] == str(wrapper.resolve())
 
 
 def test_gradle_prefers_the_wrapper(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -43,7 +43,7 @@ def test_gradle_prefers_the_wrapper(tmp_path: Path, monkeypatch) -> None:  # typ
     wrapper = tmp_path / ("gradlew.bat" if os.name == "nt" else "gradlew")
     wrapper.write_text("")
     assert plan("gradle", tmp_path, tmp_path, ["test", "--tests", "*Login*"]).argv == [
-        str(wrapper),
+        str(wrapper.resolve()),
         "test",
         "--tests",
         "*Login*",
@@ -142,3 +142,49 @@ def test_no_results_is_an_error(tmp_path: Path, capsys, monkeypatch) -> None:  #
     code = cli.main(["suite", "maven", "--dir", str(tmp_path), "--out", str(tmp_path / "o")])
     assert code == 2 and "wrote no result files" in capsys.readouterr().err
     assert cli.main(["suite", "maven", "--dir", str(tmp_path / "nope")]) == 2
+
+
+def test_a_recent_report_from_an_earlier_build_is_not_packed(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(suites.shutil, "which", lambda name: f"/bin/{name}")
+    reports = tmp_path / "target" / "surefire-reports"
+    reports.mkdir(parents=True)
+    (reports / "TEST-Old.xml").write_bytes(JUNIT)  # written a moment ago, not by this run
+    rerun = reports / "TEST-Rerun.xml"
+    rerun.write_bytes(JUNIT)
+
+    def fake(argv: list[str], cwd: Path) -> int:
+        (reports / "TEST-New.xml").write_bytes(JUNIT)
+        rerun.write_bytes(JUNIT + b" ")  # rewritten by this run
+        return 0
+
+    result = run_suite("maven", tmp_path, tmp_path / "out", [], runner=fake)
+    assert [p.name for p in result.files] == ["TEST-New.xml", "TEST-Rerun.xml"]
+
+
+def test_a_package_forge_would_refuse_is_an_error(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(suites, "MAX_UNPACKED", 100)
+    files = []
+    for n in range(3):
+        path = tmp_path / f"TEST-{n}.xml"
+        path.write_bytes(JUNIT)  # 67 bytes each
+        files.append(path)
+    with pytest.raises(SuiteError, match="more than 100 MB"):
+        pack_results(suites.SuiteResult(exit_code=0, files=files), tmp_path, tmp_path / "r.zip")
+    monkeypatch.setattr(suites, "MAX_UNPACKED", 10_000)
+    monkeypatch.setattr(suites, "MAX_UPLOAD", 10)
+    with pytest.raises(SuiteError, match="over 20 MB"):
+        pack_results(suites.SuiteResult(exit_code=0, files=files), tmp_path, tmp_path / "r.zip")
+    assert not (tmp_path / "r.zip").exists()
+
+
+def test_agent_options_before_the_tool_arguments(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    seen: list[list[str]] = []
+
+    def fake_run(tool: str, project: Path, out: Path, extra: list[str]) -> suites.SuiteResult:
+        seen.append([tool, str(project), *extra])
+        return suites.SuiteResult(exit_code=0)
+
+    monkeypatch.setattr(cli, "run_suite", fake_run)
+    cli.main(["suite", "pytest", "--dir", "shop", "--out", str(tmp_path / "o"), "--", "-q", "--x"])
+    cli.main(["suite", "robot", "--out", str(tmp_path / "p")])
+    assert seen == [["pytest", "shop", "-q", "--x"], ["robot", "."]]

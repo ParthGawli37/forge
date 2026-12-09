@@ -220,3 +220,45 @@ def test_python_and_robot_assertions_are_named_as_such() -> None:
         "Assertion"
     )
     assert drafts.error_kind("Connection refused", "failed") == "Error"
+
+
+def test_odd_durations_never_break_the_import() -> None:
+    xml = b"""<testsuite name="s"><testcase classname="A" name="a" time="-Infinity"/>
+    <testcase classname="A" name="b" time="NaN"/><testcase classname="A" name="c" time="-3"/>
+    </testsuite>"""
+    assert [t.duration_ms for t in parse(xml).tests] == [0, 0, 0]
+    huge = b'<testsuite name="s"><testcase classname="A" name="a" time="3000000"/></testsuite>'
+    with pytest.raises(ReportError, match="can't be right"):
+        parse(huge)
+    many = b'<testsuite name="s">' + b'<testcase classname="A" name="a" time="2000000"/>' * 2
+    report = parse(many + b"</testsuite>")
+    assert report.duration_ms is None and "too large to store" in report.warnings[0]
+
+
+def test_the_test_limit_covers_the_whole_zip(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from testforge.xunit import report as module
+
+    monkeypatch.setattr(module, "MAX_TESTS", 3)
+    case = b'<testcase classname="A" name="a"/>'
+    two = b'<testsuite name="s">' + case * 2 + b"</testsuite>"
+    data = zipped(extra={"a.xml": two, "b.xml": two})
+    with pytest.raises(ReportError, match="more than 3 tests"):
+        parse(data)
+
+
+def test_mixed_zip_hints_follow_each_test() -> None:
+    report = parse(zipped("robot-output.xml", "testng-results.xml"))
+    assert report.tool == "Robot Framework + TestNG"
+    testng = by_name(report.tests, "reconcilesBankLine")
+    assert drafts.rerun_hint(report.tool, testng).startswith("Run: mvn test")
+    robot = by_name(report.tests, "Wrong Password Shows Error")
+    assert drafts.rerun_hint(report.tool, robot).startswith("Run: robot --test")
+    assert testng.error is not None and testng.error.location == "BillsTest.java:88"
+
+
+def test_python_results_found_by_their_failure_location() -> None:
+    xml = b"""<testsuite name="pytest"><testcase classname="tests.login_test" name="it_logs_in">
+    <failure message="assert False">tests/login_test.py:18: AssertionError</failure>
+    </testcase></testsuite>"""
+    [test] = parse(xml).tests
+    assert drafts.rerun_hint("JUnit XML", test) == 'Run: pytest -k "it_logs_in"'

@@ -151,7 +151,9 @@ class AndroidDriver:
             ("text", node.text),
         ):
             value = self.session.attribute(ids[0], name) or ""
-            if value == "null" and not expected:  # UiAutomator2 sends a missing label as "null"
+            if (
+                name == "content-desc" and value == "null" and not expected
+            ):  # UiAutomator2: no label
                 value = ""
             if value != expected:
                 raise _Moved

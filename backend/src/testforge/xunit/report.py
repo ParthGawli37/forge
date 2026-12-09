@@ -17,6 +17,7 @@ with the Playwright importer's secret redaction; the raw files are never stored 
 import hashlib
 import io
 import lzma
+import math
 import posixpath
 import re
 import zipfile
@@ -42,6 +43,7 @@ from testforge.playwright.report import (
 # corrupt, encrypted or unsupported ZIP members
 _UNREADABLE = (zipfile.BadZipFile, RuntimeError, NotImplementedError, OSError, EOFError,
                zlib.error, lzma.LZMAError)  # fmt: skip
+MAX_DURATION_MS = 2**31 - 1
 MAX_ENTRIES = 2_000
 MAX_UNPACKED = 100 * 1024 * 1024
 MAX_FILE = 20 * 1024 * 1024
@@ -70,7 +72,12 @@ def _seconds_ms(value: str | None) -> int:
         seconds = float((value or "").replace(",", ""))
     except ValueError:
         return 0
-    return max(0, int(seconds * 1000)) if seconds < 10**9 else 0
+    if not math.isfinite(seconds) or seconds < 0:
+        return 0
+    ms = int(seconds * 1000)
+    if ms > MAX_DURATION_MS:  # the database column is a 32-bit integer
+        raise TooMany(f"A test lasted {seconds:,.0f} s, which can't be right; check the file.")
+    return ms
 
 
 def _int(value: str | None) -> int | None:
@@ -204,10 +211,10 @@ def _junit(root: Element, out: list[ParsedTest]) -> datetime | None:
             tag = _name(child)
             if tag == "testcase":
                 out.append(_junit_case(child, suite.get("name") or ""))
+                _check_count(out)
             elif tag == "testsuite":
                 nested.append(child)
         stack.extend(reversed(nested))  # document order
-        _check_count(out)
     return started
 
 
@@ -241,7 +248,9 @@ def _testng(root: Element, out: list[ParsedTest]) -> datetime | None:
                         first = (message.text if message is not None else "") or (
                             exception.get("class") if exception is not None else ""
                         )
-                        error = _error(first, trace.text if trace is not None else "")
+                        trace_text = trace.text if trace is not None else ""
+                        where = _frame(class_name, name, trace_text or "")
+                        error = _error(first, trace_text, where)
                     title = f"[setup] {name}" if config else name
                     out.append(
                         _test(
@@ -268,7 +277,7 @@ def _robot_duration(status: Element) -> int:
         return _seconds_ms(status.get("elapsed"))
     start, end = _time(status.get("starttime")), _time(status.get("endtime"))
     if start and end and end >= start:
-        return int((end - start).total_seconds() * 1000)
+        return _seconds_ms(str((end - start).total_seconds()))
     return 0
 
 
@@ -348,9 +357,13 @@ def _robot_version(root: Element) -> str:
 # ---------- files and ZIPs ----------
 
 
-def _check_count(out: list[ParsedTest]) -> None:
-    if len(out) > MAX_TESTS:
-        raise ReportError(f"The results have more than {MAX_TESTS:,} tests.")
+class TooMany(ReportError):
+    """A limit for the whole upload: never downgraded to a skipped file in a ZIP."""
+
+
+def _check_count(out: list[ParsedTest], already: int = 0) -> None:
+    if already + len(out) > MAX_TESTS:
+        raise TooMany(f"The results have more than {MAX_TESTS:,} tests.")
 
 
 def _parse_xml(data: bytes, name: str) -> Element:
@@ -415,13 +428,18 @@ def parse(data: bytes) -> ParsedReport:
     started: datetime | None = None
     warnings: list[str] = []
     for name, body in members:
+        found: list[ParsedTest] = []  # merged only once the whole file was read
         try:
-            tool, file_version, file_started = _one(body, name, tests)
+            tool, file_version, file_started = _one(body, name, found)
+        except TooMany:
+            raise
         except ReportError as exc:
             if not is_zip:
                 raise
             warnings.append(f"Skipped {name}: {exc}".split(". Upload")[0])
             continue
+        _check_count(found, len(tests))
+        tests.extend(found)
         tools.add(tool)
         version = version or file_version
         if file_started and (started is None or file_started < started):
@@ -430,7 +448,10 @@ def parse(data: bytes) -> ParsedReport:
         raise ReportError(f"No result files could be read. {HELP}")
     if not tests:
         warnings.append("The results hold no tests.")
-    duration = sum(t.duration_ms for t in tests)
+    duration: int | None = sum(t.duration_ms for t in tests)
+    if duration and duration > MAX_DURATION_MS:
+        duration = None  # unknown rather than wrong; each test keeps its own time
+        warnings.append("The total time is too large to store; each test keeps its own time.")
     return ParsedReport(
         sha256=hashlib.sha256(data).hexdigest(),
         tool_version=version,

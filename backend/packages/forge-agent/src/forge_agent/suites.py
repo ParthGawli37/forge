@@ -10,9 +10,9 @@ with them (``suite maven test -Dtest=LoginTest``). Results by tool:
 - pytest: ``--junitxml``.
 - Robot Framework: ``output.xml`` (HTML log and report are skipped).
 
-Only result files written by this run (newer than its start) are packed, so stale reports
-from an earlier build never sneak in. The ZIP is what FORGE's "Java and Python test results"
-import reads. Nothing is uploaded from here.
+Only result files this run wrote (new, or changed since just before it started) are packed,
+so stale reports from an earlier build never sneak in. The ZIP is what FORGE's "Java and
+Python test results" import reads. Nothing is uploaded from here.
 """
 
 from __future__ import annotations
@@ -20,15 +20,16 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-import time
 import zipfile
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 TOOLS = ("maven", "gradle", "pytest", "robot")
-MAX_FILE = 20 * 1024 * 1024
+MAX_FILE = 20 * 1024 * 1024  # FORGE's limits for one upload (testforge/xunit/report.py)
 MAX_FILES = 2_000
+MAX_UNPACKED = 100 * 1024 * 1024
+MAX_UPLOAD = 20 * 1024 * 1024
 _SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", ".gradle", ".idea"}
 
 
@@ -61,7 +62,7 @@ def plan(tool: str, project: Path, results: Path, extra: Sequence[str]) -> Plan:
     args = list(extra)
     if tool == "maven":
         wrapper = project / ("mvnw.cmd" if os.name == "nt" else "mvnw")
-        exe = str(wrapper) if wrapper.is_file() else _which("mvn")
+        exe = str(wrapper.resolve()) if wrapper.is_file() else _which("mvn")
         goals = [] if args else ["test"]
         return Plan(
             [exe, "-B", *goals, *args],
@@ -69,7 +70,7 @@ def plan(tool: str, project: Path, results: Path, extra: Sequence[str]) -> Plan:
         )
     if tool == "gradle":
         wrapper = project / ("gradlew.bat" if os.name == "nt" else "gradlew")
-        exe = str(wrapper) if wrapper.is_file() else _which("gradle")
+        exe = str(wrapper.resolve()) if wrapper.is_file() else _which("gradle")
         tasks = [] if args else ["test"]
         return Plan([exe, *tasks, *args], ("**/build/test-results/**/TEST-*.xml",))
     if tool == "pytest":
@@ -96,22 +97,33 @@ def plan(tool: str, project: Path, results: Path, extra: Sequence[str]) -> Plan:
     raise SuiteError(f"unknown tool {tool!r}; use one of {', '.join(TOOLS)}")
 
 
-def _found(project: Path, patterns: tuple[str, ...], since: float) -> list[Path]:
-    files: set[Path] = set()
+Stamp = tuple[int, int]  # modification time in ns, size
+
+
+def _matches(project: Path, patterns: tuple[str, ...]) -> dict[Path, Stamp]:
+    """Every result file the patterns name now, with its modification time and size."""
+    found: dict[Path, Stamp] = {}
     for pattern in patterns:
         candidates = [Path(pattern)] if Path(pattern).is_absolute() else project.glob(pattern)
         for path in candidates:
             if any(part in _SKIP_DIRS for part in path.parts):
                 continue
             try:
-                fresh = path.is_file() and path.stat().st_mtime >= since
+                if not path.is_file():
+                    continue
+                info = path.stat()
             except OSError:
                 continue
-            if fresh:
-                files.add(path)
-            if len(files) > MAX_FILES:
+            found[path] = (info.st_mtime_ns, info.st_size)
+            if len(found) > MAX_FILES:
                 raise SuiteError(f"more than {MAX_FILES:,} result files; narrow the run")
-    return sorted(files)
+    return found
+
+
+def _fresh(before: dict[Path, Stamp], after: dict[Path, Stamp]) -> list[Path]:
+    """Files this run wrote: new ones, and old ones whose time or size changed. A report left
+    by an earlier build is unchanged, however recently it was written, so it stays out."""
+    return sorted(p for p, stamp in after.items() if before.get(p) != stamp)
 
 
 def run_suite(
@@ -127,9 +139,9 @@ def run_suite(
         raise SuiteError(f"{project} is not a folder")
     results.mkdir(parents=True, exist_ok=True)
     the_plan = plan(tool, project, results.resolve(), extra)
-    since = time.time() - 2  # file systems round modification times
+    before = _matches(project, the_plan.patterns)
     code = (runner or _run)(the_plan.argv, project)
-    files = _found(project, the_plan.patterns, since)
+    files = _fresh(before, _matches(project, the_plan.patterns))
     return SuiteResult(exit_code=code, files=files)
 
 
@@ -143,7 +155,14 @@ def _run(argv: list[str], cwd: Path) -> int:
 
 def pack_results(result: SuiteResult, project: Path, target: Path) -> int:
     """Write the result files into ``target`` and return how many went in. A file over 20 MB
-    (FORGE's limit) is left out and named in ``result.skipped``."""
+    (FORGE's limit) is left out and named in ``result.skipped``. A package FORGE would refuse
+    as a whole (over 100 MB of XML, or a ZIP over 20 MB) is an error, not a success."""
+    sizes = [p.stat().st_size for p in result.files if p.stat().st_size <= MAX_FILE]
+    if sum(sizes) > MAX_UNPACKED:
+        raise SuiteError(
+            "the result files add up to more than 100 MB, more than FORGE takes in one import; "
+            "run part of the suite (a module, a tag or a test pattern) at a time"
+        )
     count = 0
     used: set[str] = set()
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -161,4 +180,10 @@ def pack_results(result: SuiteResult, project: Path, target: Path) -> int:
             used.add(name)
             archive.write(path, name)
             count += 1
+    if target.stat().st_size > MAX_UPLOAD:
+        target.unlink()
+        raise SuiteError(
+            "the packed results are over 20 MB, more than FORGE takes in one import; "
+            "run part of the suite at a time"
+        )
     return count

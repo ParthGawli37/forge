@@ -111,11 +111,14 @@ def rerun_hint(tool: str, test: ParsedTest) -> str:
             + (f":{test.line}" if test.line else "")
             + (f" --project={test.project}" if test.project else "")
         )
-    if tool.startswith("Robot") or test.file.lower().endswith(".robot"):  # also in a mixed ZIP
+    if tool == "Robot Framework" or test.file.lower().endswith(".robot"):  # also in a mixed ZIP
         return f'Run: robot --test "{name}" {test.file}'
     owner = test.title_path[-2] if len(test.title_path) > 1 else test.file
-    python = test.file.endswith(".py") or any(
-        part.startswith("test_") for part in owner.replace("/", ".").split(".")
+    where = test.error.location if test.error else ""
+    python = (
+        test.file.endswith(".py")
+        or where.split(":", 1)[0].endswith(".py")
+        or any(part.startswith("test_") for part in owner.replace("/", ".").split("."))
     )
     if python:
         return f'Run: pytest -k "{name}"'
