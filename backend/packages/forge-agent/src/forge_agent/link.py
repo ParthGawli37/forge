@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import base64
 import contextlib
+import functools
 import json
 import os
 import platform
@@ -18,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -367,7 +369,10 @@ class Agent:
                 steps.append(step)
         if not steps:
             raise ScenarioError("no steps to run")
-        out = self.out_root / time.strftime("chat-%Y%m%d-%H%M%S")
+        out = _new_dir(self.out_root, time.strftime("chat-%Y%m%d-%H%M%S"))
+        reset = getattr(driver, "reset_evidence", None)
+        if callable(reset):  # report only what this run saw
+            reset()
         run = run_scenario(Scenario(name="Chat steps", steps=steps), driver, out)
         result: dict[str, Any] = {
             "status": run.status.value,
@@ -400,7 +405,7 @@ class Agent:
         from forge_agent.suites import pack_results, run_suite
 
         project = Path(str(args["dir"])).expanduser()
-        out = self.out_root / time.strftime(f"suite-{args['runner']}-%Y%m%d-%H%M%S")
+        out = _new_dir(self.out_root, time.strftime(f"suite-{args['runner']}-%Y%m%d-%H%M%S"))
         log: list[str] = []
 
         def runner(argv: list[str], cwd: Path) -> int:
@@ -422,6 +427,19 @@ class Agent:
             "zip": str(packed) if count else None,
             "output_tail": "\n".join(log)[-3000:],
         }
+
+
+def _new_dir(base: Path, stamp: str) -> Path:
+    """A fresh folder per job, made atomically so two jobs never share one."""
+    base.mkdir(parents=True, exist_ok=True)
+    for n in range(1, 1000):
+        candidate = base / (stamp if n == 1 else f"{stamp}-{n}")
+        try:
+            candidate.mkdir()
+        except FileExistsError:
+            continue
+        return candidate
+    raise OSError(f"too many report folders named {stamp}")
 
 
 def _junit_totals(files: list[Path]) -> dict[str, int]:
@@ -469,6 +487,26 @@ class Link:
         return json.loads(raw) if raw else None
 
 
+def _with_heartbeat(
+    link: Link, inventory: dict[str, Any], work: Callable[[], tuple[bool, dict[str, Any]]]
+) -> tuple[bool, dict[str, Any]]:
+    """Keep saying hello while a long job runs, with the inventory taken before it started
+    (the browser driver belongs to this thread only)."""
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(HELLO_EVERY_S):
+            with contextlib.suppress(Exception):
+                link.call("POST", "/hello", {"inventory": inventory})
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        return work()
+    finally:
+        stop.set()
+
+
 def serve(link: Link, agent: Agent, *, once: bool = False) -> None:
     last_hello = 0.0
     failures = 0
@@ -485,7 +523,11 @@ def serve(link: Link, agent: Agent, *, once: bool = False) -> None:
             job = (answer or {}).get("job")
             if job:
                 print(f"> {job['tool']}", flush=True)  # args can hold typed values
-                ok, result = agent.handle(job["tool"], answer.get("args", {}))
+                ok, result = _with_heartbeat(
+                    link,
+                    agent.inventory(),
+                    functools.partial(agent.handle, job["tool"], answer.get("args", {})),
+                )
                 print(f"  {'done' if ok else 'failed: ' + str(result.get('error'))}", flush=True)
                 link.call("POST", f"/jobs/{job['id']}", {"ok": ok, "result": result})
                 link.call("POST", "/hello", {"inventory": agent.inventory()})

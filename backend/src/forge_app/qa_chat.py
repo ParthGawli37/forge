@@ -32,7 +32,7 @@ press "Enter" in "Search" / press back / press home (Android)
 scroll to "Footer" / swipe up|down|left|right
 expect text "Welcome" / expect no text "Error" / expect "Logout" to be visible
 expect url contains "/dashboard" / expect title "Shop"
-wait 2 / take screenshot "after login"
+wait 2 / screenshot "after login"
 launch app com.example.app (Android)"""
 
 

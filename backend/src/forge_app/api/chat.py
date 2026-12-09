@@ -9,6 +9,7 @@ Two audiences:
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import re
@@ -267,7 +268,7 @@ async def extract(ctx: WorkspaceCtx, file: Annotated[UploadFile, File()]) -> Ext
     if len(data) > MAX_DOC_BYTES:
         raise InvalidError("The document is larger than 10 MB.")
     name = (file.filename or "document")[:200]
-    text = _text_of(name, data)
+    text = await asyncio.to_thread(_text_of, name, data)
     return ExtractRead(name=name, text=text[:MAX_DOC_CHARS], truncated=len(text) > MAX_DOC_CHARS)
 
 
