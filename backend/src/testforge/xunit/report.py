@@ -74,10 +74,9 @@ def _seconds_ms(value: str | None) -> int:
         return 0
     if not math.isfinite(seconds) or seconds < 0:
         return 0
-    ms = int(seconds * 1000)
-    if ms > MAX_DURATION_MS:  # the database column is a 32-bit integer
-        raise TooMany(f"A test lasted {seconds:,.0f} s, which can't be right; check the file.")
-    return ms
+    if seconds * 1000 > MAX_DURATION_MS:  # the database column is a 32-bit integer; 1e308 too
+        raise TooMany("A test's time is too large to be right; check the file.")
+    return int(seconds * 1000)
 
 
 def _int(value: str | None) -> int | None:
