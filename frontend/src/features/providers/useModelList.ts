@@ -54,7 +54,9 @@ export function useModelList(
   // While typing, the request differs from the settled one: show loading rather than a stale list.
   if (!canList(request)) return { status: 'waiting', retry }
   const typing = JSON.stringify(request) !== JSON.stringify(settled)
-  if (typing || query.isFetching) return { status: 'loading', retry }
+  if (typing) return { status: 'loading', retry }
+  // a background refetch keeps the list (and the model picked from it) on screen
+  if (query.isFetching && !(query.data?.ok && !query.error)) return { status: 'loading', retry }
   if (query.error) {
     const reason = query.error instanceof Error ? query.error.message : 'The request failed.'
     return { status: 'failed', reason, retry }
@@ -68,8 +70,8 @@ export function useModelList(
  * The model to save: what the owner chose, else the provider's suggested model when it is in the
  * live list, else the list's first model, else the suggestion (typed entry, nothing listed yet).
  */
-export function pickModel(chosen: string, listing: ModelListState, suggested: string): string {
-  if (chosen) return chosen
+export function pickModel(chosen: string | null, listing: ModelListState, suggested: string): string {
+  if (chosen !== null) return chosen
   if (listing.status === 'ready' && listing.models.length > 0) {
     return listing.models.some((m) => m.id === suggested) ? suggested : listing.models[0].id
   }

@@ -30,6 +30,20 @@ def _secrets(headers: Mapping[str, str]) -> list[str]:
     return found
 
 
+def _scrub(value: Any, secrets: list[str]) -> Any:
+    """Replace credentials inside every string of a parsed error, before it is turned into text
+    (``str()`` of a dict escapes backslashes, which would hide a key from a plain replace)."""
+    if isinstance(value, str):
+        for secret in secrets:
+            value = value.replace(secret, "[key]")
+        return value
+    if isinstance(value, dict):
+        return {k: _scrub(v, secrets) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_scrub(v, secrets) for v in value]
+    return value
+
+
 def _message(response: httpx.Response, secrets: list[str]) -> str:
     """The provider's error text with any sent credential replaced, then shortened (scrubbing
     first, so a cut can't leave part of a key behind)."""
@@ -38,6 +52,7 @@ def _message(response: httpx.Response, secrets: list[str]) -> str:
     except ValueError:
         text = response.text or response.reason_phrase
     else:
+        body = _scrub(body, secrets)
         error = body.get("error") if isinstance(body, dict) else None
         if isinstance(error, dict):
             text = str(error.get("message") or error)
