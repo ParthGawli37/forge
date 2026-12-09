@@ -78,6 +78,7 @@ class ParsedReport:
     tests: list[ParsedTest]
     global_errors: list[str]
     warnings: list[str] = field(default_factory=list)
+    tool: str = "Playwright"  # shown in run names and drafts; JUnit XML, TestNG, Robot (QA5)
 
 
 def clean(text: object, limit: int) -> str:

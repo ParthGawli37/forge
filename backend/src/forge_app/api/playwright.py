@@ -1,4 +1,5 @@
-"""Playwright and forge-agent report imports and draft defect review over HTTP (ADR 0024, 0036)."""
+"""Playwright, forge-agent and JUnit/TestNG/Robot report imports and draft defect review over
+HTTP (ADR 0024, 0036, 0038)."""
 
 import uuid
 from typing import Annotated, Literal
@@ -70,6 +71,49 @@ async def import_playwright(
         run_name=run_name,
         environment=environment,
         build_label=build_label,
+    )
+    return _import_read(outcome, response)
+
+
+XunitFile = Annotated[
+    UploadFile,
+    File(
+        description="JUnit XML, TestNG testng-results.xml or Robot Framework output.xml, "
+        "or a ZIP of them (20 MB)"
+    ),
+]
+
+
+@router.post(
+    "/imports/xunit",
+    response_model=ImportRead,
+    status_code=status.HTTP_201_CREATED,
+    responses={200: {"model": ImportRead, "description": "This file was imported before"}},
+)
+async def import_xunit(
+    ctx: WorkspaceCtx,
+    db: DbSession,
+    project_id: uuid.UUID,
+    response: Response,
+    file: XunitFile,
+    run_name: ShortText = "",
+    environment: ShortText = "",
+    build_label: Annotated[str, Form(max_length=100)] = "",
+) -> ImportRead:
+    """Results from Java and Python tools (Maven, Gradle, pytest, TestNG, Robot Framework)
+    become a completed test run; each distinct failure becomes a draft defect."""
+    imports_by_user.hit(str(ctx.user.id))
+    data = await file.read(MAX_BYTES + 1)
+    outcome = await playwright_service.import_report(
+        db,
+        ctx.workspace_id,
+        project_id,
+        ctx.user.id,
+        data,
+        run_name=run_name,
+        environment=environment,
+        build_label=build_label,
+        kind="xunit",
     )
     return _import_read(outcome, response)
 

@@ -102,7 +102,38 @@ def _cap(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
-def draft_for(group: FailureGroup, *, run_name: str, environment: str, version: str) -> DraftText:
+def rerun_hint(tool: str, test: ParsedTest) -> str:
+    """How to run the failing test again, for the tool that produced the report."""
+    name = test.spec_title
+    if tool == "Playwright":
+        return (
+            f"Run: npx playwright test {test.file}"
+            + (f":{test.line}" if test.line else "")
+            + (f" --project={test.project}" if test.project else "")
+        )
+    if tool.startswith("Robot") or test.file.lower().endswith(".robot"):  # also in a mixed ZIP
+        return f'Run: robot --test "{name}" {test.file}'
+    owner = test.title_path[-2] if len(test.title_path) > 1 else test.file
+    python = test.file.endswith(".py") or any(
+        part.startswith("test_") for part in owner.replace("/", ".").split(".")
+    )
+    if python:
+        return f'Run: pytest -k "{name}"'
+    method = name.split("(", 1)[0].split("[", 1)[0]
+    return (
+        f"Run: mvn test -Dtest={owner}#{method} (Maven) "
+        f"or gradle test --tests '{owner}.{method}' (Gradle)"
+    )
+
+
+def draft_for(
+    group: FailureGroup,
+    *,
+    run_name: str,
+    environment: str,
+    version: str,
+    tool: str = "Playwright",
+) -> DraftText:
     first = group.first
     message = first.error.message if first.error else ""
     kind = error_kind(message, first.final_status)
@@ -125,26 +156,26 @@ def draft_for(group: FailureGroup, *, run_name: str, environment: str, version: 
     attachments = [a["path"] for t in group.tests[:5] for a in t.attachments][:10]
     lines = [
         f"Grouped {len(group.tests)} failure(s) with the same error at {group.location}.",
-        f'Imported from Playwright {version} run "{run_name}"'
+        f'Imported from {tool}{" " + version if version else ""} run "{run_name}"'
         + (f" on {environment}" if environment else "")
         + ".",
         "",
         "Affected tests:",
         *affected,
         "",
-        f"Browsers: {', '.join(browsers) if browsers else 'not given'}",
     ]
+    if tool == "Playwright":
+        lines.append(f"Browsers: {', '.join(browsers) if browsers else 'not given'}")
     if first.error and first.error.snippet:
-        lines += ["", "Code at the failure:", first.error.snippet]
+        heading = "Code at the failure:" if tool == "Playwright" else "Where it failed:"
+        lines += ["", heading, first.error.snippet]
     if attachments:
         lines += ["", "Attachments on the machine that ran the tests:", *attachments]
     return DraftText(
         title=_cap(title, MAX_TITLE),
         severity=severity,
         priority=Priority.HIGH if important else Priority.MEDIUM,
-        steps_to_reproduce=f"Run: npx playwright test {first.file}"
-        + (f":{first.line}" if first.line else "")
-        + (f" --project={first.project}" if first.project else ""),
+        steps_to_reproduce=rerun_hint(tool, first),
         expected_result=f"{first.spec_title} passes.",
         actual_result=excerpt or f"The test ended as {first.final_status}.",
         description="\n".join(lines)[:20_000],

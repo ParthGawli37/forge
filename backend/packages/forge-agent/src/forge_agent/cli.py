@@ -1,5 +1,6 @@
 """``forge-agent``: run scenarios in a live browser or an Android app, explore pages, inspect
-app screens, check scenario files. ``pack`` zips run folders for FORGE's import.
+app screens, check scenario files. ``pack`` zips run folders for FORGE's import. ``suite`` runs
+a Maven, Gradle, pytest or Robot Framework suite and packs its results.
 
 Exit codes: 0 passed, 1 a step failed, 2 the scenario or the command is wrong.
 """
@@ -20,6 +21,7 @@ from forge_agent.language import load_scenario
 from forge_agent.pack import PackError, pack
 from forge_agent.runner import StepResult, run_scenario
 from forge_agent.steps import Scenario, ScenarioError, check_url
+from forge_agent.suites import TOOLS, SuiteError, pack_results, run_suite
 
 _MARK = {"passed": "PASS", "failed": "FAIL", "skipped": "SKIP"}
 
@@ -81,6 +83,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     packer.add_argument("folders", type=Path, nargs="+")
     packer.add_argument("-o", "--output", type=Path, default=Path("forge-runs.zip"))
+
+    suite = sub.add_parser(
+        "suite",
+        help="run a Maven, Gradle, pytest or Robot Framework suite and pack its results",
+        description="Everything after -- goes to the tool, e.g. "
+        "forge-agent suite maven --dir shop -- test -Dtest=LoginTest. With nothing after it, "
+        "Maven and Gradle run test, pytest its defaults and Robot the current folder.",
+    )
+    suite.add_argument("tool", choices=TOOLS)
+    suite.add_argument("--dir", type=Path, default=Path(), help="project folder (default: here)")
+    suite.add_argument("--out", type=Path, default=None, help="report folder")
+    suite.add_argument("args", nargs="*", help="after --, passed to the tool")
     return parser
 
 
@@ -124,6 +138,8 @@ def main(argv: list[str] | None = None) -> int:
             return _inspect(args)
         if args.command == "devices":
             return _devices(args)
+        if args.command == "suite":
+            return _suite(args)
         if args.command == "pack":
             count = pack(args.folders, args.output)
             print(f"Packed {count} run(s) into {args.output}. Import it in FORGE under Test runs.")
@@ -131,6 +147,9 @@ def main(argv: list[str] | None = None) -> int:
         return _explore(args)
     except (AppiumError, AdbError) as exc:
         print(f"Android: {exc}", file=sys.stderr)
+        return 2
+    except SuiteError as exc:
+        print(f"Suite: {exc}", file=sys.stderr)
         return 2
     except PackError as exc:
         print(f"Cannot pack: {exc}", file=sys.stderr)
@@ -247,6 +266,28 @@ def _devices(args: argparse.Namespace) -> int:
         print(f"Appium is not reachable ({exc}). Start it with: appium")
         return 1
     return 0 if adb else 1
+
+
+def _suite(args: argparse.Namespace) -> int:
+    out = _out_dir(args.out, f"suite-{args.tool}")
+    result = run_suite(args.tool, args.dir, out, args.args)  # argparse drops the first --
+    target = out / "forge-results.zip"
+    count = pack_results(result, args.dir, target) if result.files else 0
+    for note in result.skipped:
+        print(f"Left out: {note}", file=sys.stderr)
+    if not count:
+        print(
+            f"{args.tool} exited with {result.exit_code} and wrote no result files. "
+            "Check the output above (did the build compile?).",
+            file=sys.stderr,
+        )
+        return 2
+    verdict = "passed" if result.exit_code == 0 else f"exited with {result.exit_code}"
+    print(
+        f"{args.tool} {verdict}. Packed {count} result file(s) into {target}. "
+        "Import it in FORGE under Test runs > Java and Python test results."
+    )
+    return 0 if result.exit_code == 0 else 1
 
 
 def _explore(args: argparse.Namespace) -> int:

@@ -167,3 +167,40 @@ async def test_imports_are_rate_limited_per_user(app: FastAPI) -> None:
         ).status_code == 201
     limited = await ada.client.post(f"{base}/imports/playwright", **_upload(minimal(x=1)))
     assert limited.status_code == 429
+
+
+async def test_xunit_import_makes_a_run_and_java_drafts(app: FastAPI) -> None:
+    from tests.unit.test_xunit_import import fixture, zipped
+
+    ada, ws, base = await _project(app)
+    data = zipped("TEST-com.shop.CheckoutTest.xml", "robot-output.xml")
+    response = await ada.client.post(
+        f"{base}/imports/xunit",
+        files={"file": ("results.zip", data, "application/zip")},
+        data={"run_name": "Regression"},
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["counts"] == {"total": 8, "passed": 3, "failed": 3, "blocked": 0, "skipped": 2}
+    assert (body["flaky"], body["failure_groups"], body["drafts_created"]) == (1, 3, 3)
+    run = (await ada.client.get(f"{ws}/test-runs/{body['test_run_id']}")).json()
+    assert run["source"] == "xunit"
+    drafts = (await ada.client.get(f"{base}/defects", params={"status": "draft"})).json()["items"]
+    assert all(d["source"] == "xunit" for d in drafts)
+    robot = next(d for d in drafts if "Wrong Password" in d["title"])
+    detail = (await ada.client.get(f"{ws}/defects/{robot['id']}")).json()
+    assert detail["steps_to_reproduce"].startswith('Run: robot --test "Wrong Password')
+    assert detail["priority"] == "high"  # tagged critical
+
+    single = await ada.client.post(
+        f"{base}/imports/xunit",
+        files={"file": ("testng-results.xml", fixture("testng-results.xml"), "text/xml")},
+    )
+    assert single.status_code == 201 and single.json()["run_name"] == "TestNG run"
+    run = (await ada.client.get(f"{ws}/test-runs/{single.json()['test_run_id']}")).json()
+    assert run["source"] == "testng"
+
+    bad = await ada.client.post(
+        f"{base}/imports/xunit", files={"file": ("x.xml", b"<html/>", "text/xml")}
+    )
+    assert bad.status_code == 422 and "isn't a result file" in bad.text

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.shop.CheckoutTest" time="0.062" tests="3" errors="0" skipped="1" failures="1">
+  <!-- properties (JVM and machine settings) removed from the fixture; FORGE never reads them -->
+  <testcase name="appliesCoupon" classname="com.shop.CheckoutTest" time="0.029">
+    <failure message="total after coupon ==&gt; expected: &lt;90&gt; but was: &lt;100&gt;" type="org.opentest4j.AssertionFailedError"><![CDATA[org.opentest4j.AssertionFailedError: total after coupon ==> expected: <90> but was: <100>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:150)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:563)
+	at com.shop.CheckoutTest.appliesCoupon(CheckoutTest.java:6)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+]]></failure>
+  </testcase>
+  <testcase name="exportsInvoice" classname="com.shop.CheckoutTest" time="0.0">
+    <skipped message="export not ready"/>
+  </testcase>
+  <testcase name="showsTotal" classname="com.shop.CheckoutTest" time="0.001"/>
+</testsuite>
