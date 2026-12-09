@@ -293,6 +293,7 @@ def _text_of(name: str, data: bytes) -> str:
         if ext == "docx":
             from docx import Document
 
+            _check_zip(data)
             doc = Document(io.BytesIO(data))
             lines = [p.text for p in doc.paragraphs if p.text.strip()]
             for table in doc.tables:
@@ -311,6 +312,27 @@ def _text_of(name: str, data: bytes) -> str:
     if b"\x00" in data[:4096]:
         raise InvalidError("That file isn't a document FORGE can read (text, Excel, Word, PDF).")
     return data.decode("utf-8", errors="replace")
+
+
+MAX_ZIP_ENTRIES = 2_000
+MAX_ZIP_EXPANDED = 100 * 1024 * 1024
+
+
+def _check_zip(data: bytes) -> None:
+    """Refuse zip bombs before a library inflates the package."""
+    import zipfile
+
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        infos = zf.infolist()
+        if len(infos) > MAX_ZIP_ENTRIES:
+            raise InvalidError("The document has too many parts.")
+        total = 0
+        for info in infos:
+            with zf.open(info) as part:
+                while chunk := part.read(1 << 20):
+                    total += len(chunk)
+                    if total > MAX_ZIP_EXPANDED:
+                        raise InvalidError("The document is too large once unpacked.")
 
 
 def _pdf_text(data: bytes) -> str:

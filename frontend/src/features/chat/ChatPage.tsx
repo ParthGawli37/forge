@@ -165,7 +165,7 @@ export function ChatPage() {
       const reply = unwrap(
         await api.POST('/api/v1/w/{workspace_id}/chat', {
           params: { path: ws },
-          body: { messages: toMessages(itemsOf(chatId)) },
+          body: { messages: toMessages(itemsOf(chatId)).slice(-300) },
         }),
       )
       const add: Item[] = []
@@ -212,13 +212,21 @@ export function ChatPage() {
           body: { tool: item.tool, args: item.args },
         }),
       )
+      let misses = 0
       for (;;) {
         await sleep(1000)
-        const now = unwrap(
-          await api.GET('/api/v1/w/{workspace_id}/agent/jobs/{job_id}', {
-            params: { path: { ...ws, job_id: job.id } },
-          }),
-        )
+        let now
+        try {
+          now = unwrap(
+            await api.GET('/api/v1/w/{workspace_id}/agent/jobs/{job_id}', {
+              params: { path: { ...ws, job_id: job.id } },
+            }),
+          )
+          misses = 0
+        } catch (e) {
+          if (++misses > 30) throw e // a blip in polling is not a failed job
+          continue
+        }
         if (now.status === 'done' || now.status === 'failed') {
           ok = now.status === 'done'
           result = (now.result ?? {}) as Json
@@ -416,7 +424,7 @@ export function ChatPage() {
             </div>
           )}
           <div className="composer-row">
-            <button type="button" className="secondary" onClick={() => fileInput.current?.click()} aria-label="Attach documents">
+            <button type="button" className="secondary" onClick={() => fileInput.current?.click()} disabled={busy !== null} aria-label="Attach documents">
               Attach
             </button>
             <input

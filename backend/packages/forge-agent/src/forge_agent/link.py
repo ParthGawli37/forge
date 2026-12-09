@@ -269,7 +269,7 @@ class Agent:
             )
         port = self.appium.rsplit(":", 1)[-1].strip("/") or "4723"
         self.appium_proc = subprocess.Popen(  # noqa: S603 - fixed arguments
-            [appium, "--port", port],
+            [appium, "--address", "127.0.0.1", "--port", port],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -295,7 +295,11 @@ class Agent:
         )
         for _ in range(180):
             time.sleep(2)
-            fresh = [d for d in list_devices(adb) if d.serial not in before and d.ready]
+            fresh = [
+                d
+                for d in list_devices(adb)
+                if d.serial not in before and d.ready and d.serial.startswith("emulator-")
+            ]
             if fresh:
                 serial = fresh[0].serial
                 done = subprocess.run(  # noqa: S603 - fixed arguments
