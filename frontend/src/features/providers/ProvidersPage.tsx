@@ -283,7 +283,7 @@ function ConnectionItem({
           }}
         >
           <label style={{ flex: '1 1 16rem', minWidth: 0 }}>
-            {models.length} models available{' '}
+            {models.length} model{models.length === 1 ? '' : 's'} available{' '}
             <select value={switchTo || c.model} onChange={(e) => setSwitchTo(e.target.value)} style={{ maxWidth: '100%' }}>
               {(models.includes(c.model) ? models : [c.model, ...models]).map((m) => (
                 <option key={m} value={m}>

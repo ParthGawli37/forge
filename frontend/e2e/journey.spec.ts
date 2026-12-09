@@ -438,8 +438,9 @@ test('an owner connects their own model and the assistant uses it only when FORG
   await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible()
   await page.getByLabel('Provider').selectOption('custom')
   await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Lab model')
-  await page.getByRole('textbox', { name: 'Model', exact: true }).fill('fake-qa-model')
   await page.getByLabel('Server address').fill('http://127.0.0.1:4599/v1')
+  // the server lists the fake model live, so the model field becomes a dropdown
+  await page.getByRole('combobox', { name: 'Model', exact: true }).selectOption('fake-qa-model')
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
   const connections = page.getByRole('list', { name: 'Connections' })
   await expect(connections).toContainText('Lab model')
@@ -447,7 +448,7 @@ test('an owner connects their own model and the assistant uses it only when FORG
 
   await page.getByRole('button', { name: 'Check connection' }).click()
   await expect(connections).toContainText('Connected')
-  await expect(connections).toContainText('Models available: fake-qa-model')
+  await expect(connections).toContainText('1 model available')
   await page.getByRole('button', { name: 'Try it' }).click()
   await expect(page.getByRole('status', { name: 'Answer from Lab model' })).toContainText('Fake model reply to:')
 
