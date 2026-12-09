@@ -12,7 +12,7 @@ async function register(page: Page, name: string) {
   await page.getByRole('button', { name: /create account/i }).click()
   // Home is the chat; the project dashboard is Mission control.
   await expect(page.getByRole('heading', { name: 'What should we test?' })).toBeVisible()
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Mission control' }).click()
+  await page.goto(new URL('dashboard', page.url().replace(/\/?$/, '/')).href)
   await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
 }
 

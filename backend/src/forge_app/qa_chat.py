@@ -18,7 +18,7 @@ SUITE_TOOLS = ("maven", "gradle", "pytest", "robot")
 # Tools that run code or install something on the tester's computer: the tester confirms.
 CONFIRM = ("run_suite",)
 
-_BLOCK = re.compile(r"```(?:forge|json)?\s*\n?(\{.*?\})\s*```", re.S)
+_BLOCK = re.compile(r"```forge[ \t]*\n(\{.*?\})\s*```", re.S)
 _PACKAGE = re.compile(r"^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+(/[\w.$]+)?$")
 
 STEP_GRAMMAR = """\
@@ -82,7 +82,7 @@ Tools:
 - look {{}}: read the current page or screen (text and the elements you can act on).
 - run_steps {{"steps": [...]}}: run plain-language steps in the open browser or app, one per line:
 {STEP_GRAMMAR}
-- run_suite {{"tool": "maven"|"gradle"|"pytest"|"robot", "dir", "args"?}}: run an existing
+- run_suite {{"runner": "maven"|"gradle"|"pytest"|"robot", "dir", "args"?}}: run an existing
   automation project on the tester's computer (Selenium Java = maven or gradle; Selenium Python
   and Playwright Python = pytest). The tester confirms before it runs.
 - close {{}}: close the open browser or app session.
@@ -139,19 +139,22 @@ class _RunSteps(BaseModel):
     @field_validator("steps")
     @classmethod
     def _short(cls, v: list[str]) -> list[str]:
-        return [s.strip()[:500] for s in v if s.strip()]
+        steps = [s.strip()[:500] for s in v if s.strip()]
+        if not steps:
+            raise ValueError("give at least one step")
+        return steps
 
 
 class _RunSuite(BaseModel):
-    tool: str
+    runner: str
     dir: str = Field(min_length=1, max_length=1000)
     args: list[str] = Field(default_factory=list, max_length=30)
 
-    @field_validator("tool")
+    @field_validator("runner")
     @classmethod
     def _tool(cls, v: str) -> str:
         if v not in SUITE_TOOLS:
-            raise ValueError(f"tool must be one of {', '.join(SUITE_TOOLS)}")
+            raise ValueError(f"runner must be one of {', '.join(SUITE_TOOLS)}")
         return v
 
 

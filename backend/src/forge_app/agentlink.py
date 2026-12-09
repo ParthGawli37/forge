@@ -23,6 +23,7 @@ from forge_app.settings import Settings
 
 TOKEN_PREFIX = "fga1"  # noqa: S105 - a format marker, not a secret
 JOB_TIMEOUT_S = 15 * 60  # a suite run can take a while
+QUEUE_TIMEOUT_S = 120  # a job the agent hasn't picked up by then is dropped
 SEEN_TIMEOUT_S = 75  # the agent says hello at least every 30 s
 MAX_JOBS_KEPT = 50
 
@@ -95,9 +96,9 @@ class AgentHub:
         job = Job(id=uuid.uuid4().hex, kind=kind, args=args)
         link.jobs[job.id] = job
         link.queue.append(job)
-        if len(link.jobs) > MAX_JOBS_KEPT:
-            for old in list(link.jobs)[: len(link.jobs) - MAX_JOBS_KEPT]:
-                link.jobs.pop(old, None)
+        finished = [k for k, j in link.jobs.items() if j.status in ("done", "failed")]
+        for old in finished[: max(0, len(link.jobs) - MAX_JOBS_KEPT)]:
+            link.jobs.pop(old, None)
         link.wake.set()
         return job
 
@@ -105,7 +106,11 @@ class AgentHub:
         link = self.link(workspace_id)
         link.seen = time.monotonic()
         deadline = time.monotonic() + wait_s
-        while not link.queue:
+        while True:
+            while link.queue and self._expire(link.queue[0]):
+                link.queue.pop(0)
+            if link.queue:
+                break
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 return None
@@ -116,6 +121,7 @@ class AgentHub:
                 return None
         job = link.queue.pop(0)
         job.status = "running"
+        job.created = time.monotonic()  # the run deadline counts from pick-up
         link.seen = time.monotonic()
         return job
 
@@ -125,16 +131,24 @@ class AgentHub:
         link = self.link(workspace_id)
         link.seen = time.monotonic()
         job = link.jobs.get(job_id)
-        if job is None or job.status != "running":
+        if job is None or job.status != "running" or self._expire(job):
             return False
         job.status = "done" if ok else "failed"
         job.result = result
         return True
 
+    @staticmethod
+    def _expire(job: Job) -> bool:
+        age = time.monotonic() - job.created
+        limit = {"queued": QUEUE_TIMEOUT_S, "running": JOB_TIMEOUT_S}.get(job.status)
+        if limit is None or age <= limit:
+            return False
+        job.status = "failed"
+        job.result = {"error": "The agent did not answer in time."}
+        return True
+
     def get(self, workspace_id: uuid.UUID, job_id: str) -> Job | None:
         job = self.link(workspace_id).jobs.get(job_id)
-        stale = job is not None and time.monotonic() - job.created > JOB_TIMEOUT_S
-        if job is not None and stale and job.status in ("queued", "running"):
-            job.status = "failed"
-            job.result = {"error": "The agent did not answer in time."}
+        if job is not None:
+            self._expire(job)
         return job

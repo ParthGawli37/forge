@@ -64,7 +64,7 @@ def _agent_view(hub: AgentHub, workspace_id: uuid.UUID) -> dict[str, Any]:
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
-    content: str = Field(max_length=MAX_DOC_CHARS + 20_000)
+    content: str = Field(max_length=MAX_CHARS)
 
 
 class ChatCreate(BaseModel):
@@ -188,6 +188,8 @@ async def chat(
 
 @router.post("/w/{workspace_id}/agent/jobs", response_model=JobRead, status_code=201)
 async def start_job(ctx: WorkspaceCtx, hub: HubDep, body: JobCreate) -> JobRead:
+    if not ctx.is_owner:  # the paired computer is the owner's own machine
+        raise ForbiddenError("Only workspace owners can drive the connected computer.")
     if body.tool not in AGENT_TOOLS:
         raise InvalidError(f"Unknown agent tool {body.tool!r}.")
     if not hub.link(ctx.workspace_id).connected:
@@ -224,12 +226,14 @@ async def make_excel(ctx: WorkspaceCtx, body: MakeExcel) -> Response:
     used: set[str] = set()
     for i, sheet in enumerate(body.sheets, start=1):
         title = re.sub(r"[\[\]:*?/\\]", "_", sheet.name)[:31] or f"Sheet{i}"
+        base, n = title, 1
         while title in used:
-            title = f"{title[:28]}_{i}"
+            n += 1
+            title = f"{base[:27]}_{n}"
         used.add(title)
         ws = wb.create_sheet(title)
         if sheet.columns:
-            ws.append([str(c) for c in sheet.columns])
+            ws.append([_cell(str(c)) for c in sheet.columns])
             for cell in ws[1]:
                 cell.font = Font(bold=True)
             ws.freeze_panes = "A2"
@@ -277,9 +281,14 @@ def _text_of(name: str, data: bytes) -> str:
             parts = []
             for ws in wb.worksheets:
                 parts.append(f"## Sheet: {ws.title}")
+                size = sum(map(len, parts))
                 for row in ws.iter_rows(values_only=True):
                     if any(v is not None for v in row):
-                        parts.append("\t".join("" if v is None else str(v) for v in row))
+                        line = "\t".join("" if v is None else str(v) for v in row)
+                        parts.append(line)
+                        size += len(line)
+                    if size > MAX_DOC_CHARS:
+                        break
             return "\n".join(parts)
         if ext == "docx":
             from docx import Document

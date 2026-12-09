@@ -286,9 +286,16 @@ export function ChatPage() {
   }
 
   const pick = (index: number, target: string) => {
+    const item = chat.items[index]
+    const needsConfirm = item?.kind === 'action' && Boolean(item.args.apk)
     update(chat.id, (items) =>
-      items.map((it, i) => (i === index && it.kind === 'action' ? { ...it, args: { ...it.args, target } } : it)),
+      items.map((it, i) =>
+        i === index && it.kind === 'action'
+          ? { ...it, args: { ...it.args, target }, state: needsConfirm ? 'confirm' : it.state }
+          : it,
+      ),
     )
+    if (needsConfirm) return
     void runAction(chat.id, index, 1).finally(() => setBusy(null))
   }
 
@@ -521,7 +528,7 @@ function describe(tool: string, args: Json): string {
   if (tool === 'open_website') return `${String(args.url)}${args.target ? ` in ${String(args.target)}` : ''}`
   if (tool === 'open_app') return [args.app, args.apk, args.target].filter(Boolean).join(' · ')
   if (tool === 'run_steps') return `${(args.steps as string[] | undefined)?.length ?? 0} step(s)`
-  if (tool === 'run_suite') return `${String(args.tool)} in ${String(args.dir)}`
+  if (tool === 'run_suite') return `${String(args.runner)} in ${String(args.dir)}`
   return ''
 }
 

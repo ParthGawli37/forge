@@ -396,18 +396,18 @@ class Agent:
         from forge_agent.suites import pack_results, run_suite
 
         project = Path(str(args["dir"])).expanduser()
-        out = self.out_root / time.strftime(f"suite-{args['tool']}-%Y%m%d-%H%M%S")
+        out = self.out_root / time.strftime(f"suite-{args['runner']}-%Y%m%d-%H%M%S")
         log: list[str] = []
 
         def runner(argv: list[str], cwd: Path) -> int:
             done = subprocess.run(  # noqa: S603 - the tester confirmed this run in the chat
-                argv, cwd=cwd, capture_output=True, text=True, check=False, timeout=60 * 60
+                argv, cwd=cwd, capture_output=True, text=True, check=False, timeout=14 * 60
             )
             log.extend((done.stdout + "\n" + done.stderr).splitlines()[-40:])
             return done.returncode
 
         result = run_suite(
-            str(args["tool"]), project, out, list(args.get("args", [])), runner=runner
+            str(args["runner"]), project, out, list(args.get("args", [])), runner=runner
         )
         packed = out / "forge-results.zip"
         count = pack_results(result, project, packed) if result.files else 0
@@ -480,7 +480,7 @@ def serve(link: Link, agent: Agent, *, once: bool = False) -> None:
             failures = 0
             job = (answer or {}).get("job")
             if job:
-                print(f"> {job['tool']} {json.dumps(answer.get('args', {}))[:200]}", flush=True)
+                print(f"> {job['tool']}", flush=True)  # args can hold typed values
                 ok, result = agent.handle(job["tool"], answer.get("args", {}))
                 print(f"  {'done' if ok else 'failed: ' + str(result.get('error'))}", flush=True)
                 link.call("POST", f"/jobs/{job['id']}", {"ok": ok, "result": result})

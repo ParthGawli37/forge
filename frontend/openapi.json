@@ -690,7 +690,7 @@
       "ChatMessage": {
         "properties": {
           "content": {
-            "maxLength": 60000,
+            "maxLength": 150000,
             "title": "Content",
             "type": "string"
           },

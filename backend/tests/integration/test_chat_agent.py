@@ -130,6 +130,11 @@ async def test_excel_and_document_text(app: FastAPI) -> None:
     sheet = load_workbook(io.BytesIO(made.content))["Login"]
     assert [c.value for c in sheet[2]] == ["TC-1", "'=cmd"]
 
+    dupes = await ada.client.post(
+        f"{ws}/chat/excel", json={"sheets": [{"name": "A"}, {"name": "A"}, {"name": "A"}]}
+    )
+    assert load_workbook(io.BytesIO(dupes.content)).sheetnames == ["A", "A_2", "A_3"]
+
     text = await ada.client.post(
         f"{ws}/chat/extract", files={"file": ("req.csv", b"id,need\n1,login works\n", "text/csv")}
     )
