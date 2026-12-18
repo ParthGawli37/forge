@@ -39,7 +39,10 @@ function New-Secret([int]$bytes = 24) {
 }
 
 function Test-Docker {
-    & docker info *> $null
+    # Windows PowerShell 5.1 turns a native command's redirected stderr into an error record,
+    # which "Stop" would make fatal; a failed probe only means Docker isn't ready yet.
+    $ErrorActionPreference = "Continue"
+    try { & docker info *> $null } catch { return $false }
     return $LASTEXITCODE -eq 0
 }
 
@@ -62,6 +65,20 @@ function Start-Docker {
     Fail "Docker didn't start within 3 minutes. Open Docker Desktop, wait for it to say it's running, then run forge again."
 }
 
+# The value Compose will use: a variable set in this shell wins over .env.demo, and in the
+# file the last assignment wins ("NAME=value", spaces around "=", an "export " prefix, quotes).
+function Get-Setting([string]$name) {
+    $fromShell = [Environment]::GetEnvironmentVariable($name)
+    if ($null -ne $fromShell) { return $fromShell.Trim() }
+    if (-not (Test-Path $EnvFile)) { return $null }
+    $pattern = '^\s*(export\s+)?' + [regex]::Escape($name) + '\s*=(.*)$'
+    $value = $null
+    foreach ($line in Get-Content $EnvFile) {
+        if ($line -match $pattern) { $value = $Matches[2].Trim().Trim('"', "'") }
+    }
+    return $value
+}
+
 function Initialize-EnvFile {
     if (-not (Test-Path $EnvFile)) {
         Say "First run: writing .env.demo (local mode, random passwords)."
@@ -82,17 +99,30 @@ function Initialize-EnvFile {
         Set-Content -Path $EnvFile -Value $lines -Encoding ascii
         return
     }
-    $content = Get-Content $EnvFile
-    if (-not ($content | Where-Object { $_ -match '^\s*PROVIDER_KEYS_ENCRYPTION_KEY=\S' })) {
-        Say "Adding a provider-key encryption key to .env.demo, so model keys can be saved."
-        Add-Content -Path $EnvFile -Value "PROVIDER_KEYS_ENCRYPTION_KEY=$(New-Secret 32)" -Encoding ascii
+    if (-not (Get-Setting "PROVIDER_KEYS_ENCRYPTION_KEY")) {
+        Say "Adding an encryption key to .env.demo (it also signs the forge-agent pairing token)."
+        $raw = Get-Content -Path $EnvFile -Raw
+        $separator = if ($raw -and -not $raw.EndsWith("`n")) { "`r`n" } else { "" }
+        Add-Content -Path $EnvFile -Value "${separator}PROVIDER_KEYS_ENCRYPTION_KEY=$(New-Secret 32)" -Encoding ascii
+    }
+}
+
+# Local mode has no login page, so it must only be reachable from this computer.
+function Assert-LoopbackOnly {
+    if ((Get-Setting "LOCAL_MODE") -notmatch '^(?i:true|1|yes|on)$') { return }
+    foreach ($name in "HTTP_PORT", "HTTPS_PORT") {
+        $value = Get-Setting $name
+        if (-not $value) { $value = "(all addresses)" }
+        if ($value -notmatch '^(127\.0\.0\.1|localhost|\[::1\]):\d+$') {
+            Fail "LOCAL_MODE=true has no login, but $name is $value, so other computers could open FORGE. Set $name=127.0.0.1:<port> in .env.demo (and in this window, if you set it here), or turn LOCAL_MODE off."
+        }
     }
 }
 
 function Get-Url {
-    $line = Get-Content $EnvFile | Where-Object { $_ -match '^\s*HTTP_PORT=' } | Select-Object -Last 1
+    $value = Get-Setting "HTTP_PORT"
     $port = "80"
-    if ($line) { $port = ($line -split "=", 2)[1].Trim().Split(":")[-1] }
+    if ($value) { $port = $value.Split(":")[-1] }
     if ($port -eq "80") { return "http://localhost" }
     return "http://localhost:$port"
 }
@@ -100,6 +130,7 @@ function Get-Url {
 function Start-Forge([switch]$Build) {
     Start-Docker
     Initialize-EnvFile
+    Assert-LoopbackOnly
     $images = & docker images -q forge-api:latest
     $upArgs = @("up", "-d", "--wait", "--wait-timeout", "300")
     $services = @("db", "api", "web") # migrate runs first as their dependency, as in CI
@@ -125,6 +156,7 @@ try {
         "stop" {
             Start-Docker
             & docker @Compose down
+            if ($LASTEXITCODE -ne 0) { Fail "FORGE didn't stop. See what is still running with: forge status" }
             Say "Stopped. Your data is kept; run forge to start again."
         }
         "status" { Start-Docker; & docker @Compose ps }
