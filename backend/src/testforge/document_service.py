@@ -129,6 +129,11 @@ async def _store_version(
     user_id: uuid.UUID | None,
     actor_id: uuid.UUID | None,
 ) -> DocumentVersion:
+    # One upload at a time per workspace past this point, so two cannot both fit the budget.
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('tf_documents_quota'), hashtext(:ws))"),
+        {"ws": str(doc.workspace_id)},
+    )
     stored = await db.scalar(
         select(func.coalesce(func.sum(DocumentVersion.size_bytes), 0)).where(
             DocumentVersion.workspace_id == doc.workspace_id
@@ -321,7 +326,10 @@ async def passages(
         .offset(max(offset, 0))
         .limit(max(1, min(limit, 200)))
     )
-    return doc, ver, list(rows)
+    items = list(rows)
+    if not items and offset < ver.passage_count:  # the version was deleted mid-read
+        raise NotFoundError("That version of the document doesn't exist.")
+    return doc, ver, items
 
 
 async def read_file(
@@ -412,8 +420,8 @@ async def search(
     limit = max(1, min(limit, MAX_RESULTS))
     attempts = [("all", terms)]
     if len(words) > 1:
-        # Hyphenated words count as their parts here ("log-in" matches "log" or "in").
-        parts = sorted({p for w in words for p in w.split("-") if p})
+        # Joined words count as their parts here ("log-in" and "log_in" match "log" or "in").
+        parts = sorted({p for w in words for p in re.split(r"[-_']", w) if p})
         attempts.append(("any", " | ".join("'" + p.replace("'", "''") + "'" for p in parts)))
     for mode, value in attempts:
         rows = await db.execute(
