@@ -243,14 +243,10 @@ def test_nul_characters_never_reach_a_heading() -> None:
     assert parts[-1].heading == "helloworld"
 
 
-def test_sheets_without_a_size_are_measured_before_the_limits_apply() -> None:
+def _without_sizes(wb: Workbook) -> bytes:
+    """Save the workbook with every sheet's <dimension> tag removed."""
     import re
 
-    wb = Workbook()
-    ws = wb.active
-    assert ws is not None
-    ws["A1"] = "intro"
-    ws["GS1"] = "needle"  # column 201
     out = io.BytesIO()
     wb.save(out)
     stripped = io.BytesIO()
@@ -260,10 +256,48 @@ def test_sheets_without_a_size_are_measured_before_the_limits_apply() -> None:
     ):
         for item in src.infolist():
             data = src.read(item.filename)
-            if item.filename == "xl/worksheets/sheet1.xml":
+            if item.filename.startswith("xl/worksheets/"):
                 data = re.sub(rb"<dimension\b[^>]*/>", b"", data)
             dst.writestr(item, data)
+    return stripped.getvalue()
 
-    doc = extract.extract("s.xlsx", stripped.getvalue())
+
+def test_sheets_without_a_size_still_report_columns_past_the_limit() -> None:
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws["A1"] = "intro"
+    ws["GS1"] = "needle"  # column 201
+
+    doc = extract.extract("s.xlsx", _without_sizes(wb))
 
     assert doc.truncated
+    assert "needle" not in doc.segments[0].units[0][1]
+
+
+def test_sheets_without_a_size_still_report_rows_past_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(extract, "MAX_ROWS", 3)
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    for n in range(1, 6):
+        ws[f"A{n}"] = f"row {n}"
+
+    doc = extract.extract("s.xlsx", _without_sizes(wb))
+
+    assert doc.truncated
+    assert [u[0] for u in doc.segments[0].units] == [1, 2, 3]
+
+
+def test_an_empty_sheet_without_a_size_does_not_stop_the_next_sheet() -> None:
+    wb = Workbook()
+    wb.create_sheet("Data")["A1"] = "useful text"
+
+    doc = extract.extract("s.xlsx", _without_sizes(wb))
+
+    assert not doc.truncated
+    assert [(seg.label, seg.units) for seg in doc.segments] == [
+        ("sheet Data", [(1, "useful text")])
+    ]

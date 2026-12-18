@@ -228,14 +228,23 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
             seg = Segment(f"sheet {ws.title}", "row")
             segments.append(seg)
             # Rows or columns past the work limits are not read: say the text is partial.
-            if ws.max_row is None or ws.max_column is None:
-                # No size in the file: measure it from the cells that are really there.
-                ws.calculate_dimension(force=True)
-            if (ws.max_row or 0) > MAX_ROWS or (ws.max_column or 0) > MAX_COLUMNS:
+            sized = ws.max_row is not None and ws.max_column is not None
+            if sized and ((ws.max_row or 0) > MAX_ROWS or (ws.max_column or 0) > MAX_COLUMNS):
                 budget.full = True
-            rows = ws.iter_rows(max_row=MAX_ROWS, max_col=MAX_COLUMNS, values_only=True)
+            # A sheet without a size is never measured in full (that scan has no limit):
+            # one row and one column past the limits are read to see whether more is there.
+            extra = 0 if sized else 1
+            rows = ws.iter_rows(
+                max_row=MAX_ROWS + extra, max_col=MAX_COLUMNS + extra, values_only=True
+            )
             for number, row in enumerate(rows, start=1):
-                cells = ["" if v is None else str(v) for v in row]
+                if extra and (
+                    number > MAX_ROWS or any(v not in (None, "") for v in row[MAX_COLUMNS:])
+                ):
+                    budget.full = True
+                    if number > MAX_ROWS:
+                        break
+                cells = ["" if v is None else str(v) for v in row[:MAX_COLUMNS]]
                 while cells and not cells[-1].strip():
                     cells.pop()  # padding up to the sheet's width is not text
                 if not any(c.strip() for c in cells):
