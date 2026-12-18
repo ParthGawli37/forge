@@ -262,17 +262,19 @@ def _without_sizes(wb: Workbook) -> bytes:
     return stripped.getvalue()
 
 
-def test_sheets_without_a_size_still_report_columns_past_the_limit() -> None:
+@pytest.mark.parametrize("column", ["GS", "GT", "XFD"])  # columns 201, 202 and the last
+def test_sheets_without_a_size_still_report_columns_past_the_limit(column: str) -> None:
     wb = Workbook()
     ws = wb.active
     assert ws is not None
     ws["A1"] = "intro"
-    ws["GS1"] = "needle"  # column 201
+    ws["A2"] = "more"
+    ws[f"{column}2"] = "needle"
 
     doc = extract.extract("s.xlsx", _without_sizes(wb))
 
     assert doc.truncated
-    assert "needle" not in doc.segments[0].units[0][1]
+    assert doc.segments[0].units == [(1, "intro"), (2, "more")]
 
 
 def test_sheets_without_a_size_still_report_rows_past_the_limit(

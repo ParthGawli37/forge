@@ -14,6 +14,7 @@ import io
 import re
 import zipfile
 from dataclasses import dataclass, field
+from typing import Any
 
 MAX_BYTES = 10 * 1024 * 1024
 MAX_CHARS = 2_000_000  # text kept from one file
@@ -231,20 +232,17 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
             sized = ws.max_row is not None and ws.max_column is not None
             if sized and ((ws.max_row or 0) > MAX_ROWS or (ws.max_column or 0) > MAX_COLUMNS):
                 budget.full = True
+            if not sized and _cells_past_the_columns(ws):
+                budget.full = True
             # A sheet without a size is never measured in full (that scan has no limit):
-            # one row and one column past the limits are read to see whether more is there.
+            # one row past the limit is read to see whether more is there.
             extra = 0 if sized else 1
-            rows = ws.iter_rows(
-                max_row=MAX_ROWS + extra, max_col=MAX_COLUMNS + extra, values_only=True
-            )
+            rows = ws.iter_rows(max_row=MAX_ROWS + extra, max_col=MAX_COLUMNS, values_only=True)
             for number, row in enumerate(rows, start=1):
-                if extra and (
-                    number > MAX_ROWS or any(v not in (None, "") for v in row[MAX_COLUMNS:])
-                ):
+                if number > MAX_ROWS:
                     budget.full = True
-                    if number > MAX_ROWS:
-                        break
-                cells = ["" if v is None else str(v) for v in row[:MAX_COLUMNS]]
+                    break
+                cells = ["" if v is None else str(v) for v in row]
                 while cells and not cells[-1].strip():
                     cells.pop()  # padding up to the sheet's width is not text
                 if not any(c.strip() for c in cells):
@@ -256,6 +254,16 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
     finally:
         wb.close()
     return segments
+
+
+def _cells_past_the_columns(ws: Any) -> bool:
+    """Whether an unsized sheet has any cell right of MAX_COLUMNS, within MAX_ROWS rows.
+
+    Each row comes back holding only its cells past the limit, so a row without such cells
+    costs nothing, and the scan stops at the first row that has one.
+    """
+    rows = ws.iter_rows(min_col=MAX_COLUMNS + 1, max_row=MAX_ROWS, values_only=True)
+    return any(len(row) > 0 for row in rows)
 
 
 def _docx(data: bytes, budget: _Budget) -> Segment:
