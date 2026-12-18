@@ -135,6 +135,9 @@ export function ProjectPage() {
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/flaky`}>
             Flaky tests{flaky.data && flaky.data.counts.flaky > 0 ? ` (${flaky.data.counts.flaky})` : ''}
           </Link>
+          <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/documents`}>
+            Documents
+          </Link>
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/transfer`}>
             Import or export
           </Link>

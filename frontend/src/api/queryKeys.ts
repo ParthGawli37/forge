@@ -50,6 +50,13 @@ export const queryKeys = {
   /** Prefix of every Learning Lab query (missions, one mission, skill progress). */
   learning: (workspaceId: string) => ['w', workspaceId, 'learning'] as const,
   mission: (workspaceId: string, missionId: string) => ['w', workspaceId, 'learning', 'missions', missionId] as const,
+  /** Prefix of every document query in a workspace (lists, details, passages, search). */
+  documentsAll: (workspaceId: string) => ['w', workspaceId, 'documents'] as const,
+  documents: (workspaceId: string, projectId: string) => ['w', workspaceId, 'documents', 'project', projectId] as const,
+  documentPassages: (workspaceId: string, documentId: string, version: number) =>
+    ['w', workspaceId, 'documents', documentId, 'passages', version] as const,
+  documentSearch: (workspaceId: string, projectId: string, q: string) =>
+    ['w', workspaceId, 'documents', 'search', projectId, q] as const,
   providers: (workspaceId: string) => ['w', workspaceId, 'providers'] as const,
   actors: (workspaceId: string) => ['w', workspaceId, 'actors'] as const,
   actorTokens: (workspaceId: string, actorId: string) =>

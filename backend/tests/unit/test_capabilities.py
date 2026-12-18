@@ -122,11 +122,14 @@ def test_testforge_capabilities_are_reads_with_valid_schemas() -> None:
     caps = CapabilityRegistry(tf.testforge_capabilities()).all()
     assert [c.name for c in caps] == [
         "get_defect",
+        "get_document",
         "get_project",
         "get_test_case",
         "list_defects",
+        "list_documents",
         "list_projects",
         "list_test_cases",
+        "search_documents",
     ]
     for c in caps:
         assert c.effect == "read"
