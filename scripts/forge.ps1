@@ -66,15 +66,19 @@ function Start-Docker {
 }
 
 # The value Compose will use: a variable set in this shell wins over .env.demo, and in the
-# file the last assignment wins ("NAME=value", spaces around "=", an "export " prefix, quotes).
+# file the last assignment wins. Compose syntax: "NAME=value" or "NAME: value", an "export "
+# prefix, quotes, and " # comment" after an unquoted value.
 function Get-Setting([string]$name) {
     $fromShell = [Environment]::GetEnvironmentVariable($name)
     if ($null -ne $fromShell) { return $fromShell.Trim() }
     if (-not (Test-Path $EnvFile)) { return $null }
-    $pattern = '^\s*(export\s+)?' + [regex]::Escape($name) + '\s*=(.*)$'
+    $pattern = '^\s*(export\s+)?' + [regex]::Escape($name) + '\s*[=:](.*)$'
     $value = $null
     foreach ($line in Get-Content $EnvFile) {
-        if ($line -match $pattern) { $value = $Matches[2].Trim().Trim('"', "'") }
+        if ($line -notmatch $pattern) { continue }
+        $raw = $Matches[2].Trim()
+        if ($raw -match '^"([^"]*)"' -or $raw -match "^'([^']*)'") { $value = $Matches[1] }
+        else { $value = ($raw -replace '\s+#.*$', '').Trim() }
     }
     return $value
 }
