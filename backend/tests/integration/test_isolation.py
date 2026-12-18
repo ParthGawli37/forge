@@ -116,6 +116,13 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
         f"{W}/projects/{{project_id}}/defects/drafts/decision",
         {"items": [{"id": "00000000-0000-4000-8000-000000000001", "decision": "approve"}]},
     ),
+    ("GET", f"{W}/actors", None),
+    ("POST", f"{W}/actors", {"kind": "agent", "name": "Stolen"}),
+    ("PATCH", f"{W}/actors/{{actor_id}}", {"name": "Stolen"}),
+    ("DELETE", f"{W}/actors/{{actor_id}}", None),
+    ("GET", f"{W}/actors/{{actor_id}}/tokens", None),
+    ("POST", f"{W}/actors/{{actor_id}}/tokens", {"name": "Stolen"}),
+    ("DELETE", f"{W}/actors/{{actor_id}}/tokens/{{token_id}}", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -141,6 +148,7 @@ _WORKSPACE_ONLY = {
     f"{W}/learning/missions/{{mission_id}}/attempts",
     f"{W}/learning/progress",
     f"{W}/reports/overview",
+    f"{W}/actors",
 }
 
 
@@ -159,6 +167,8 @@ class World:
     result_id: str
     defect_id: str
     attachment_id: str
+    actor_id: str
+    token_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -176,6 +186,8 @@ class World:
             "defect_id": self.defect_id,
             "attachment_id": self.attachment_id,
             "mission_id": "playwright-timeout",
+            "actor_id": self.actor_id,
+            "token_id": self.token_id,
         }
 
 
@@ -234,6 +246,12 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         files={"file": ("console.log", b"TypeError", "text/plain")},
     )
     assert evidence.status_code == 201, evidence.text
+    actor = await alice.client.post(f"{ws}/actors", json={"kind": "agent", "name": "Sentinel"})
+    assert actor.status_code == 201, actor.text
+    token = await alice.client.post(
+        f"{ws}/actors/{actor.json()['id']}/tokens", json={"name": "laptop"}
+    )
+    assert token.status_code == 201, token.text
     yield World(
         alice,
         bob,
@@ -248,6 +266,8 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         test_run.json()["results"][0]["id"],
         defect.json()["id"],
         evidence.json()["id"],
+        actor.json()["id"],
+        token.json()["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -285,6 +305,10 @@ async def _alice_data_unchanged(world: World) -> None:
     test_run = (await alice.client.get(f"{ws}/test-runs/{world.test_run_id}")).json()
     assert test_run["name"] == "Release 1" and test_run["status"] == "open"
     assert [r["status"] for r in test_run["results"]] == ["untested"]
+    actors = (await alice.client.get(f"{ws}/actors")).json()
+    assert [(a["name"], a["active_tokens"], a["disabled"]) for a in actors] == [
+        ("Sentinel", 1, False)
+    ]
 
 
 async def _send(

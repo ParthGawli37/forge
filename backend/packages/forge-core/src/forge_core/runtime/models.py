@@ -37,6 +37,9 @@ from forge_core.db import Base
 from forge_core.runtime.policy import AUTONOMY_LEVELS
 from forge_core.runtime.tools import EFFECTS
 
+# The host's table of AI actors and agents (ADR 0040); FORGE CORE names it, never imports it.
+HOST_ACTORS = "app_actors.id"
+
 RUN_STATUSES = (
     "queued",
     "running",
@@ -162,6 +165,13 @@ class AuditEvent(Base):
     seq: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"))
     actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey(HOST_USERS, ondelete="SET NULL"))
+    # When an AI actor or agent did it (ADR 0040), its id; actor_id is then the person it
+    # acted for. NULL for people working in the UI.
+    agent_actor_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(HOST_ACTORS, ondelete="SET NULL")
+    )
+    # "api" when an actor token made the request, "mcp" for the MCP gateway; NULL otherwise.
+    via: Mapped[str | None] = mapped_column(String(10))
     action: Mapped[str] = mapped_column(String(60))
     subject_type: Mapped[str] = mapped_column(String(40))
     subject_id: Mapped[uuid.UUID]

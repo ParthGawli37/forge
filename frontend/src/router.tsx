@@ -11,6 +11,7 @@ import { RunPage, RunsPage } from './features/runs/RunsPage'
 import { ActivityPage } from './features/activity/ActivityPage'
 import { TransferPage } from './features/transfer/TransferPage'
 import { ProvidersPage } from './features/providers/ProvidersPage'
+import { ActorsPage } from './features/actors/ActorsPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { DefectPage, DefectsPage, DraftReviewPage, NewDefectPage } from './features/defects/DefectPages'
 import { LearningPage, MissionPage } from './features/learning/LearningPages'
@@ -54,6 +55,7 @@ export const routes: RouteObject[] = [
       { path: 'runs/:runId', element: <RunPage /> },
       { path: 'activity', element: <ActivityPage /> },
       { path: 'models', element: <ProvidersPage /> },
+      { path: 'actors', element: <ActorsPage /> },
     ],
   },
   { path: '*', element: <p className="center">Page not found.</p> },

@@ -73,12 +73,18 @@ def audit(
     subject_type: str,
     subject_id: uuid.UUID,
     details: Mapping[str, Any] | None = None,
+    *,
+    agent_actor_id: uuid.UUID | None = None,
+    via: str | None = None,
 ) -> None:
-    """Append an audit event (no commit: it shares the caller's transaction)."""
+    """Append an audit event (no commit: it shares the caller's transaction). ``actor_id`` is
+    the person; ``agent_actor_id`` the AI actor or agent that acted for them, if any."""
     db.add(
         AuditEvent(
             workspace_id=workspace_id,
             actor_id=actor_id,
+            agent_actor_id=agent_actor_id,
+            via=via,
             action=action,
             subject_type=subject_type,
             subject_id=subject_id,

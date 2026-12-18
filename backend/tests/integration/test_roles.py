@@ -28,6 +28,13 @@ OWNER_ONLY = {
     ("PATCH", f"{W}/providers/{{connection_id}}"),
     ("DELETE", f"{W}/providers/{{connection_id}}"),
     ("POST", f"{W}/providers/{{connection_id}}/check"),
+    # AI actors and their tokens (ADR 0040). Members may only list actors.
+    ("POST", f"{W}/actors"),
+    ("PATCH", f"{W}/actors/{{actor_id}}"),
+    ("DELETE", f"{W}/actors/{{actor_id}}"),
+    ("GET", f"{W}/actors/{{actor_id}}/tokens"),
+    ("POST", f"{W}/actors/{{actor_id}}/tokens"),
+    ("DELETE", f"{W}/actors/{{actor_id}}/tokens/{{token_id}}"),
 }
 # Allowed for whoever created the thing, and for Owners. The Owner created these in the fixture.
 AUTHOR_OR_OWNER = {
