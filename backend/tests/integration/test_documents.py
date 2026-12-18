@@ -60,6 +60,11 @@ async def test_upload_search_and_cite(app: FastAPI) -> None:
     # Words that never appear together fall back to "any word", marked inexact.
     loose = (await alice.client.get(f"{ws}/documents/search", params={"q": "charged zebra"})).json()
     assert [(h["heading"], h["match"]) for h in loose] == [("Checkout", "any")]
+    # One joined word falls back to its parts too.
+    joined = (
+        await alice.client.get(f"{ws}/documents/search", params={"q": "charged_zebra"})
+    ).json()
+    assert [(h["heading"], h["match"]) for h in joined] == [("Checkout", "any")]
     # Words a chat question would drop ("overview") are still keywords in a document.
     overview = await _upload(alice, ws, project_id, "notes.md", b"# Overview\nRelease notes.\n")
     found = await alice.client.get(f"{ws}/documents/search", params={"q": "overview"})

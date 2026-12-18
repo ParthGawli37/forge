@@ -438,9 +438,9 @@ async def search(
     terms = " ".join(words)
     limit = max(1, min(limit, MAX_RESULTS))
     attempts = [("all", terms)]
-    if len(words) > 1:
-        # Joined words count as their parts here ("log-in" and "log_in" match "log" or "in").
-        parts = sorted({p for w in words for p in re.split(r"[-_']", w) if p})
+    # Joined words count as their parts here ("log-in" and "log_in" match "log" or "in").
+    parts = sorted({p for w in words for p in re.split(r"[-_']", w) if p})
+    if len(parts) > 1:
         attempts.append(("any", " | ".join("'" + p.replace("'", "''") + "'" for p in parts)))
     for mode, value in attempts:
         rows = await db.execute(
