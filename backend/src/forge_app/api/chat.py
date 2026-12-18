@@ -24,7 +24,7 @@ from forge_app import limits
 from forge_app.agentlink import AgentHub, make_token, read_token
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
-from forge_app.providers import ProviderSettingsDep
+from forge_app.providers import ProviderSettingsDep, models_enabled
 from forge_app.qa_chat import (
     _ARGS,
     AGENT_TOOLS,
@@ -140,7 +140,14 @@ async def chat(
     settings: ProviderSettingsDep,
     hub: HubDep,
     body: ChatCreate,
+    request: Request,
 ) -> ChatReply:
+    if not models_enabled(request):
+        return ChatReply(
+            text="FORGE doesn't call AI models itself on this install. Connect Claude or another "
+            "assistant to FORGE under AI actors, and it works in FORGE directly.",
+            error="models_off",
+        )
     limits.model_calls_by_user.hit(str(ctx.user.id))
     conn = await providers.default_connection(db, ctx.workspace_id)
     if conn is None:

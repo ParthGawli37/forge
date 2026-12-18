@@ -60,6 +60,11 @@ class Settings(BaseSettings):
     local_mode: bool = False
     local_owner_name: str = Field(default="Local owner", min_length=1, max_length=100)
 
+    # Model connections (the Models page, BYOK keys, model replies in chat and the assistant).
+    # Off by default: FORGE runs on its own algorithms, and Claude or GPT connect to FORGE as
+    # AI actors instead. The code stays; set MODEL_PROVIDERS_ENABLED=true to use it.
+    model_providers_enabled: bool = False
+
     # Bring-your-own-key model providers (ADR 0021). Keys are encrypted with this AES-256 key:
     # urlsafe base64 of 32 random bytes; comma-separate several, newest first, to rotate.
     # Without it, connections that need no key (Ollama) still work; keys can't be saved.

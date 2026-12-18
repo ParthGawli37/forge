@@ -3374,6 +3374,10 @@
             "title": "Local",
             "type": "boolean"
           },
+          "models": {
+            "title": "Models",
+            "type": "boolean"
+          },
           "password": {
             "title": "Password",
             "type": "boolean"
@@ -3382,7 +3386,8 @@
         "required": [
           "password",
           "google",
-          "local"
+          "local",
+          "models"
         ],
         "title": "MethodsRead",
         "type": "object"

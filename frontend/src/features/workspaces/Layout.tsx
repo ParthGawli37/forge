@@ -141,9 +141,11 @@ export function AppLayout() {
           <NavLink to={`${base}/activity`} className={navClass}>
             <Icon name="trophy" /> Activity
           </NavLink>
-          <NavLink to={`${base}/models`} className={navClass}>
-            <Icon name="box" /> Models
-          </NavLink>
+          {methods.data?.models && (
+            <NavLink to={`${base}/models`} className={navClass}>
+              <Icon name="box" /> Models
+            </NavLink>
+          )}
           <NavLink to={`${base}/actors`} className={navClass}>
             <Icon name="key" /> AI actors
           </NavLink>

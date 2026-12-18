@@ -3,14 +3,14 @@
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Request, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from forge_app import limits
 from forge_app.assistant.engine import EngineDep, build_env
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import WorkspaceCtx
-from forge_app.providers import ProviderSettingsDep, model_responder
+from forge_app.providers import ProviderSettingsDep, model_responder, models_enabled
 from forge_app.runtime import PlannerDep, WorkerDep, run_starter
 from forge_core.conversation import service
 from forge_core.conversation.service import MAX_MESSAGE
@@ -100,6 +100,7 @@ async def send_message(
     planner: PlannerDep,
     worker: WorkerDep,
     provider_settings: ProviderSettingsDep,
+    request: Request,
 ) -> ExchangeRead:
     limits.model_calls_by_user.hit(str(ctx.user.id))
     exchange = await service.send_message(
@@ -112,7 +113,9 @@ async def send_message(
         text=body.text,
         env=await build_env(db, ctx.workspace_id),
         start_run=run_starter(db, ctx, planner, worker),
-        model_responder=model_responder(db, ctx, provider_settings),
+        model_responder=(
+            model_responder(db, ctx, provider_settings) if models_enabled(request) else None
+        ),
     )
     return ExchangeRead(
         user_message=MessageRead.model_validate(exchange.user_message),

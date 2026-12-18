@@ -3040,6 +3040,8 @@ export interface components {
             google: boolean;
             /** Local */
             local: boolean;
+            /** Models */
+            models: boolean;
             /** Password */
             password: boolean;
         };

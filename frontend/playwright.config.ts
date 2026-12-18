@@ -62,6 +62,8 @@ export default defineConfig({
         GOOGLE_CLIENT_ID: 'e2e-dummy.apps.googleusercontent.com',
         GOOGLE_CLIENT_SECRET: 'e2e-dummy-secret',
         PUBLIC_BASE_URL: 'http://localhost:4173',
+        // The journey still covers the Models page, which installs switch on with this.
+        MODEL_PROVIDERS_ENABLED: 'true',
       },
       url: 'http://localhost:8000/api/v1/health',
       reuseExistingServer: !CI,
