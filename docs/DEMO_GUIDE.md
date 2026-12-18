@@ -28,6 +28,12 @@ machine, with the same containers CI tests. `.env.demo` is git-ignored. Stop FOR
 `docker compose -f compose.prod.yml --env-file .env.demo down`. Add `-v` to also delete the
 demo data.
 
+**On Windows, one command.** With Docker Desktop installed, run `forge` in the repo folder
+(for example `C:\FORGE\forge\forge`). The first run writes `.env.demo` with random passwords,
+an encryption key for model keys and local mode, builds FORGE and opens it in your browser.
+`forge stop`, `forge status`, `forge logs` and `forge update` do the rest; `forge help` lists
+them. An existing `.env.demo` is kept.
+
 For development with live reload, follow the README's "First run" instead.
 
 **No login while you try FORGE (local mode).** Add these lines to `.env.demo` and change
