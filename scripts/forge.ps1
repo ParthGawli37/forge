@@ -1,0 +1,179 @@
+<#
+FORGE in one command on a Windows PC (Docker Desktop).
+
+  forge            start FORGE (first run builds it) and open it in the browser
+  forge stop       stop FORGE; your data stays
+  forge status     show the containers
+  forge logs       follow the API log (Ctrl+C to leave)
+  forge update     get the latest code, rebuild and restart
+  forge help       this text
+
+The first run writes .env.demo next to this repo with random passwords, a provider-key
+encryption key and local mode (no login page, reachable only from this computer). An existing
+.env.demo is kept; only a missing encryption key is added.
+#>
+param([string]$Command = "start")
+
+$ErrorActionPreference = "Stop"
+$Root = Split-Path -Parent $PSScriptRoot
+$EnvFile = Join-Path $Root ".env.demo"
+$Compose = @("compose", "-f", (Join-Path $Root "compose.prod.yml"), "--env-file", $EnvFile)
+
+$Usage = @"
+forge            start FORGE (the first run builds it) and open it in the browser
+forge stop       stop FORGE; your data stays
+forge status     show the containers
+forge logs       follow the API log (Ctrl+C to leave)
+forge update     get the latest code, rebuild and restart
+forge help       this text
+"@
+
+function Say($text) { Write-Host "FORGE: $text" -ForegroundColor Cyan }
+function Fail($text) { Write-Host "FORGE: $text" -ForegroundColor Red; exit 1 }
+
+function New-Secret([int]$bytes = 24) {
+    $buffer = New-Object byte[] $bytes
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
+    # URL-safe base64, the format the encryption key needs.
+    return [Convert]::ToBase64String($buffer).Replace("+", "-").Replace("/", "_")
+}
+
+function Test-Docker {
+    # Windows PowerShell 5.1 turns a native command's redirected stderr into an error record,
+    # which "Stop" would make fatal; a failed probe only means Docker isn't ready yet.
+    $ErrorActionPreference = "Continue"
+    try { & docker info *> $null } catch { return $false }
+    return $LASTEXITCODE -eq 0
+}
+
+function Start-Docker {
+    if (Test-Docker) { return }
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+        Fail "Docker isn't installed. Install Docker Desktop from https://www.docker.com/products/docker-desktop/ and run forge again."
+    }
+    $desktop = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
+    if (Test-Path $desktop) {
+        Say "Starting Docker Desktop..."
+        Start-Process $desktop | Out-Null
+    } else {
+        Say "Please start Docker Desktop."
+    }
+    for ($i = 0; $i -lt 60; $i++) {
+        Start-Sleep -Seconds 3
+        if (Test-Docker) { Say "Docker is ready."; return }
+    }
+    Fail "Docker didn't start within 3 minutes. Open Docker Desktop, wait for it to say it's running, then run forge again."
+}
+
+# The value Compose will use: a variable set in this shell wins over .env.demo, and in the
+# file the last assignment wins. Compose syntax: "NAME=value" or "NAME: value", an "export "
+# prefix, quotes, and " # comment" after an unquoted value.
+function Get-Setting([string]$name) {
+    $fromShell = [Environment]::GetEnvironmentVariable($name)
+    if ($null -ne $fromShell) { return $fromShell.Trim() }
+    if (-not (Test-Path $EnvFile)) { return $null }
+    $pattern = '^\s*(export\s+)?' + [regex]::Escape($name) + '\s*[=:](.*)$'
+    $value = $null
+    foreach ($line in Get-Content $EnvFile) {
+        if ($line -notmatch $pattern) { continue }
+        $raw = $Matches[2].Trim()
+        if ($raw -match '^"([^"]*)"' -or $raw -match "^'([^']*)'") { $value = $Matches[1] }
+        else { $value = ($raw -replace '\s+#.*$', '').Trim() }
+    }
+    return $value
+}
+
+function Initialize-EnvFile {
+    if (-not (Test-Path $EnvFile)) {
+        Say "First run: writing .env.demo (local mode, random passwords)."
+        $lines = @(
+            "POSTGRES_USER=forge",
+            "POSTGRES_PASSWORD=$(New-Secret)",
+            "POSTGRES_DB=forge",
+            "APP_DB_USER=forge_app",
+            "APP_DB_PASSWORD=$(New-Secret)",
+            "SITE_ADDRESS=:80",
+            "SESSION_COOKIE_SECURE=false",
+            "HTTP_PORT=127.0.0.1:8080",
+            "HTTPS_PORT=127.0.0.1:8443",
+            "LOCAL_MODE=true",
+            "LOCAL_OWNER_NAME=$env:USERNAME",
+            "PROVIDER_KEYS_ENCRYPTION_KEY=$(New-Secret 32)"
+        )
+        Set-Content -Path $EnvFile -Value $lines -Encoding ascii
+        return
+    }
+    if (-not (Get-Setting "PROVIDER_KEYS_ENCRYPTION_KEY")) {
+        Say "Adding an encryption key to .env.demo (it also signs the forge-agent pairing token)."
+        $raw = Get-Content -Path $EnvFile -Raw
+        $separator = if ($raw -and -not $raw.EndsWith("`n")) { "`r`n" } else { "" }
+        Add-Content -Path $EnvFile -Value "${separator}PROVIDER_KEYS_ENCRYPTION_KEY=$(New-Secret 32)" -Encoding ascii
+    }
+}
+
+# Local mode has no login page, so it must only be reachable from this computer.
+function Assert-LoopbackOnly {
+    if ((Get-Setting "LOCAL_MODE") -notmatch '^(?i:true|1|yes|on)$') { return }
+    foreach ($name in "HTTP_PORT", "HTTPS_PORT") {
+        $value = Get-Setting $name
+        if (-not $value) { $value = "(all addresses)" }
+        if ($value -notmatch '^(127\.0\.0\.1|localhost|\[::1\]):\d+$') {
+            Fail "LOCAL_MODE=true has no login, but $name is $value, so other computers could open FORGE. Set $name=127.0.0.1:<port> in .env.demo (and in this window, if you set it here), or turn LOCAL_MODE off."
+        }
+    }
+}
+
+function Get-Url {
+    $value = Get-Setting "HTTP_PORT"
+    $port = "80"
+    if ($value) { $port = $value.Split(":")[-1] }
+    if ($port -eq "80") { return "http://localhost" }
+    return "http://localhost:$port"
+}
+
+function Start-Forge([switch]$Build) {
+    Start-Docker
+    Initialize-EnvFile
+    Assert-LoopbackOnly
+    $images = & docker images -q forge-api:latest
+    $upArgs = @("up", "-d", "--wait", "--wait-timeout", "300")
+    $services = @("db", "api", "web") # migrate runs first as their dependency, as in CI
+    if ($Build -or -not $images) {
+        Say "Building FORGE (the first time takes a few minutes)..."
+        $upArgs += "--build"
+    } else {
+        Say "Starting FORGE..."
+    }
+    & docker @Compose @upArgs @services
+    if ($LASTEXITCODE -ne 0) {
+        Fail "FORGE didn't start. See what went wrong with: forge logs"
+    }
+    $url = Get-Url
+    Say "FORGE is running at $url"
+    try { Start-Process $url | Out-Null } catch { Say "Open $url in your browser." }
+}
+
+Push-Location $Root
+try {
+    switch ($Command.ToLower()) {
+        "start" { Start-Forge }
+        "stop" {
+            Start-Docker
+            & docker @Compose down
+            if ($LASTEXITCODE -ne 0) { Fail "FORGE didn't stop. See what is still running with: forge status" }
+            Say "Stopped. Your data is kept; run forge to start again."
+        }
+        "status" { Start-Docker; & docker @Compose ps }
+        "logs" { Start-Docker; & docker @Compose logs -f --tail 100 api }
+        "update" {
+            Say "Getting the latest code..."
+            & git -C $Root pull --ff-only
+            if ($LASTEXITCODE -ne 0) { Fail "git pull failed; your local changes are untouched." }
+            Start-Forge -Build
+        }
+        { $_ -in "help", "-h", "--help", "/?" } { Write-Host $Usage }
+        default { Fail "Unknown command '$Command'. Try: forge help" }
+    }
+} finally {
+    Pop-Location
+}

@@ -51,6 +51,9 @@ export const queryKeys = {
   learning: (workspaceId: string) => ['w', workspaceId, 'learning'] as const,
   mission: (workspaceId: string, missionId: string) => ['w', workspaceId, 'learning', 'missions', missionId] as const,
   providers: (workspaceId: string) => ['w', workspaceId, 'providers'] as const,
+  actors: (workspaceId: string) => ['w', workspaceId, 'actors'] as const,
+  actorTokens: (workspaceId: string, actorId: string) =>
+    ['w', workspaceId, 'actors', actorId, 'tokens'] as const,
   providerKinds: (workspaceId: string) => ['w', workspaceId, 'providers', 'kinds'] as const,
   providerUsage: (workspaceId: string) => ['w', workspaceId, 'providers', 'usage'] as const,
   // The knowledge base is global reference content, the same for every workspace.

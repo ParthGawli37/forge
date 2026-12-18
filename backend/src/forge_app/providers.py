@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_app import limits
 from forge_app.platform.auth.dependencies import DbSession
+from forge_app.platform.errors import NotFoundError
 from forge_app.platform.workspaces.context import WorkspaceContext, WorkspaceCtx
 from forge_app.settings import Settings
 from forge_core.conversation.service import ModelAnswer, ModelResponder
@@ -26,7 +27,21 @@ from forge_core.providers.catalog import KINDS
 from forge_core.providers.service import ProviderSettings
 from forge_core.secrets import SecretBox
 
-router = APIRouter(prefix="/w/{workspace_id}", tags=["providers"])
+
+def models_enabled(request: Request) -> bool:
+    """Whether model connections are switched on (MODEL_PROVIDERS_ENABLED, off by default)."""
+    settings: Settings = request.app.state.settings
+    return settings.model_providers_enabled
+
+
+def require_models(request: Request) -> None:
+    if not models_enabled(request):
+        raise NotFoundError("Model connections are switched off on this install.")
+
+
+router = APIRouter(
+    prefix="/w/{workspace_id}", tags=["providers"], dependencies=[Depends(require_models)]
+)
 
 SYSTEM_PROMPT = (
     "You are an external language model that the user connected to FORGE, a workspace for "

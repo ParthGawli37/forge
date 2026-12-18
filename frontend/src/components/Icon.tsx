@@ -19,6 +19,7 @@ const PATHS = {
   learn: 'M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6',
   hud: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M9 12h6M12 9v6',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  key: 'M15 7a4 4 0 1 0-3.9 5H12l-1 2H9v2H7v2H4v-3l6.1-6.1A4 4 0 0 0 15 7z',
 } as const
 
 export type IconName = keyof typeof PATHS

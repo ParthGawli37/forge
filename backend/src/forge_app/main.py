@@ -27,6 +27,8 @@ from forge_app.assistant.router import router as assistant_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
 from forge_app.platform import health
+from forge_app.platform.actors.external import router as external_router
+from forge_app.platform.actors.router import router as actors_router
 from forge_app.platform.auth.google import GoogleOidcClient
 from forge_app.platform.auth.router import register_by_ip
 from forge_app.platform.auth.router import router as auth_router
@@ -122,4 +124,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(reports_router, prefix=API_PREFIX)
     app.include_router(flakiness_router, prefix=API_PREFIX)
     app.include_router(chat_router, prefix=API_PREFIX)
+    app.include_router(actors_router, prefix=API_PREFIX)
+    # Bearer-token API for LLM clients and agents (ADR 0040); has its own prefix.
+    app.include_router(external_router)
     return app

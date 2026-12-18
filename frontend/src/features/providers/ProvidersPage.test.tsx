@@ -14,11 +14,15 @@ const conn = {
   last_checked_at: null, created_at: '',
 }
 
+const methods = (models: boolean) =>
+  route('GET', '/api/v1/auth/methods', () => json({ password: true, google: false, local: false, models }))
+
 describe('models page', () => {
   it('connects a provider with a key, shows only the hint, and tries a prompt', async () => {
     let connections: object[] = []
     const requests = mockApi(
       route('GET', '/api/v1/auth/me', () => json(me)),
+      methods(true),
       route('GET', `${base}/kinds`, () => json(kinds)),
       route('GET', `${base}/usage`, () => json([])),
       route('GET', base, () => json({ can_manage: true, keys_can_be_saved: true, private_urls_allowed: false, connections })),
@@ -60,6 +64,7 @@ describe('models page', () => {
   it('falls back to typing the model when the list cannot be loaded', async () => {
     mockApi(
       route('GET', '/api/v1/auth/me', () => json(me)),
+      methods(true),
       route('GET', `${base}/kinds`, () => json(kinds)),
       route('GET', `${base}/usage`, () => json([])),
       route('GET', base, () => json({ can_manage: true, keys_can_be_saved: true, private_urls_allowed: false, connections: [] })),
@@ -80,6 +85,7 @@ describe('models page', () => {
   it('members see connections but no management controls', async () => {
     mockApi(
       route('GET', '/api/v1/auth/me', () => json(me)),
+      methods(true),
       route('GET', `${base}/kinds`, () => json(kinds)),
       route('GET', `${base}/usage`, () => json([])),
       route('GET', base, () => json({ can_manage: false, keys_can_be_saved: false, private_urls_allowed: false, connections: [conn] })),
@@ -90,5 +96,18 @@ describe('models page', () => {
     expect(screen.queryByRole('heading', { name: 'Connect a model' })).toBeNull()
     expect(screen.getByRole('note').textContent).toContain('PROVIDER_KEYS_ENCRYPTION_KEY')
     expect(screen.getByRole('button', { name: 'Try it' })).toBeDefined()
+  })
+
+  it('is hidden when this install has model connections switched off', async () => {
+    const requests = mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      methods(false),
+      route('GET', `/api/v1/w/${WS}/actors`, () => json([])),
+    )
+    renderAt(`/w/${WS}/models`)
+    expect(await screen.findByRole('heading', { name: 'AI actors', level: 1 })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Models' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'AI actors' })).toBeDefined()
+    expect(requests.some((r) => new URL(r.url).pathname.startsWith(base))).toBe(false)
   })
 })

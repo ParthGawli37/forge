@@ -12,6 +12,9 @@ from forge_app.platform.errors import error_body
 
 CSRF_HEADER = "x-forge-csrf"
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
+# The external API authenticates with a bearer token and never reads the session cookie, so a
+# forged cross-site request carries no credential there (ADR 0040).
+BEARER_ONLY_PREFIX = "/api/ext/"
 
 
 class CsrfHeaderMiddleware:
@@ -24,6 +27,7 @@ class CsrfHeaderMiddleware:
             scope["type"] == "http"
             and scope["method"] not in SAFE_METHODS
             and scope["path"].startswith(self.path_prefix)
+            and not scope["path"].startswith(BEARER_ONLY_PREFIX)
             and CSRF_HEADER.encode() not in dict(scope["headers"])
         ):
             from starlette.responses import JSONResponse

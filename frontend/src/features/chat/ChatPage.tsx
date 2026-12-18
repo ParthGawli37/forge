@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, CSRF_HEADER, unwrap } from '../../api/client'
+import { useAuthMethods } from '../auth/useAuthMethods'
 
 /**
  * FORGE's home: chat with your own model (BYOK). The model can drive browsers and Android apps
@@ -106,10 +107,14 @@ async function rawPost(url: string, body: BodyInit, json = true): Promise<Respon
   return res
 }
 
+/** Errors that explain themselves in the reply text; anything else is a tool problem. */
+const QUIET_ERRORS = new Set(['no_model', 'models_off', 'provider', 'agent_offline'])
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 export function ChatPage() {
   const { workspaceId = '' } = useParams()
+  const methods = useAuthMethods()
   const ws = { workspace_id: workspaceId }
   const [chats, setChats] = useState<Chat[]>(() => loadChats(workspaceId))
   const [currentId, setCurrentId] = useState(() => chats[0]?.id ?? '')
@@ -360,9 +365,11 @@ export function ChatPage() {
           <button type="button" className="secondary" onClick={() => setShowConnect((v) => !v)}>
             {agent.data?.connected ? 'Connection' : 'Connect your PC'}
           </button>
-          <Link to={`/w/${workspaceId}/models`} className="secondary button-link">
-            Models
-          </Link>
+          {methods.data?.models && (
+            <Link to={`/w/${workspaceId}/models`} className="secondary button-link">
+              Models
+            </Link>
+          )}
         </div>
         {showConnect && (
           <div className="connect-box">
@@ -484,7 +491,8 @@ function ChatItem({
       <div className={item.error && item.error !== 'agent_offline' ? 'bubble assistant warn' : 'bubble assistant'}>
         <p>{item.text}</p>
         {item.error === 'no_model' && <Link to="models">Connect a model</Link>}
-        {item.error && item.error !== 'no_model' && item.error !== 'provider' && item.error !== 'agent_offline' && (
+        {item.error === 'models_off' && <Link to="actors">Open AI actors</Link>}
+        {item.error && !QUIET_ERRORS.has(item.error) && (
           <small className="muted">Tool call problem: {item.error}</small>
         )}
       </div>
