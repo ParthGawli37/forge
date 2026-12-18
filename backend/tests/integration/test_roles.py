@@ -35,6 +35,8 @@ OWNER_ONLY = {
     ("GET", f"{W}/actors/{{actor_id}}/tokens"),
     ("POST", f"{W}/actors/{{actor_id}}/tokens"),
     ("DELETE", f"{W}/actors/{{actor_id}}/tokens/{{token_id}}"),
+    ("GET", f"{W}/actors/{{actor_id}}/permissions"),
+    ("PUT", f"{W}/actors/{{actor_id}}/permissions/list_projects"),
 }
 # Allowed for whoever created the thing, and for Owners. The Owner created these in the fixture.
 AUTHOR_OR_OWNER = {

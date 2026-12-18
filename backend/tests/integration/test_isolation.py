@@ -123,6 +123,8 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("GET", f"{W}/actors/{{actor_id}}/tokens", None),
     ("POST", f"{W}/actors/{{actor_id}}/tokens", {"name": "Stolen"}),
     ("DELETE", f"{W}/actors/{{actor_id}}/tokens/{{token_id}}", None),
+    ("GET", f"{W}/actors/{{actor_id}}/permissions", None),
+    ("PUT", f"{W}/actors/{{actor_id}}/permissions/list_projects", {"grant": "deny"}),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {

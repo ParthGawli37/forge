@@ -4,13 +4,14 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from forge_app.platform.actors import service
 from forge_app.platform.actors.models import ActorKind, ActorToken
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import OwnerCtx, WorkspaceCtx
+from forge_core.capabilities import Capability, CapabilityRegistry, Grant, decide
 
 router = APIRouter(prefix="/w/{workspace_id}/actors", tags=["actors"])
 
@@ -173,3 +174,59 @@ async def revoke_token(
 ) -> Response:
     await service.revoke_token(db, ctx.workspace_id, actor_id, token_id, by=ctx.user)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# ---------- permissions: allow / ask / deny per capability (ADR 0041) ----------
+
+
+def _registry(request: Request) -> CapabilityRegistry:
+    registry: CapabilityRegistry = request.app.state.capabilities
+    return registry
+
+
+class PermissionRead(BaseModel):
+    capability: str
+    title: str
+    effect: str
+    default: Grant  # what applies with no grant: set by the effect
+    grant: Grant | None  # the Owner's choice, if any
+    decision: Grant  # what a call does now
+
+
+class PermissionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    grant: Grant | None  # None: back to the default
+
+
+def _permission(capability: Capability, grant: Grant | None) -> PermissionRead:
+    return PermissionRead(
+        capability=capability.name,
+        title=capability.title,
+        effect=capability.effect,
+        default=decide(capability.effect, None),
+        grant=grant,
+        decision=decide(capability.effect, grant),
+    )
+
+
+@router.get("/{actor_id}/permissions", response_model=list[PermissionRead])
+async def list_permissions(
+    actor_id: uuid.UUID, ctx: OwnerCtx, db: DbSession, request: Request
+) -> list[PermissionRead]:
+    actor = await service.get_actor(db, ctx.workspace_id, actor_id)
+    grants = await service.grants(db, ctx.workspace_id, actor.id)
+    return [_permission(c, grants.get(c.name)) for c in _registry(request).all()]
+
+
+@router.put("/{actor_id}/permissions/{capability}", response_model=PermissionRead)
+async def set_permission(
+    actor_id: uuid.UUID,
+    capability: str,
+    body: PermissionUpdate,
+    ctx: OwnerCtx,
+    db: DbSession,
+    request: Request,
+) -> PermissionRead:
+    known = _registry(request).get(capability)
+    await service.set_grant(db, ctx.workspace_id, actor_id, known.name, body.grant, by=ctx.user)
+    return _permission(known, body.grant)

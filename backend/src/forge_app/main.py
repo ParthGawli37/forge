@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.routing import Route
 
 from forge_app import __version__
 from forge_app.activity import router as activity_router
@@ -24,8 +25,11 @@ from forge_app.api.testforge import router as testforge_router
 from forge_app.api.transfer import router as transfer_router
 from forge_app.assistant.engine import build_engine
 from forge_app.assistant.router import router as assistant_router
+from forge_app.connect import build_registry
+from forge_app.connect import router as connect_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
+from forge_app.mcp_server import MCP_PATH, build_mcp
 from forge_app.platform import health
 from forge_app.platform.actors.external import router as external_router
 from forge_app.platform.actors.router import router as actors_router
@@ -64,7 +68,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.run_worker_enabled:
             worker.start()
         try:
-            yield
+            async with app.state.mcp.run():
+                yield
         finally:
             await worker.stop()
             await engine.dispose()
@@ -86,6 +91,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.planner = build_planner()
     app.state.run_worker = build_worker(app.state, app.state.planner)
     app.state.provider_settings = build_provider_settings(settings)
+    app.state.capabilities = build_registry()
+    app.state.mcp = build_mcp(app, app.state.capabilities)
     app.state.agent_hub = AgentHub(link_secret(settings))
     app.state.google_oidc = (
         GoogleOidcClient(
@@ -127,4 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(actors_router, prefix=API_PREFIX)
     # Bearer-token API for LLM clients and agents (ADR 0040); has its own prefix.
     app.include_router(external_router)
+    app.include_router(connect_router)
+    # Forge as an MCP connector (ADR 0041) at /api/mcp: raw ASGI, outside the OpenAPI schema.
+    app.router.routes.append(Route(MCP_PATH, app.state.mcp, methods=["GET", "POST", "DELETE"]))
     return app

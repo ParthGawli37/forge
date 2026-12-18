@@ -8,6 +8,7 @@ import { useMe } from '../auth/useMe'
 
 type ActorRow = Schemas['ActorRead']
 type Kind = Schemas['ActorKind']
+type Grant = Schemas['PermissionRead']['decision']
 
 const KIND_LABELS: Record<Kind, string> = {
   llm_client: 'LLM client',
@@ -148,6 +149,7 @@ function ActorItem({
 }) {
   const path = { workspace_id: workspaceId, actor_id: actor.id }
   const [showTokens, setShowTokens] = useState(false)
+  const [showPermissions, setShowPermissions] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [newName, setNewName] = useState<string | null>(null) // null: not renaming
   const rename = useMutation({
@@ -216,6 +218,14 @@ function ActorItem({
           <button type="button" className="secondary" onClick={() => setShowTokens((v) => !v)} aria-expanded={showTokens}>
             {showTokens ? 'Hide tokens' : 'Tokens'}
           </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setShowPermissions((v) => !v)}
+            aria-expanded={showPermissions}
+          >
+            {showPermissions ? 'Hide permissions' : 'Permissions'}
+          </button>
           <button type="button" className="secondary" onClick={() => toggle.mutate()} disabled={toggle.isPending}>
             {actor.disabled ? 'Enable' : 'Disable'}
           </button>
@@ -232,6 +242,7 @@ function ActorItem({
       )}
       <ErrorNote error={toggle.error ?? remove.error ?? rename.error} />
       {isOwner && showTokens && <Tokens workspaceId={workspaceId} actor={actor} onChange={onChange} />}
+      {isOwner && showPermissions && <Permissions workspaceId={workspaceId} actor={actor} />}
     </li>
   )
 }
@@ -322,9 +333,7 @@ function Tokens({
           {copyFailed && (
             <p role="status">Couldn&apos;t copy automatically. Select the token and copy it by hand.</p>
           )}
-          <p className="muted">
-            Check it works: <code>curl -H &quot;Authorization: Bearer …&quot; {window.location.origin}/api/ext/v1/me</code>
-          </p>
+          <ConnectSteps secret={secret} />
         </div>
       )}
       <ErrorNote error={tokens.error} />
@@ -371,6 +380,108 @@ function Tokens({
         </button>
       </form>
       <ErrorNote error={issue.error ?? revoke.error} />
+    </div>
+  )
+}
+
+const GRANT_LABELS: Record<Grant, string> = { allow: 'Allow', ask: 'Ask me first', deny: 'Deny' }
+
+/** How to plug the token into an AI client: FORGE's MCP server, then the REST API for agents. */
+export function ConnectSteps({ secret }: { secret: string }) {
+  const url = `${window.location.origin}/api/mcp`
+  const desktop = JSON.stringify(
+    {
+      mcpServers: {
+        forge: {
+          command: 'npx',
+          args: ['-y', 'mcp-remote', url, '--header', 'Authorization:${FORGE_AUTH}'],
+          env: { FORGE_AUTH: `Bearer ${secret}` },
+        },
+      },
+    },
+    null,
+    2,
+  )
+  const gemini = JSON.stringify(
+    { mcpServers: { forge: { httpUrl: url, headers: { Authorization: `Bearer ${secret}` } } } },
+    null,
+    2,
+  )
+  return (
+    <div aria-label="Connect an AI client" role="group">
+      <p>
+        Connect it. FORGE&apos;s MCP server is <code>{url}</code>.
+      </p>
+      <p className="muted">Claude Code (run in a terminal):</p>
+      <pre>
+        <code>{`claude mcp add --transport http forge ${url} --header "Authorization: Bearer ${secret}"`}</code>
+      </pre>
+      <p className="muted">
+        Claude Desktop (Settings, Developer, Edit config; needs Node.js), then restart Claude Desktop:
+      </p>
+      <pre>
+        <code>{desktop}</code>
+      </pre>
+      <p className="muted">Gemini CLI (~/.gemini/settings.json):</p>
+      <pre>
+        <code>{gemini}</code>
+      </pre>
+      <p className="muted">
+        Agents such as Sentinel use the REST API: <code>GET {window.location.origin}/api/ext/v1/capabilities</code>{' '}
+        with the header <code>Authorization: Bearer …</code>.
+      </p>
+    </div>
+  )
+}
+
+function Permissions({ workspaceId, actor }: { workspaceId: string; actor: ActorRow }) {
+  const queryClient = useQueryClient()
+  const path = { workspace_id: workspaceId, actor_id: actor.id }
+  const key = queryKeys.actorPermissions(workspaceId, actor.id)
+  const permissions = useQuery({
+    queryKey: key,
+    queryFn: async () =>
+      unwrap(await api.GET('/api/v1/w/{workspace_id}/actors/{actor_id}/permissions', { params: { path } })),
+  })
+  const change = useMutation({
+    mutationFn: async ({ capability, grant }: { capability: string; grant: Grant | null }) =>
+      unwrap(
+        await api.PUT('/api/v1/w/{workspace_id}/actors/{actor_id}/permissions/{capability}', {
+          params: { path: { ...path, capability } },
+          body: { grant },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+  })
+  return (
+    <div aria-label={`Permissions for ${actor.name}`} role="group">
+      <p className="muted">
+        What {actor.name} may do in FORGE. Reading is allowed by default; changes will always ask you first.
+      </p>
+      <ErrorNote error={permissions.error ?? change.error} />
+      <ul className="list">
+        {permissions.data?.map((p) => (
+          <li key={p.capability}>
+            <label>
+              {p.title} <span className="muted">({p.effect === 'read' ? 'reads' : 'changes'} data)</span>{' '}
+              <select
+                value={p.grant ?? ''}
+                disabled={change.isPending}
+                onChange={(e) =>
+                  change.mutate({ capability: p.capability, grant: (e.target.value || null) as Grant | null })
+                }
+              >
+                <option value="">Default: {GRANT_LABELS[p.default]}</option>
+                {(Object.keys(GRANT_LABELS) as Grant[]).map((g) => (
+                  <option key={g} value={g}>
+                    {GRANT_LABELS[g]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

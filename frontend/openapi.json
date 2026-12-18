@@ -807,6 +807,58 @@
         "title": "Body_preview_import_api_v1_w__workspace_id__projects__project_id__imports_preview_post",
         "type": "object"
       },
+      "CapabilityRead": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/Grant"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "title": "Input Schema",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "description",
+          "effect",
+          "input_schema",
+          "decision"
+        ],
+        "title": "CapabilityRead",
+        "type": "object"
+      },
+      "CapabilityResult": {
+        "properties": {
+          "result": {
+            "additionalProperties": true,
+            "title": "Result",
+            "type": "object"
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "CapabilityResult",
+        "type": "object"
+      },
       "CaseMetricsRead": {
         "properties": {
           "active": {
@@ -2630,6 +2682,14 @@
         "title": "FlakyTestRead",
         "type": "object"
       },
+      "Grant": {
+        "enum": [
+          "allow",
+          "ask",
+          "deny"
+        ],
+        "type": "string"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3833,6 +3893,68 @@
           "representative"
         ],
         "title": "PartitionOut",
+        "type": "object"
+      },
+      "PermissionRead": {
+        "properties": {
+          "capability": {
+            "title": "Capability",
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Grant"
+          },
+          "default": {
+            "$ref": "#/components/schemas/Grant"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
+          "grant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "capability",
+          "title",
+          "effect",
+          "default",
+          "grant",
+          "decision"
+        ],
+        "title": "PermissionRead",
+        "type": "object"
+      },
+      "PermissionUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "grant": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grant"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "grant"
+        ],
+        "title": "PermissionUpdate",
         "type": "object"
       },
       "PersonRef": {
@@ -6462,6 +6584,93 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/ext/v1/capabilities": {
+      "get": {
+        "description": "Everything FORGE offers, with what this actor's call would do: allow, ask or deny.",
+        "operationId": "list_capabilities_api_ext_v1_capabilities_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CapabilityRead"
+                  },
+                  "title": "Response List Capabilities Api Ext V1 Capabilities Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Capabilities",
+        "tags": [
+          "external"
+        ]
+      }
+    },
+    "/api/ext/v1/capabilities/{name}": {
+      "post": {
+        "description": "Call a capability with its arguments as the JSON body.",
+        "operationId": "run_capability_api_ext_v1_capabilities__name__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Args"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapabilityResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Capability",
+        "tags": [
+          "external"
+        ]
+      }
+    },
     "/api/ext/v1/me": {
       "get": {
         "description": "Who this token speaks for: the actor, its workspace and the person responsible.",
@@ -7879,6 +8088,135 @@
           }
         },
         "summary": "Update Actor",
+        "tags": [
+          "actors"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/actors/{actor_id}/permissions": {
+      "get": {
+        "operationId": "list_permissions_api_v1_w__workspace_id__actors__actor_id__permissions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "actor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Actor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermissionRead"
+                  },
+                  "title": "Response List Permissions Api V1 W  Workspace Id  Actors  Actor Id  Permissions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Permissions",
+        "tags": [
+          "actors"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/actors/{actor_id}/permissions/{capability}": {
+      "put": {
+        "operationId": "set_permission_api_v1_w__workspace_id__actors__actor_id__permissions__capability__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "actor_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Actor Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "capability",
+            "required": true,
+            "schema": {
+              "title": "Capability",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermissionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermissionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Permission",
         "tags": [
           "actors"
         ]

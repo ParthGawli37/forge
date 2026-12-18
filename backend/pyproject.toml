@@ -13,6 +13,7 @@ dependencies = [
     "fastapi>=0.165.2",
     "forge-core",
     "httpx>=0.29.0",
+    "mcp>=2.3.0",
     "openpyxl>=3.1.5",
     "pydantic-settings>=2.16.4",
     "pyjwt[crypto]>=2.10",

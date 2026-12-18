@@ -9,15 +9,17 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import cast
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from forge_app.platform.actors.models import Actor, ActorKind, ActorToken
+from forge_app.platform.actors.models import Actor, ActorGrant, ActorKind, ActorToken
 from forge_app.platform.auth.models import User
 from forge_app.platform.errors import ConflictError, NotFoundError
 from forge_app.platform.workspaces.models import Membership
+from forge_core.capabilities import Grant
 from forge_core.runtime.service import audit
 
 TOKEN_PREFIX = "fgt_"  # noqa: S105 (a public marker, not a secret)
@@ -285,3 +287,45 @@ async def resolve_token(db: AsyncSession, secret: str) -> TokenIdentity | None:
         token.last_used_at = now
         await db.commit()
     return TokenIdentity(actor=actor, token=token, user=user)
+
+
+async def grants(
+    db: AsyncSession, workspace_id: uuid.UUID, actor_id: uuid.UUID
+) -> dict[str, Grant]:
+    """The Owner's explicit decisions for one actor, by capability name."""
+    rows = await db.scalars(
+        select(ActorGrant).where(
+            ActorGrant.workspace_id == workspace_id, ActorGrant.actor_id == actor_id
+        )
+    )
+    return {g.capability: cast(Grant, g.decision) for g in rows}
+
+
+async def set_grant(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    actor_id: uuid.UUID,
+    capability: str,
+    decision: Grant | None,
+    *,
+    by: User,
+) -> None:
+    """Set or clear (None: back to the default for its effect) one grant."""
+    actor = await get_actor(db, workspace_id, actor_id)
+    # Lock the actor so two first-time writes of the same grant queue instead of colliding.
+    await db.execute(select(Actor.id).where(Actor.id == actor.id).with_for_update())
+    row = await db.get(ActorGrant, (actor.id, capability), populate_existing=True)
+    if decision is None:
+        if row is None:
+            return
+        await db.delete(row)
+    elif row is None:
+        db.add(ActorGrant(actor_id=actor.id, capability=capability, workspace_id=workspace_id,
+                          decision=decision, updated_by=by.id))  # fmt: skip
+    elif row.decision == decision:
+        return
+    else:
+        row.decision, row.updated_by = decision, by.id
+    audit(db, workspace_id, by.id, "actor.grant_set", "actor", actor.id,
+          {"capability": capability, "decision": decision})  # fmt: skip
+    await db.commit()
