@@ -66,6 +66,12 @@ class SearchHit:
         return f"{self.title} v{self.version}, {self.locator}"
 
 
+def _no_nul(*texts: str) -> None:
+    # Postgres text cannot hold NUL: refuse it here with a readable error instead of a 500.
+    if any("\x00" in t for t in texts):
+        raise InvalidError("The file name, title and note can't contain NUL characters.")
+
+
 def title_from(filename: str) -> str:
     name = PureWindowsPath(PurePosixPath(filename).name).name
     stem = name.rsplit(".", 1)[0] if "." in name else name
@@ -192,8 +198,14 @@ async def create_document(
     note: str = "",
     actor_id: uuid.UUID | None = None,
 ) -> DocumentSummary:
+    _no_nul(filename, title, note)
     await get_project(db, workspace_id, project_id)
     title = _clean_title(title or title_from(filename))
+    # One create at a time per project, so two cannot both take the last free place.
+    await db.execute(
+        text("SELECT pg_advisory_xact_lock(hashtext('tf_documents_project'), hashtext(:p))"),
+        {"p": str(project_id)},
+    )
     count = await db.scalar(
         select(func.count()).where(
             Document.workspace_id == workspace_id, Document.project_id == project_id
@@ -247,6 +259,7 @@ async def add_version(
     note: str = "",
     actor_id: uuid.UUID | None = None,
 ) -> DocumentSummary:
+    _no_nul(filename, note)
     doc = await db.scalar(
         select(Document)
         .where(Document.workspace_id == workspace_id, Document.id == document_id)
@@ -347,6 +360,7 @@ async def read_file(
 async def rename_document(
     db: AsyncSession, workspace_id: uuid.UUID, document_id: uuid.UUID, title: str
 ) -> Document:
+    _no_nul(title)
     doc = await _document(db, workspace_id, document_id)
     doc.title = _clean_title(title)
     try:

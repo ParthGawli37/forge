@@ -138,6 +138,22 @@ async def test_titles_are_unique_per_project_and_bad_files_are_refused(app: Fast
     kept = await _upload(alice, ws, project_id, long_name, b"# Long\nname\n")
     assert kept["current"]["format"] == "md" and len(kept["current"]["filename"]) == 200
 
+    nul_note = await alice.client.post(
+        f"{ws}/projects/{project_id}/documents",
+        files={"file": ("spec.md", SPEC_V1)},
+        data={"note": "bad\x00note"},
+    )
+    assert nul_note.status_code == 422
+    assert "NUL" in nul_note.json()["error"]["message"]
+    nul_version = await alice.client.post(
+        f"{ws}/documents/{first['id']}/versions",
+        files={"file": ("login.md", SPEC_V2)},
+        data={"note": "\x00"},
+    )
+    assert nul_version.status_code == 422
+    nul_title = await alice.client.patch(f"{ws}/documents/{first['id']}", json={"title": "a\x00b"})
+    assert nul_title.status_code == 422
+
 
 async def test_delete_removes_versions_and_passages(app: FastAPI) -> None:
     alice = await register_actor(app, "Alice")
