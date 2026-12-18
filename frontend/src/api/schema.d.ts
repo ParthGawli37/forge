@@ -3950,7 +3950,7 @@ export interface components {
              * Expires In Days
              * @default 90
              */
-            expires_in_days: number | null;
+            expires_in_days: (30 | 90 | 365) | null;
             /** Name */
             name: string;
         };

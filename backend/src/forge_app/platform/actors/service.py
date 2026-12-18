@@ -74,10 +74,11 @@ async def list_actors(db: AsyncSession, workspace_id: uuid.UUID) -> list[ActorSu
     stats = (
         select(
             ActorToken.actor_id,
-            func.count().label("n"),
+            func.count().filter(_active(now)).label("n"),
+            # Last use across every token, so revoking the only used one keeps the history.
             func.max(ActorToken.last_used_at).label("used"),
         )
-        .where(ActorToken.workspace_id == workspace_id, _active(now))
+        .where(ActorToken.workspace_id == workspace_id)
         .group_by(ActorToken.actor_id)
         .subquery()
     )
@@ -193,7 +194,14 @@ async def issue_token(
     name: str,
     expires_in_days: int | None,
 ) -> IssuedToken:
-    actor = await get_actor(db, workspace_id, actor_id)
+    # Lock the actor row so concurrent requests cannot both pass the limit below.
+    actor = await db.scalar(
+        select(Actor)
+        .where(Actor.id == actor_id, Actor.workspace_id == workspace_id)
+        .with_for_update()
+    )
+    if actor is None:
+        raise NotFoundError("Actor not found.")
     now = _now()
     active = await db.scalar(
         select(func.count())

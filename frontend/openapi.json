@@ -5777,8 +5777,11 @@
           "expires_in_days": {
             "anyOf": [
               {
-                "maximum": 365.0,
-                "minimum": 1.0,
+                "enum": [
+                  30,
+                  90,
+                  365
+                ],
                 "type": "integer"
               },
               {

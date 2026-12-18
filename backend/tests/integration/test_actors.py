@@ -1,5 +1,6 @@
 """AI actors, their tokens and the bearer-token external API (ADR 0040)."""
 
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -9,7 +10,9 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_app.platform.actors.models import ActorToken
+from forge_app.platform.db import set_workspace
 from forge_core.runtime.models import AuditEvent
+from forge_core.runtime.service import audit
 from tests.integration.helpers import Actor, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -212,12 +215,19 @@ async def test_bad_kind_and_expiry_are_rejected(app: FastAPI) -> None:
     actor_id, _, _ = await _actor_with_token(alice)
 
     bad_kind = await alice.client.post(f"{ws}/actors", json={"kind": "human", "name": "X"})
-    too_long = await alice.client.post(
-        f"{ws}/actors/{actor_id}/tokens", json={"name": "t", "expires_in_days": 400}
+    odd_expiries = [
+        await alice.client.post(
+            f"{ws}/actors/{actor_id}/tokens", json={"name": "t", "expires_in_days": days}
+        )
+        for days in (1, 31, 400)
+    ]
+    never = await alice.client.post(
+        f"{ws}/actors/{actor_id}/tokens", json={"name": "t", "expires_in_days": None}
     )
 
     assert bad_kind.status_code == 422
-    assert too_long.status_code == 422
+    assert [r.status_code for r in odd_expiries] == [422, 422, 422]
+    assert never.status_code == 201 and never.json()["expires_at"] is None
 
 
 async def test_token_limit_per_actor(app: FastAPI) -> None:
@@ -267,3 +277,37 @@ async def test_last_use_is_recorded(app: FastAPI) -> None:
     actors = (await alice.client.get(f"{ws}/actors")).json()
     assert tokens[0]["last_used_at"] is not None
     assert actors[0]["last_used_at"] == tokens[0]["last_used_at"]
+
+    # Revoking the only used token keeps the actor's last use.
+    await alice.client.delete(f"{ws}/actors/{actor_id}/tokens/{tokens[0]['id']}")
+    after = (await alice.client.get(f"{ws}/actors")).json()[0]
+    assert (after["active_tokens"], after["last_used_at"]) == (0, tokens[0]["last_used_at"])
+
+
+async def test_audit_keeps_the_agent_after_the_actor_is_deleted(
+    app: FastAPI, db: AsyncSession
+) -> None:
+    alice = await register_actor(app, "Alice")
+    actor_id, _, _ = await _actor_with_token(alice)
+    ws_id = uuid.UUID(alice.workspace_id)
+    await set_workspace(db, alice.workspace_id)
+    audit(
+        db,
+        ws_id,
+        uuid.UUID(alice.user_id),
+        "probe",
+        "probe",
+        ws_id,
+        agent_actor_id=uuid.UUID(actor_id),
+        via="api",
+    )
+    await db.commit()
+
+    await alice.client.delete(f"/api/v1/w/{alice.workspace_id}/actors/{actor_id}")
+
+    await set_workspace(db, alice.workspace_id)
+    probe = await db.scalar(select(AuditEvent).where(AuditEvent.action == "probe"))
+    deleted = await db.scalar(select(AuditEvent).where(AuditEvent.action == "actor.deleted"))
+    assert probe is not None and str(probe.agent_actor_id) == actor_id and probe.via == "api"
+    assert deleted is not None and str(deleted.subject_id) == actor_id
+    assert deleted.details == {"name": "Claude"}

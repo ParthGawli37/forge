@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
@@ -68,7 +68,7 @@ class TokenCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Name
     # None means the token never expires; the Owner can revoke it at any time.
-    expires_in_days: int | None = Field(default=90, ge=1, le=365)
+    expires_in_days: Literal[30, 90, 365] | None = 90
 
 
 class TokenRead(BaseModel):

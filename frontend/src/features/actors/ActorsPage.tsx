@@ -148,6 +148,24 @@ function ActorItem({
   const path = { workspace_id: workspaceId, actor_id: actor.id }
   const [showTokens, setShowTokens] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [newName, setNewName] = useState<string | null>(null) // null: not renaming
+  const rename = useMutation({
+    mutationFn: async (name: string) =>
+      unwrap(
+        await api.PATCH('/api/v1/w/{workspace_id}/actors/{actor_id}', {
+          params: { path },
+          body: { name },
+        }),
+      ),
+    onSuccess: async () => {
+      setNewName(null)
+      await onChange()
+    },
+  })
+  const submitRename = (e: FormEvent) => {
+    e.preventDefault()
+    if (newName?.trim()) rename.mutate(newName.trim())
+  }
   const toggle = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -173,8 +191,27 @@ function ActorItem({
         {actor.active_tokens} active {actor.active_tokens === 1 ? 'token' : 'tokens'} · last used{' '}
         {when(actor.last_used_at)}
       </div>
+      {isOwner && newName !== null && (
+        <form onSubmit={submitRename} className="row">
+          <label>
+            New name for {actor.name}{' '}
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={100} required />
+          </label>
+          <button type="submit" disabled={rename.isPending || !newName.trim()}>
+            Save name
+          </button>
+          <button type="button" className="secondary" onClick={() => setNewName(null)}>
+            Cancel
+          </button>
+        </form>
+      )}
       {isOwner && (
         <div className="row">
+          {newName === null && (
+            <button type="button" className="secondary" onClick={() => setNewName(actor.name)}>
+              Rename
+            </button>
+          )}
           <button type="button" className="secondary" onClick={() => setShowTokens((v) => !v)} aria-expanded={showTokens}>
             {showTokens ? 'Hide tokens' : 'Tokens'}
           </button>
@@ -192,7 +229,7 @@ function ActorItem({
           )}
         </div>
       )}
-      <ErrorNote error={toggle.error ?? remove.error} />
+      <ErrorNote error={toggle.error ?? remove.error ?? rename.error} />
       {isOwner && showTokens && <Tokens workspaceId={workspaceId} actor={actor} onChange={onChange} />}
     </li>
   )
@@ -223,6 +260,7 @@ function Tokens({
   const [days, setDays] = useState(90)
   const [secret, setSecret] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const [copyFailed, setCopyFailed] = useState(false)
   const issue = useMutation({
     mutationFn: async () =>
       unwrap(
@@ -234,6 +272,7 @@ function Tokens({
     onSuccess: async (issued) => {
       setSecret(issued.token)
       setCopied(false)
+      setCopyFailed(false)
       setName('')
       await refresh()
     },
@@ -253,8 +292,16 @@ function Tokens({
   }
   const copy = async () => {
     if (!secret) return
-    await navigator.clipboard?.writeText(secret)
-    setCopied(true)
+    try {
+      if (!navigator.clipboard) throw new Error('no clipboard')
+      await navigator.clipboard.writeText(secret)
+      setCopied(true)
+      setCopyFailed(false)
+    } catch {
+      // Keep the secret on screen so it can be selected and copied by hand.
+      setCopied(false)
+      setCopyFailed(true)
+    }
   }
 
   return (
@@ -271,6 +318,9 @@ function Tokens({
           <button type="button" className="secondary" onClick={() => setSecret(null)}>
             Done
           </button>
+          {copyFailed && (
+            <p role="status">Couldn&apos;t copy automatically. Select the token and copy it by hand.</p>
+          )}
           <p className="muted">
             Check it works: <code>curl -H &quot;Authorization: Bearer …&quot; {window.location.origin}/api/ext/v1/me</code>
           </p>

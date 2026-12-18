@@ -58,6 +58,41 @@ describe('AI actors page', () => {
     expect(await screen.findByText(/revoked/)).toBeDefined()
   })
 
+  it('renames an actor and says when the token could not be copied', async () => {
+    let actors: object[] = [claude]
+    const requests = mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      route('GET', base, () => json(actors)),
+      route('PATCH', `${base}/a1`, () => {
+        actors = [{ ...claude, name: 'Claude Desktop' }]
+        return json(actors[0])
+      }),
+      route('GET', `${base}/a1/tokens`, () => json([])),
+      route('POST', `${base}/a1/tokens`, () => json({ ...token, token: 'fgt_secret-to-copy' }, 201)),
+    )
+    renderAt(`/w/${WS}/actors`)
+    const user = userEvent.setup()
+    // After setup, which installs its own clipboard: this browser has none.
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
+
+    await user.click(await screen.findByRole('button', { name: 'Rename' }))
+    const field = screen.getByLabelText(/New name for Claude/)
+    await user.clear(field)
+    await user.type(field, 'Claude Desktop')
+    await user.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(await screen.findByText('Claude Desktop')).toBeDefined()
+    const patch = requests.find((r) => r.method === 'PATCH')
+    expect(await patch?.json()).toEqual({ name: 'Claude Desktop' })
+
+    await user.click(screen.getByRole('button', { name: 'Tokens' }))
+    await user.type(await screen.findByLabelText(/Token name/), 'desktop')
+    await user.click(screen.getByRole('button', { name: 'Create token' }))
+    await user.click(await screen.findByRole('button', { name: 'Copy' }))
+    expect(await screen.findByText(/Couldn.t copy automatically/)).toBeDefined()
+    expect(screen.getByText('fgt_secret-to-copy')).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Copied' })).toBeNull()
+  })
+
   it('shows members the list without management controls', async () => {
     mockApi(
       route('GET', '/api/v1/auth/me', () => json(me)),

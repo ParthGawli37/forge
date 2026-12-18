@@ -3,7 +3,8 @@
 ADR 0040. AI actors and agents (``app_actors``) with hashed bearer tokens
 (``app_actor_tokens``). Like memberships these are tenancy machinery read before a workspace is
 chosen, so they have no row-level security; the service filters every query by workspace.
-Audit events gain the acting agent and the channel it came through.
+Audit events gain the acting agent (no foreign key, so history survives deleting the actor)
+and the channel it came through.
 
 Revision ID: cf082051fb1d
 Revises: 55df0654061b
@@ -112,22 +113,9 @@ def upgrade() -> None:
     )
     op.add_column("core_audit_events", sa.Column("agent_actor_id", sa.Uuid(), nullable=True))
     op.add_column("core_audit_events", sa.Column("via", sa.String(length=10), nullable=True))
-    op.create_foreign_key(
-        op.f("fk_core_audit_events_agent_actor_id_app_actors"),
-        "core_audit_events",
-        "app_actors",
-        ["agent_actor_id"],
-        ["id"],
-        ondelete="SET NULL",
-    )
 
 
 def downgrade() -> None:
-    op.drop_constraint(
-        op.f("fk_core_audit_events_agent_actor_id_app_actors"),
-        "core_audit_events",
-        type_="foreignkey",
-    )
     op.drop_column("core_audit_events", "via")
     op.drop_column("core_audit_events", "agent_actor_id")
     op.drop_index(op.f("ix_app_actor_tokens_workspace_id"), table_name="app_actor_tokens")
