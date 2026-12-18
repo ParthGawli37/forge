@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { json, me, mockApi, OTHER_WS, renderAt, route, WS } from '../../test/utils'
@@ -104,5 +104,40 @@ describe('AI actors page', () => {
     expect(screen.getByText(/2 active tokens/)).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Tokens' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Add actor' })).toBeNull()
+  })
+
+  it('shows how to connect an AI client with a new token, and sets a permission', async () => {
+    const perms = [
+      { capability: 'list_projects', title: 'List projects', effect: 'read', default: 'allow', grant: null, decision: 'allow' },
+    ]
+    const requests = mockApi(
+      route('GET', '/api/v1/auth/me', () => json(me)),
+      route('GET', base, () => json([claude])),
+      route('GET', `${base}/a1/tokens`, () => json([])),
+      route('POST', `${base}/a1/tokens`, () => json({ ...token, token: 'fgt_new-secret' }, 201)),
+      route('GET', `${base}/a1/permissions`, () => json(perms)),
+      route('PUT', `${base}/a1/permissions/list_projects`, () => json({ ...perms[0], grant: 'deny', decision: 'deny' })),
+    )
+    renderAt(`/w/${WS}/actors`)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Tokens' }))
+    await user.type(await screen.findByLabelText(/Token name/), 'desktop')
+    await user.click(screen.getByRole('button', { name: 'Create token' }))
+    const steps = await screen.findByRole('group', { name: 'Connect an AI client' })
+    expect(steps.textContent).toContain(
+      `claude mcp add --transport http forge ${window.location.origin}/api/mcp --header "Authorization: Bearer fgt_new-secret"`,
+    )
+    expect(steps.textContent).toContain('"FORGE_AUTH": "Bearer fgt_new-secret"')
+
+    await user.click(screen.getByRole('button', { name: 'Permissions' }))
+    const select = await screen.findByLabelText(/List projects/)
+    expect((select as HTMLSelectElement).value).toBe('')
+    await user.selectOptions(select, 'deny')
+    const put = await waitFor(() => {
+      const r = requests.find((q) => q.method === 'PUT')
+      if (!r) throw new Error('no PUT yet')
+      return r
+    })
+    expect(await put.json()).toEqual({ grant: 'deny' })
   })
 })

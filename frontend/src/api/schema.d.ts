@@ -4,6 +4,46 @@
  */
 
 export interface paths {
+    "/api/ext/v1/capabilities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Capabilities
+         * @description Everything FORGE offers, with what this actor's call would do: allow, ask or deny.
+         */
+        get: operations["list_capabilities_api_ext_v1_capabilities_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ext/v1/capabilities/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Capability
+         * @description Call a capability with its arguments as the JSON body.
+         */
+        post: operations["run_capability_api_ext_v1_capabilities__name__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ext/v1/me": {
         parameters: {
             query?: never;
@@ -468,6 +508,40 @@ export interface paths {
         head?: never;
         /** Update Actor */
         patch: operations["update_actor_api_v1_w__workspace_id__actors__actor_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/actors/{actor_id}/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Permissions */
+        get: operations["list_permissions_api_v1_w__workspace_id__actors__actor_id__permissions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/actors/{actor_id}/permissions/{capability}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Permission */
+        put: operations["set_permission_api_v1_w__workspace_id__actors__actor_id__permissions__capability__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/w/{workspace_id}/actors/{actor_id}/tokens": {
@@ -2094,6 +2168,29 @@ export interface components {
              */
             mapping?: string | null;
         };
+        /** CapabilityRead */
+        CapabilityRead: {
+            decision: components["schemas"]["Grant"];
+            /** Description */
+            description: string;
+            /** Effect */
+            effect: string;
+            /** Input Schema */
+            input_schema: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+        };
+        /** CapabilityResult */
+        CapabilityResult: {
+            /** Result */
+            result: {
+                [key: string]: unknown;
+            };
+        };
         /** CaseMetricsRead */
         CaseMetricsRead: {
             /** Active */
@@ -2749,6 +2846,8 @@ export interface components {
             /** Verdict */
             verdict: string;
         };
+        /** @enum {string} */
+        Grant: "allow" | "ask" | "deny";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3190,6 +3289,22 @@ export interface components {
             representative: string;
             /** Valid */
             valid: boolean;
+        };
+        /** PermissionRead */
+        PermissionRead: {
+            /** Capability */
+            capability: string;
+            decision: components["schemas"]["Grant"];
+            default: components["schemas"]["Grant"];
+            /** Effect */
+            effect: string;
+            grant: components["schemas"]["Grant"] | null;
+            /** Title */
+            title: string;
+        };
+        /** PermissionUpdate */
+        PermissionUpdate: {
+            grant: components["schemas"]["Grant"] | null;
         };
         /** PersonRef */
         PersonRef: {
@@ -4218,6 +4333,63 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_capabilities_api_ext_v1_capabilities_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityRead"][];
+                };
+            };
+        };
+    };
+    run_capability_api_ext_v1_capabilities__name__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                } | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CapabilityResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_api_ext_v1_me_get: {
         parameters: {
             query?: never;
@@ -5076,6 +5248,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActorRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_permissions_api_v1_w__workspace_id__actors__actor_id__permissions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actor_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_permission_api_v1_w__workspace_id__actors__actor_id__permissions__capability__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                actor_id: string;
+                capability: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermissionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermissionRead"];
                 };
             };
             /** @description Validation Error */

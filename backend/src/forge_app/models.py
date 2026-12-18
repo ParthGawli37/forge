@@ -4,7 +4,7 @@ Each feature module's models must be imported here. If a model is missing, autog
 would propose dropping its table, and CI's `alembic check` would fail.
 """
 
-from forge_app.platform.actors.models import Actor, ActorToken
+from forge_app.platform.actors.models import Actor, ActorGrant, ActorToken
 from forge_app.platform.auth.models import OAuthState, Session, User, UserIdentity
 from forge_app.platform.workspaces.models import Membership, Workspace
 from forge_core.activity.models import ActivityEvent, TimeEntry
@@ -29,6 +29,7 @@ metadata = Base.metadata
 __all__ = [
     "ActivityEvent",
     "Actor",
+    "ActorGrant",
     "ActorToken",
     "AgentRun",
     "AgentStep",

@@ -78,3 +78,26 @@ class ActorToken(Base):
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ActorGrant(Base):
+    """An Owner's allow / ask / deny for one actor and one capability (ADR 0041). Without a
+    row the capability's effect decides: reads allow, writes ask, external calls deny."""
+
+    __tablename__ = "app_actor_grants"
+    __table_args__ = (CheckConstraint("decision IN ('allow', 'ask', 'deny')", name="decision"),)
+
+    actor_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app_actors.id", ondelete="CASCADE"), primary_key=True
+    )
+    capability: Mapped[str] = mapped_column(String(80), primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("app_workspaces.id", ondelete="CASCADE"), index=True
+    )
+    decision: Mapped[str] = mapped_column(String(5))
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
