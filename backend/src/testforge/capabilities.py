@@ -195,6 +195,7 @@ async def list_documents(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, Any
                 "filename": i.current.filename,
                 "format": i.current.format,
                 "passages": i.current.passage_count,
+                "partial": i.current.truncated,
                 "updated_at": _when(i.document.updated_at),
             }
             for i in rows
@@ -224,11 +225,15 @@ async def search_documents(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, A
                 "location": h.locator,
                 "heading": h.heading,
                 "text": h.content,
+                "partial": h.partial,
             }
             for h in hits
         ],
         "match": hits[0].match if hits else "none",
-        "note": "Quote and cite these passages; say so when they do not answer the question.",
+        "note": (
+            "Quote and cite these passages; say so when they do not answer the question."
+            " A result marked partial comes from a file that was only partly indexed."
+        ),
     }
 
 
@@ -248,6 +253,7 @@ async def get_document(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, Any]:
         "current_version": doc.current_version,
         "filename": ver.filename,
         "total_passages": ver.passage_count,
+        "partial": ver.truncated,
         "passages": [
             {
                 "passage": p.ordinal,

@@ -163,18 +163,20 @@ async def test_ai_client_searches_and_reads_documents_with_citations(app: FastAP
         listed = (
             await claude.post(f"{ext}/list_documents", json={"project_id": project_id})
         ).json()["result"]
-        assert [d["title"] for d in listed["documents"]] == ["login"]
+        assert [(d["title"], d["partial"]) for d in listed["documents"]] == [("login", False)]
 
         found = (
             await claude.post(f"{ext}/search_documents", json={"query": "when is the card charged"})
         ).json()["result"]
         assert found["match"] == "all"
-        assert [r["citation"] for r in found["results"]] == ["login v1, lines 5-6"]
+        assert [(r["citation"], r["partial"]) for r in found["results"]] == [
+            ("login v1, lines 5-6", False)
+        ]
 
         read = (
             await claude.post(f"{ext}/get_document", json={"document_id": doc["id"], "limit": 1})
         ).json()["result"]
-        assert read["total_passages"] == 2
+        assert (read["total_passages"], read["partial"]) == (2, False)
         assert [p["citation"] for p in read["passages"]] == ["login v1, lines 1-3"]
 
 

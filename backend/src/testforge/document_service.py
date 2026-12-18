@@ -59,6 +59,7 @@ class SearchHit:
     snippet: str  # with [[highlights]]
     rank: float
     match: str  # all | any
+    partial: bool = False  # the file was only partly indexed (past the reading limits)
 
     @property
     def citation(self) -> str:
@@ -129,6 +130,8 @@ async def _store_version(
     user_id: uuid.UUID | None,
     actor_id: uuid.UUID | None,
 ) -> DocumentVersion:
+    # Read the file before taking the workspace lock: slow parsing never holds other uploads.
+    extracted, parts = await _read(filename, data)
     # One upload at a time per workspace past this point, so two cannot both fit the budget.
     await db.execute(
         text("SELECT pg_advisory_xact_lock(hashtext('tf_documents_quota'), hashtext(:ws))"),
@@ -143,7 +146,6 @@ async def _store_version(
         raise InvalidError(
             "This workspace already keeps 1 GB of document files. Delete old documents first."
         )
-    extracted, parts = await _read(filename, data)
     version = DocumentVersion(
         workspace_id=doc.workspace_id,
         document_id=doc.id,
@@ -381,7 +383,7 @@ _SEARCH = text(
                ELSE to_tsquery('english', :terms) END AS query
     )
     SELECT d.id AS document_id, d.project_id, d.title, p.version_number, p.ordinal, p.locator,
-           p.heading, p.content,
+           p.heading, p.content, v.truncated,
            ts_rank_cd(p.search, q.query) AS rank,
            ts_headline('english', p.content, q.query,
                'StartSel=[[, StopSel=]], MaxWords=35, MinWords=12, MaxFragments=2') AS snippet
@@ -389,6 +391,9 @@ _SEARCH = text(
     JOIN tf_documents d
       ON d.workspace_id = p.workspace_id AND d.id = p.document_id
      AND p.version_number = d.current_version
+    JOIN tf_document_versions v
+      ON v.workspace_id = d.workspace_id AND v.document_id = d.id
+     AND v.number = d.current_version
     CROSS JOIN q
     WHERE p.workspace_id = :ws AND p.search @@ q.query
       AND (CAST(:project AS uuid) IS NULL OR d.project_id = CAST(:project AS uuid))
@@ -448,6 +453,7 @@ async def search(
                 r.snippet,
                 float(r.rank),
                 mode,
+                bool(r.truncated),
             )
             for r in rows
         ]
