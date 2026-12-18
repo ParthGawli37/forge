@@ -23,6 +23,7 @@ from forge_core.capabilities import (
     decide,
     invoke,
 )
+from forge_core.errors import DomainError
 from forge_core.runtime import ToolEnv
 from forge_core.runtime.service import audit
 from testforge.capabilities import SESSION, testforge_capabilities
@@ -51,20 +52,27 @@ async def call_capability(
     via: Via,
 ) -> Mapping[str, Any]:
     """Run one capability for an actor: policy, arguments, the call, then the audit event."""
-    capability = registry.get(name)
     workspace_id, user_id, actor_id = ctx.workspace_id, ctx.user.id, ctx.actor.id
-    grant = (await actors.grants(db, workspace_id, actor_id)).get(name)
-    env = ToolEnv(workspace_id, user_id, {SESSION: db})
-    details = {"capability": name}
+
+    def record(action: str, extra: Mapping[str, Any] | None = None) -> None:
+        audit(db, workspace_id, user_id, action, "actor", actor_id,
+              {"capability": name[:80]} | dict(extra or {}), agent_actor_id=actor_id,
+              via=via)  # fmt: skip
+
     try:
+        capability = registry.get(name)
+        grant = (await actors.grants(db, workspace_id, actor_id)).get(name)
+        env = ToolEnv(workspace_id, user_id, {SESSION: db})
         result = await invoke(capability, env, args, grant)
     except (CapabilityDenied, NeedsApproval) as exc:  # refused before anything ran
-        audit(db, workspace_id, user_id, "capability.refused", "actor", actor_id,
-              details | {"reason": exc.code}, agent_actor_id=actor_id, via=via)  # fmt: skip
+        record("capability.refused", {"reason": exc.code})
         await db.commit()
         raise
-    audit(db, workspace_id, user_id, "capability.called", "actor", actor_id,
-          details, agent_actor_id=actor_id, via=via)  # fmt: skip
+    except DomainError as exc:  # unknown name, bad arguments, missing or foreign record
+        record("capability.failed", {"reason": exc.code})
+        await db.commit()
+        raise
+    record("capability.called")
     await db.commit()
     return result
 

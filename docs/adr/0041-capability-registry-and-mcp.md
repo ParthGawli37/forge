@@ -36,4 +36,10 @@ one policy and one audit trail whether they come through MCP or REST.
   in MCP and REST together.
 - Every read by an AI client is audited; the audit table grows with use (retention is a later
   concern).
+- Every attempt is audited: `capability.called`, `capability.refused` (policy) or
+  `capability.failed` (unknown name, bad arguments, missing or foreign record).
+- Grants are per actor and capability across the whole workspace. Per-project scoping of an
+  actor comes with project roles; until then, give an actor its own workspace to limit it.
+- Downgrading past this migration drops `app_actor_grants`; a later upgrade starts empty, so
+  reads become allowed again. Revoke tokens before such a rollback.
 - claude.ai and ChatGPT still need a public HTTPS URL with OAuth (step 7).

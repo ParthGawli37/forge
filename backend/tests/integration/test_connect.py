@@ -84,6 +84,21 @@ async def test_rest_lists_and_calls_read_capabilities(app: FastAPI, db: AsyncSes
         assert bad.status_code == 422 and "must be an id" in bad.text
         unknown = await claude.post(f"{EXT}/drop_tables", json={})
         assert unknown.status_code == 404
+        foreign = await claude.post(f"{EXT}/get_defect", json={"defect_id": ids["case"]})
+        assert foreign.status_code == 404
+
+    failed = list(
+        await db.scalars(
+            select(AuditEvent)
+            .where(AuditEvent.action == "capability.failed")
+            .order_by(AuditEvent.seq)
+        )
+    )
+    assert [(e.details["capability"], e.details["reason"]) for e in failed] == [
+        ("get_defect", "invalid"),
+        ("drop_tables", "not_found"),
+        ("get_defect", "not_found"),
+    ]
 
     events = list(
         await db.scalars(select(AuditEvent).where(AuditEvent.action == "capability.called"))
@@ -236,8 +251,13 @@ async def test_mcp_handshake_lists_and_calls_tools(app: FastAPI, db: AsyncSessio
         )["result"]
         assert mistake["isError"] is True and "must be an id" in mistake["content"][0]["text"]
 
-    events = list(await db.scalars(select(AuditEvent).where(AuditEvent.via == "mcp")))
-    assert [e.details["capability"] for e in events] == ["get_project"]
+    events = list(
+        await db.scalars(select(AuditEvent).where(AuditEvent.via == "mcp").order_by(AuditEvent.seq))
+    )
+    assert [(e.action, e.details["capability"]) for e in events] == [
+        ("capability.called", "get_project"),
+        ("capability.failed", "get_defect"),
+    ]
 
 
 async def test_mcp_needs_a_valid_token(app: FastAPI) -> None:

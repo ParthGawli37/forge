@@ -312,7 +312,9 @@ async def set_grant(
 ) -> None:
     """Set or clear (None: back to the default for its effect) one grant."""
     actor = await get_actor(db, workspace_id, actor_id)
-    row = await db.get(ActorGrant, (actor.id, capability))
+    # Lock the actor so two first-time writes of the same grant queue instead of colliding.
+    await db.execute(select(Actor.id).where(Actor.id == actor.id).with_for_update())
+    row = await db.get(ActorGrant, (actor.id, capability), populate_existing=True)
     if decision is None:
         if row is None:
             return

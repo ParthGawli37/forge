@@ -55,7 +55,10 @@ def build_mcp(app: FastAPI, registry: CapabilityRegistry) -> "McpEndpoint":
 
     async def list_tools(ctx: Any, params: Any) -> types.ListToolsResult:
         async with sessions()() as db:
-            actor = await _context(db, ctx.request)
+            try:
+                actor = await _context(db, ctx.request)
+            except PermissionError:  # revoked since the HTTP check: offer nothing
+                return types.ListToolsResult(tools=[])
             grants = await actors.grants(db, actor.workspace_id, actor.actor.id)
         tools = [
             types.Tool(
@@ -76,7 +79,11 @@ def build_mcp(app: FastAPI, registry: CapabilityRegistry) -> "McpEndpoint":
 
     async def call_tool(ctx: Any, params: types.CallToolRequestParams) -> types.CallToolResult:
         async with sessions()() as db:
-            actor = await _context(db, ctx.request)
+            try:
+                actor = await _context(db, ctx.request)
+            except PermissionError as exc:  # revoked since the HTTP check: run nothing
+                return types.CallToolResult(content=[types.TextContent(text=str(exc))],
+                                            is_error=True)  # fmt: skip
             try:
                 result = await call_capability(
                     db, actor, registry, params.name, params.arguments, "mcp"
