@@ -14,7 +14,8 @@ const KIND_LABELS: Record<Kind, string> = {
   agent: 'Agent',
   service: 'Service',
 }
-const EXPIRY_CHOICES = [
+type Expiry = 30 | 90 | 365 | 0 // 0: never
+const EXPIRY_CHOICES: { days: Expiry; label: string }[] = [
   { days: 30, label: '30 days' },
   { days: 90, label: '90 days' },
   { days: 365, label: '1 year' },
@@ -257,7 +258,7 @@ function Tokens({
     await onChange()
   }
   const [name, setName] = useState('')
-  const [days, setDays] = useState(90)
+  const [days, setDays] = useState<Expiry>(90)
   const [secret, setSecret] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [copyFailed, setCopyFailed] = useState(false)
@@ -357,7 +358,7 @@ function Tokens({
         </label>
         <label>
           Expires{' '}
-          <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+          <select value={days} onChange={(e) => setDays(Number(e.target.value) as Expiry)}>
             {EXPIRY_CHOICES.map((c) => (
               <option key={c.days} value={c.days}>
                 {c.label}
