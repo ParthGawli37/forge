@@ -31,7 +31,7 @@ MAX_WORKSPACE_BYTES = 1024 * 1024 * 1024
 MAX_RESULTS = 20
 MAX_TITLE = 200
 MAX_QUERY = 300
-_WORD = re.compile(r"[a-z0-9][a-z0-9'-]*")
+_WORD = re.compile(r"\w[\w'-]*")
 
 
 @dataclass(frozen=True, slots=True)

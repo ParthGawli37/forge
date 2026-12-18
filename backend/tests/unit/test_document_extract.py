@@ -235,3 +235,9 @@ def test_sheets_past_the_work_limits_are_marked_partial(monkeypatch: pytest.Monk
 
     assert doc.truncated
     assert [t for _, t in doc.segments[0].units] == ["a", "b"]
+
+
+def test_nul_characters_never_reach_a_heading() -> None:
+    parts = _passages("a.md", b"a" * 4096 + b"\n# hello\x00world\nbody\n")
+
+    assert parts[-1].heading == "helloworld"

@@ -199,7 +199,7 @@ def _lines(text: str, budget: _Budget, markdown: bool) -> Segment:
         if kept is None:
             break
         seg.units.append((number, kept))
-        if markdown and not fence and (m := _HEADING.match(line)):
+        if markdown and not fence and (m := _HEADING.match(kept)):
             seg.headings[number] = m.group(1)
     return seg
 

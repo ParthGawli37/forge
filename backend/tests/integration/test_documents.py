@@ -64,6 +64,9 @@ async def test_upload_search_and_cite(app: FastAPI) -> None:
     overview = await _upload(alice, ws, project_id, "notes.md", b"# Overview\nRelease notes.\n")
     found = await alice.client.get(f"{ws}/documents/search", params={"q": "overview"})
     assert [h["document_id"] for h in found.json()] == [overview["id"]]
+    tokyo = await _upload(alice, ws, project_id, "tokyo.md", "# 東京\nオフィス\n".encode())
+    found = await alice.client.get(f"{ws}/documents/search", params={"q": "東京"})
+    assert [h["document_id"] for h in found.json()] == [tokyo["id"]]
     empty = await alice.client.get(f"{ws}/documents/search", params={"q": "the"})
     assert empty.json() == []
 
