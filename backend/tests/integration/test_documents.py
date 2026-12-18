@@ -173,3 +173,21 @@ async def test_ai_client_searches_and_reads_documents_with_citations(app: FastAP
         ).json()["result"]
         assert read["total_passages"] == 2
         assert [p["citation"] for p in read["passages"]] == ["login v1, lines 1-3"]
+
+
+async def test_a_workspace_has_a_storage_budget(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from testforge import document_service
+
+    monkeypatch.setattr(document_service, "MAX_WORKSPACE_BYTES", len(SPEC_V1) + 10)
+    alice = await register_actor(app, "Alice")
+    ws, project_id = await _project(alice)
+    await _upload(alice, ws, project_id, "login.md", SPEC_V1)
+
+    full = await alice.client.post(
+        f"{ws}/projects/{project_id}/documents", files={"file": ("more.md", SPEC_V2)}
+    )
+
+    assert full.status_code == 422
+    assert "1 GB" in full.json()["error"]["message"]

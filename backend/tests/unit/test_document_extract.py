@@ -211,3 +211,27 @@ def test_csv_fields_larger_than_the_default_limit_are_read() -> None:
     parts = _passages("big.csv", b'"' + b"a" * 200_000 + b'",b\n')
 
     assert sum(len(p.text) for p in parts) == 200_002
+
+
+def test_a_fence_with_text_after_it_does_not_close_the_block() -> None:
+    text = "```\n``` python\n# inside\n```\n# After\nx\n"
+    parts = _passages("a.md", text.encode())
+
+    assert [p.heading for p in parts] == ["", "After"]
+
+
+def test_sheets_past_the_work_limits_are_marked_partial(monkeypatch: pytest.MonkeyPatch) -> None:
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.append(["a", None, None])
+    ws.append(["b"])
+    ws.append(["c"])
+    out = io.BytesIO()
+    wb.save(out)
+    monkeypatch.setattr(extract, "MAX_ROWS", 2)
+
+    doc = extract.extract("s.xlsx", out.getvalue())
+
+    assert doc.truncated
+    assert [t for _, t in doc.segments[0].units] == ["a", "b"]

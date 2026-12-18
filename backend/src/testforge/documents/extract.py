@@ -25,7 +25,7 @@ MAX_ZIP_ENTRIES = 2_000
 MAX_ZIP_EXPANDED = 100 * 1024 * 1024
 FORMATS = ("txt", "md", "csv", "xlsx", "docx", "pdf")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
-_FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+_FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})(.*)$")
 # A valid CSV field may be as large as the whole upload (the default limit is 128 KB).
 csv.field_size_limit(MAX_BYTES)
 
@@ -191,7 +191,7 @@ def _lines(text: str, budget: _Budget, markdown: bool) -> Segment:
             marker = f.group(1)
             if not fence:
                 fence = marker
-            elif marker[0] == fence[0] and len(marker) >= len(fence):
+            elif marker[0] == fence[0] and len(marker) >= len(fence) and not f.group(2).strip():
                 fence = ""
         if not line.strip():
             continue
@@ -227,11 +227,17 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
         for ws in wb.worksheets:
             seg = Segment(f"sheet {ws.title}", "row")
             segments.append(seg)
+            # Rows or columns past the work limits are not read: say the text is partial.
+            if (ws.max_row or 0) > MAX_ROWS or (ws.max_column or 0) > MAX_COLUMNS:
+                budget.full = True
             rows = ws.iter_rows(max_row=MAX_ROWS, max_col=MAX_COLUMNS, values_only=True)
             for number, row in enumerate(rows, start=1):
-                if not any(v is not None and str(v).strip() for v in row):
+                cells = ["" if v is None else str(v) for v in row]
+                while cells and not cells[-1].strip():
+                    cells.pop()  # padding up to the sheet's width is not text
+                if not any(c.strip() for c in cells):
                     continue
-                kept = budget.take("\t".join("" if v is None else str(v) for v in row))
+                kept = budget.take("\t".join(cells))
                 if kept is None:
                     return segments
                 seg.units.append((number, kept))

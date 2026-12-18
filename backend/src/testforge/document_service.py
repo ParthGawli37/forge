@@ -26,6 +26,8 @@ from testforge.service import get_project
 SUBJECT = "document"
 MAX_DOCUMENTS_PER_PROJECT = 500
 MAX_VERSIONS = 100
+# Original files kept per workspace, so one workspace cannot fill a shared database.
+MAX_WORKSPACE_BYTES = 1024 * 1024 * 1024
 MAX_RESULTS = 20
 MAX_TITLE = 200
 MAX_QUERY = 300
@@ -127,6 +129,15 @@ async def _store_version(
     user_id: uuid.UUID | None,
     actor_id: uuid.UUID | None,
 ) -> DocumentVersion:
+    stored = await db.scalar(
+        select(func.coalesce(func.sum(DocumentVersion.size_bytes), 0)).where(
+            DocumentVersion.workspace_id == doc.workspace_id
+        )
+    )
+    if int(stored or 0) + len(data) > MAX_WORKSPACE_BYTES:
+        raise InvalidError(
+            "This workspace already keeps 1 GB of document files. Delete old documents first."
+        )
     extracted, parts = await _read(filename, data)
     version = DocumentVersion(
         workspace_id=doc.workspace_id,
@@ -318,7 +329,9 @@ async def read_file(
 ) -> tuple[DocumentVersion, bytes]:
     ver = await _version(db, workspace_id, document_id, number)
     data = await db.scalar(select(DocumentVersion.data).where(DocumentVersion.id == ver.id))
-    return ver, data or b""
+    if data is None:  # deleted between the two reads
+        raise NotFoundError("That version of the document doesn't exist.")
+    return ver, data
 
 
 async def rename_document(
@@ -399,7 +412,9 @@ async def search(
     limit = max(1, min(limit, MAX_RESULTS))
     attempts = [("all", terms)]
     if len(words) > 1:
-        attempts.append(("any", " | ".join("'" + w.replace("'", "''") + "'" for w in words)))
+        # Hyphenated words count as their parts here ("log-in" matches "log" or "in").
+        parts = sorted({p for w in words for p in w.split("-") if p})
+        attempts.append(("any", " | ".join("'" + p.replace("'", "''") + "'" for p in parts)))
     for mode, value in attempts:
         rows = await db.execute(
             _SEARCH,
