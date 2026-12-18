@@ -303,3 +303,24 @@ def test_an_empty_sheet_without_a_size_does_not_stop_the_next_sheet() -> None:
     assert [(seg.label, seg.units) for seg in doc.segments] == [
         ("sheet Data", [(1, "useful text")])
     ]
+
+
+def test_many_sparse_rows_with_far_cells_stay_bounded() -> None:
+    import time
+
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    for n in range(1, 5001):
+        ws.cell(row=n, column=1, value=f"row {n}")
+        ws.cell(row=n, column=16384, value="far")  # column XFD on every row
+
+    data = _without_sizes(wb)
+    started = time.monotonic()
+    doc = extract.extract("s.xlsx", data)
+    elapsed = time.monotonic() - started
+
+    assert doc.truncated
+    assert len(doc.segments[0].units) == 5000
+    assert all("far" not in text for _, text in doc.segments[0].units)
+    assert elapsed < 10  # each row is read without padding out to column XFD
