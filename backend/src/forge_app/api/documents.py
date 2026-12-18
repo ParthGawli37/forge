@@ -110,7 +110,8 @@ def _summary(item: docs.DocumentSummary) -> DocumentRead:
         id=d.id,
         project_id=d.project_id,
         title=d.title,
-        current_version=d.current_version,
+        # The version this summary describes (a concurrent upload may already be newer).
+        current_version=item.current.number,
         created_by=d.created_by,
         created_at=d.created_at,
         updated_at=d.updated_at,
@@ -130,7 +131,17 @@ async def _bytes(ctx: WorkspaceCtx, file: UploadFile) -> tuple[str, bytes]:
         raise InvalidError("The document is larger than 10 MB.")
     if not data:
         raise InvalidError("The file is empty.")
-    return (file.filename or "document")[:200], data
+    return _short_name(file.filename or "document"), data
+
+
+def _short_name(name: str, limit: int = 200) -> str:
+    """At most ``limit`` characters, keeping the extension that decides the format."""
+    if len(name) <= limit:
+        return name
+    stem, dot, ext = name.rpartition(".")
+    if not dot or len(ext) > 10:
+        return name[:limit]
+    return f"{stem[: limit - len(ext) - 1]}.{ext}"
 
 
 @router.get("/projects/{project_id}/documents", response_model=list[DocumentRead])

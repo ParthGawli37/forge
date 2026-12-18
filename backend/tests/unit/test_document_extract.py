@@ -161,3 +161,53 @@ def test_file_formats_come_from_the_extension() -> None:
     assert extract.file_format("A.XLSM") == "xlsx"
     assert extract.file_format("notes.markdown") == "md"
     assert extract.file_format("README") == "txt"
+
+
+def test_a_shorter_fence_does_not_close_a_longer_one() -> None:
+    text = "# Start\n````\n```\n# inside code\n````\n# After\ntext\n"
+    parts = _passages("a.md", text.encode())
+
+    assert [p.heading for p in parts] == ["Start", "After"]
+
+
+def test_nul_characters_are_dropped() -> None:
+    parts = _passages("a.csv", b"login\x00 works\n")
+
+    assert parts[0].text == "login works"
+
+
+def test_word_tables_stay_where_they_are_in_the_document() -> None:
+    doc = WordDocument()
+    doc.add_paragraph("Before")
+    table = doc.add_table(rows=1, cols=1)
+    table.cell(0, 0).text = "Cell"
+    doc.add_paragraph("After")
+    out = io.BytesIO()
+    doc.save(out)
+
+    parts = _passages("t.docx", out.getvalue())
+
+    assert [(p.heading, p.text) for p in parts] == [
+        ("", "Before"),
+        ("Table 1", "Cell\nAfter"),
+    ]
+
+
+def test_plain_text_limit_includes_sheet_headings() -> None:
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = "Data"
+    ws.append(["x" * 60])
+    out = io.BytesIO()
+    wb.save(out)
+
+    text, truncated = extract.plain_text("d.xlsx", out.getvalue(), 61)
+
+    assert len(text) == 61 and truncated
+
+
+def test_csv_fields_larger_than_the_default_limit_are_read() -> None:
+    parts = _passages("big.csv", b'"' + b"a" * 200_000 + b'",b\n')
+
+    assert sum(len(p.text) for p in parts) == 200_002

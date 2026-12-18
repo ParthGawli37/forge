@@ -200,7 +200,10 @@ function DocumentItem({ doc, workspaceId, onChange }: { doc: Doc; workspaceId: s
   })
   const choose = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) addVersion.mutate(file)
+    if (file) {
+      remove.reset()
+      addVersion.mutate(file)
+    }
     e.target.value = ''
   }
   const v = doc.current
@@ -233,7 +236,10 @@ function DocumentItem({ doc, workspaceId, onChange }: { doc: Doc; workspaceId: s
           className="secondary"
           disabled={remove.isPending}
           onClick={() => {
-            if (window.confirm(`Delete ${doc.title} and all its versions?`)) remove.mutate()
+            if (window.confirm(`Delete ${doc.title} and all its versions?`)) {
+              addVersion.reset()
+              remove.mutate()
+            }
           }}
         >
           Delete {doc.title}
@@ -252,7 +258,10 @@ function Passages({ workspaceId, doc }: { workspaceId: string; doc: Doc }) {
     queryFn: async () =>
       unwrap(
         await api.GET('/api/v1/w/{workspace_id}/documents/{document_id}/passages', {
-          params: { path: { workspace_id: workspaceId, document_id: doc.id }, query: { limit: 200 } },
+          params: {
+            path: { workspace_id: workspaceId, document_id: doc.id },
+            query: { version: doc.current_version, limit: 200 },
+          },
         }),
       ),
   })

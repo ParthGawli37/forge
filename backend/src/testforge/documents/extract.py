@@ -19,10 +19,15 @@ MAX_BYTES = 10 * 1024 * 1024
 MAX_CHARS = 2_000_000  # text kept from one file
 MAX_PDF_PAGES = 500
 PASSAGE_CHARS = 1_500
+MAX_ROWS = 100_000  # spreadsheet rows read per sheet, empty ones included
+MAX_COLUMNS = 200
 MAX_ZIP_ENTRIES = 2_000
 MAX_ZIP_EXPANDED = 100 * 1024 * 1024
 FORMATS = ("txt", "md", "csv", "xlsx", "docx", "pdf")
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$")
+_FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
+# A valid CSV field may be as large as the whole upload (the default limit is 128 KB).
+csv.field_size_limit(MAX_BYTES)
 
 
 class ExtractError(ValueError):
@@ -104,7 +109,8 @@ def plain_text(name: str, data: bytes, max_chars: int) -> tuple[str, bool]:
         if seg.label.startswith("sheet "):
             parts.append(f"## Sheet: {seg.label[6:]}")
         parts.extend(t for _, t in seg.units)
-    return "\n".join(parts), doc.truncated
+    text = "\n".join(parts)
+    return text[:max_chars], doc.truncated or len(text) > max_chars
 
 
 def passages(doc: Extracted, size: int = PASSAGE_CHARS) -> list[Passage]:
@@ -162,7 +168,10 @@ class _Budget:
         self.full = False
 
     def take(self, text: str) -> str | None:
-        """The text if it still fits, cut at the limit; None once the budget is spent."""
+        """The text if it still fits, cut at the limit; None once the budget is spent.
+
+        NUL characters are dropped: Postgres text cannot hold them."""
+        text = text.replace("\x00", "")
         if self.left <= 0:
             self.full = True
             return None
@@ -175,18 +184,22 @@ class _Budget:
 
 def _lines(text: str, budget: _Budget, markdown: bool) -> Segment:
     seg = Segment("", "line")
-    fenced = False
+    fence = ""  # the open code fence, if any
     for number, raw in enumerate(text.splitlines(), start=1):
         line = raw.rstrip()
-        if markdown and line.lstrip().startswith(("```", "~~~")):
-            fenced = not fenced
+        if markdown and (f := _FENCE.match(line)):
+            marker = f.group(1)
+            if not fence:
+                fence = marker
+            elif marker[0] == fence[0] and len(marker) >= len(fence):
+                fence = ""
         if not line.strip():
             continue
         kept = budget.take(line)
         if kept is None:
             break
         seg.units.append((number, kept))
-        if markdown and not fenced and (m := _HEADING.match(line)):
+        if markdown and not fence and (m := _HEADING.match(line)):
             seg.headings[number] = m.group(1)
     return seg
 
@@ -214,7 +227,8 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
         for ws in wb.worksheets:
             seg = Segment(f"sheet {ws.title}", "row")
             segments.append(seg)
-            for number, row in enumerate(ws.iter_rows(values_only=True), start=1):
+            rows = ws.iter_rows(max_row=MAX_ROWS, max_col=MAX_COLUMNS, values_only=True)
+            for number, row in enumerate(rows, start=1):
                 if not any(v is not None and str(v).strip() for v in row):
                     continue
                 kept = budget.take("\t".join("" if v is None else str(v) for v in row))
@@ -228,38 +242,42 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
 
 def _docx(data: bytes, budget: _Budget) -> Segment:
     from docx import Document
+    from docx.table import Table
 
     check_zip(data)
     doc = Document(io.BytesIO(data))
     seg = Segment("", "paragraph")
     number = 0
-    for p in doc.paragraphs:
+    tables = 0
+    # Paragraphs and tables in the order they appear in the document.
+    for block in doc.iter_inner_content():
+        if isinstance(block, Table):
+            tables += 1
+            first = True
+            for row in block.rows:
+                text = "\t".join(c.text.strip() for c in row.cells)
+                if not text.strip():
+                    continue
+                number += 1
+                kept = budget.take(text)
+                if kept is None:
+                    return seg
+                seg.units.append((number, kept))
+                if first:
+                    seg.headings[number] = f"Table {tables}"
+                    first = False
+            continue
         number += 1
-        text = p.text.strip()
+        text = block.text.strip()
         if not text:
             continue
         kept = budget.take(text)
         if kept is None:
             return seg
         seg.units.append((number, kept))
-        style = (p.style.name if p.style is not None else "") or ""
+        style = (block.style.name if block.style is not None else "") or ""
         if style.lower().startswith(("heading", "title")):
             seg.headings[number] = kept
-    for t_index, table in enumerate(doc.tables, start=1):
-        number += 1
-        seg.headings[number] = f"Table {t_index}"
-        first = True
-        for row in table.rows:
-            text = "\t".join(c.text.strip() for c in row.cells)
-            if not text.strip():
-                continue
-            if not first:
-                number += 1
-            first = False
-            kept = budget.take(text)
-            if kept is None:
-                return seg
-            seg.units.append((number, kept))
     return seg
 
 

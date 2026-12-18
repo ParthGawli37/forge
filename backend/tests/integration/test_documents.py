@@ -60,6 +60,10 @@ async def test_upload_search_and_cite(app: FastAPI) -> None:
     # Words that never appear together fall back to "any word", marked inexact.
     loose = (await alice.client.get(f"{ws}/documents/search", params={"q": "charged zebra"})).json()
     assert [(h["heading"], h["match"]) for h in loose] == [("Checkout", "any")]
+    # Words a chat question would drop ("overview") are still keywords in a document.
+    overview = await _upload(alice, ws, project_id, "notes.md", b"# Overview\nRelease notes.\n")
+    found = await alice.client.get(f"{ws}/documents/search", params={"q": "overview"})
+    assert [h["document_id"] for h in found.json()] == [overview["id"]]
     empty = await alice.client.get(f"{ws}/documents/search", params={"q": "the"})
     assert empty.json() == []
 
@@ -127,6 +131,9 @@ async def test_titles_are_unique_per_project_and_bad_files_are_refused(app: Fast
     )
     assert blank.status_code == 422
     assert "no text" in blank.json()["error"]["message"]
+    long_name = "a" * 250 + ".md"
+    kept = await _upload(alice, ws, project_id, long_name, b"# Long\nname\n")
+    assert kept["current"]["format"] == "md" and len(kept["current"]["filename"]) == 200
 
 
 async def test_delete_removes_versions_and_passages(app: FastAPI) -> None:

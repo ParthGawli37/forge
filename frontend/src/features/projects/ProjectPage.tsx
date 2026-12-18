@@ -94,7 +94,7 @@ export function ProjectPage() {
           type="button"
           className="secondary"
           onClick={() => {
-            if (window.confirm('Delete this project and all its test cases?')) remove.mutate()
+            if (window.confirm('Delete this project with all its test cases, defects and documents (every version)?')) remove.mutate()
           }}
         >
           Delete project

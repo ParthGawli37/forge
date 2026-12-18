@@ -8,6 +8,7 @@ cites the document, version and place ("Login spec v2, page 3, lines 4-18").
 
 import asyncio
 import hashlib
+import re
 import uuid
 from dataclasses import dataclass
 from pathlib import PurePosixPath, PureWindowsPath
@@ -18,7 +19,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_core import activity
 from forge_core.errors import ConflictError, ForbiddenError, InvalidError, NotFoundError
-from forge_core.knowledge.query import search_terms
 from testforge.documents import extract
 from testforge.models import Document, DocumentPassage, DocumentVersion
 from testforge.service import get_project
@@ -28,6 +28,8 @@ MAX_DOCUMENTS_PER_PROJECT = 500
 MAX_VERSIONS = 100
 MAX_RESULTS = 20
 MAX_TITLE = 200
+MAX_QUERY = 300
+_WORD = re.compile(r"[a-z0-9][a-z0-9'-]*")
 
 
 @dataclass(frozen=True, slots=True)
@@ -389,11 +391,12 @@ async def search(
         await get_project(db, workspace_id, project_id)
     if document_id is not None:
         await _document(db, workspace_id, document_id)
-    terms = search_terms(query)
-    if not terms:
+    # Postgres's English parser drops stopwords; every other word is a keyword here.
+    words = sorted(set(_WORD.findall(query.lower()[:MAX_QUERY])))
+    if not words:
         return []
+    terms = " ".join(words)
     limit = max(1, min(limit, MAX_RESULTS))
-    words = sorted(set(terms.split()))
     attempts = [("all", terms)]
     if len(words) > 1:
         attempts.append(("any", " | ".join("'" + w.replace("'", "''") + "'" for w in words)))
