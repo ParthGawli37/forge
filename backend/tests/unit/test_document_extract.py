@@ -241,3 +241,29 @@ def test_nul_characters_never_reach_a_heading() -> None:
     parts = _passages("a.md", b"a" * 4096 + b"\n# hello\x00world\nbody\n")
 
     assert parts[-1].heading == "helloworld"
+
+
+def test_sheets_without_a_size_are_measured_before_the_limits_apply() -> None:
+    import re
+
+    wb = Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws["A1"] = "intro"
+    ws["GS1"] = "needle"  # column 201
+    out = io.BytesIO()
+    wb.save(out)
+    stripped = io.BytesIO()
+    with (
+        zipfile.ZipFile(io.BytesIO(out.getvalue())) as src,
+        zipfile.ZipFile(stripped, "w") as dst,
+    ):
+        for item in src.infolist():
+            data = src.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                data = re.sub(rb"<dimension\b[^>]*/>", b"", data)
+            dst.writestr(item, data)
+
+    doc = extract.extract("s.xlsx", stripped.getvalue())
+
+    assert doc.truncated

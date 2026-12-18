@@ -228,6 +228,9 @@ def _xlsx(data: bytes, budget: _Budget) -> list[Segment]:
             seg = Segment(f"sheet {ws.title}", "row")
             segments.append(seg)
             # Rows or columns past the work limits are not read: say the text is partial.
+            if ws.max_row is None or ws.max_column is None:
+                # No size in the file: measure it from the cells that are really there.
+                ws.calculate_dimension(force=True)
             if (ws.max_row or 0) > MAX_ROWS or (ws.max_column or 0) > MAX_COLUMNS:
                 budget.full = True
             rows = ws.iter_rows(max_row=MAX_ROWS, max_col=MAX_COLUMNS, values_only=True)
