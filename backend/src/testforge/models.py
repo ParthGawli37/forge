@@ -11,6 +11,7 @@ from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
+    Computed,
     DateTime,
     Enum,
     ForeignKey,
@@ -23,7 +24,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, deferred, mapped_column
 
 from forge_core.db import Base
@@ -391,3 +392,104 @@ class LearningAttempt(Base):
     passed: Mapped[bool]
     criteria: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------- project documents (ADR 0042) ----------
+
+# Heading (A) outranks body text (B) in document search.
+PASSAGE_SEARCH = (
+    "setweight(to_tsvector('english'::regconfig, heading), 'A') || "
+    "setweight(to_tsvector('english'::regconfig, content), 'B')"
+)
+
+
+class Document(_Timestamps, Base):
+    """A project document (requirements, specs, notes). Its content lives in versions."""
+
+    __tablename__ = "tf_documents"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("project_id", "title"),
+        ForeignKeyConstraint(
+            ["workspace_id", "project_id"],
+            ["tf_projects.workspace_id", "tf_projects.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_tf_documents_project", "workspace_id", "project_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    project_id: Mapped[uuid.UUID]
+    title: Mapped[str] = mapped_column(String(200))
+    # The version number search and readers use by default (the newest one).
+    current_version: Mapped[int] = mapped_column(Integer, default=1)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL")
+    )
+
+
+class DocumentVersion(Base):
+    """One uploaded file of a document, kept as it was uploaded, with its extracted text."""
+
+    __tablename__ = "tf_document_versions"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("document_id", "number"),
+        ForeignKeyConstraint(
+            ["workspace_id", "document_id"],
+            ["tf_documents.workspace_id", "tf_documents.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("size_bytes = octet_length(data)", name="size_matches"),
+        Index("ix_tf_document_versions_document", "workspace_id", "document_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    document_id: Mapped[uuid.UUID]
+    number: Mapped[int] = mapped_column(Integer)
+    filename: Mapped[str] = mapped_column(String(200))
+    format: Mapped[str] = mapped_column(String(10))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    char_count: Mapped[int] = mapped_column(Integer)
+    passage_count: Mapped[int] = mapped_column(Integer)
+    truncated: Mapped[bool]
+    note: Mapped[str] = mapped_column(String(300), default="", server_default="")
+    data: Mapped[bytes] = deferred(mapped_column(LargeBinary, nullable=False))
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app_users.id", ondelete="SET NULL")
+    )
+    uploaded_by_actor: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("app_actors.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DocumentPassage(Base):
+    """A citable piece of a version's text, with where it came from ("page 3, lines 4-18")."""
+
+    __tablename__ = "tf_document_passages"
+    __table_args__ = (
+        UniqueConstraint("version_id", "ordinal"),
+        ForeignKeyConstraint(
+            ["workspace_id", "version_id"],
+            ["tf_document_versions.workspace_id", "tf_document_versions.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_tf_document_passages_document", "workspace_id", "document_id", "version_number"),
+        Index("ix_tf_document_passages_search", "search", postgresql_using="gin"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    version_id: Mapped[uuid.UUID]
+    # Copied from the version so search can filter without a join.
+    document_id: Mapped[uuid.UUID]
+    version_number: Mapped[int] = mapped_column(Integer)
+    ordinal: Mapped[int] = mapped_column(Integer)
+    locator: Mapped[str] = mapped_column(String(120))
+    heading: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    content: Mapped[str] = mapped_column(Text)
+    search: Mapped[str] = mapped_column(TSVECTOR, Computed(PASSAGE_SEARCH, persisted=True))

@@ -125,6 +125,15 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("DELETE", f"{W}/actors/{{actor_id}}/tokens/{{token_id}}", None),
     ("GET", f"{W}/actors/{{actor_id}}/permissions", None),
     ("PUT", f"{W}/actors/{{actor_id}}/permissions/list_projects", {"grant": "deny"}),
+    ("GET", f"{W}/projects/{{project_id}}/documents", None),
+    ("POST", f"{W}/projects/{{project_id}}/documents", UPLOAD),
+    ("GET", f"{W}/documents/search", None),
+    ("GET", f"{W}/documents/{{document_id}}", None),
+    ("PATCH", f"{W}/documents/{{document_id}}", {"title": "Stolen"}),
+    ("DELETE", f"{W}/documents/{{document_id}}", None),
+    ("POST", f"{W}/documents/{{document_id}}/versions", UPLOAD),
+    ("GET", f"{W}/documents/{{document_id}}/passages", None),
+    ("GET", f"{W}/documents/{{document_id}}/versions/{{number}}/file", None),
 ]
 # Routes that only make sense inside Alice's own workspace URL (no child resource id).
 _WORKSPACE_ONLY = {
@@ -151,6 +160,7 @@ _WORKSPACE_ONLY = {
     f"{W}/learning/progress",
     f"{W}/reports/overview",
     f"{W}/actors",
+    f"{W}/documents/search",
 }
 
 
@@ -171,6 +181,7 @@ class World:
     attachment_id: str
     actor_id: str
     token_id: str
+    document_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -190,6 +201,8 @@ class World:
             "mission_id": "playwright-timeout",
             "actor_id": self.actor_id,
             "token_id": self.token_id,
+            "document_id": self.document_id,
+            "number": "1",
         }
 
 
@@ -254,6 +267,11 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         f"{ws}/actors/{actor.json()['id']}/tokens", json={"name": "laptop"}
     )
     assert token.status_code == 201, token.text
+    document = await alice.client.post(
+        f"{ws}/projects/{project['id']}/documents",
+        files={"file": ("checkout.md", b"# Checkout\nCards are charged once.\n", "text/markdown")},
+    )
+    assert document.status_code == 201, document.text
     yield World(
         alice,
         bob,
@@ -270,6 +288,7 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         evidence.json()["id"],
         actor.json()["id"],
         token.json()["id"],
+        document.json()["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -300,13 +319,21 @@ async def _alice_data_unchanged(world: World) -> None:
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]
     kinds = {e["kind"] for e in (await alice.client.get(f"{ws}/activity")).json()}
-    assert kinds == {"project.created", "case.created", "test_run.started", "defect.reported"}
+    assert kinds == {
+        "project.created",
+        "case.created",
+        "test_run.started",
+        "defect.reported",
+        "document.added",
+    }
     defect = (await alice.client.get(f"{ws}/defects/{world.defect_id}")).json()
     assert defect["title"] == "Card declined" and defect["status"] == "new"
     assert [a["id"] for a in defect["attachments"]] == [world.attachment_id]
     test_run = (await alice.client.get(f"{ws}/test-runs/{world.test_run_id}")).json()
     assert test_run["name"] == "Release 1" and test_run["status"] == "open"
     assert [r["status"] for r in test_run["results"]] == ["untested"]
+    document = (await alice.client.get(f"{ws}/documents/{world.document_id}")).json()
+    assert document["title"] == "checkout" and len(document["versions"]) == 1
     actors = (await alice.client.get(f"{ws}/actors")).json()
     assert [(a["name"], a["active_tokens"], a["disabled"]) for a in actors] == [
         ("Sentinel", 1, False)
@@ -363,6 +390,8 @@ async def test_outsider_lists_contain_none_of_the_victims_data(world: World) -> 
 
     assert projects == {"items": [], "total": 0, "limit": 50, "offset": 0}
     assert (await world.bob.client.get(f"{ws}/reports/overview")).json() == []
+    found = await world.bob.client.get(f"{ws}/documents/search", params={"q": "charged"})
+    assert found.json() == []
 
 
 async def test_outsider_cannot_see_victims_activity_or_log_time_on_victims_project(

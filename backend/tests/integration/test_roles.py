@@ -48,6 +48,7 @@ AUTHOR_OR_OWNER = {
     ("POST", f"{W}/runs/{{run_id}}/retry"),
     ("DELETE", f"{W}/defects/{{defect_id}}"),
     ("DELETE", f"{W}/defects/{{defect_id}}/attachments/{{attachment_id}}"),
+    ("DELETE", f"{W}/documents/{{document_id}}"),
 }
 
 

@@ -10,7 +10,6 @@ Two audiences:
 from __future__ import annotations
 
 import asyncio
-import csv
 import io
 import re
 import uuid
@@ -37,6 +36,7 @@ from forge_app.qa_chat import (
 from forge_core.errors import ForbiddenError, InvalidError, NotFoundError
 from forge_core.providers import CompletionRequest, Message, ProviderError
 from forge_core.providers import service as providers
+from testforge.documents import extract as doc_extract
 
 router = APIRouter(tags=["chat"])
 
@@ -275,87 +275,11 @@ async def extract(ctx: WorkspaceCtx, file: Annotated[UploadFile, File()]) -> Ext
     if len(data) > MAX_DOC_BYTES:
         raise InvalidError("The document is larger than 10 MB.")
     name = (file.filename or "document")[:200]
-    text = await asyncio.to_thread(_text_of, name, data)
-    return ExtractRead(name=name, text=text[:MAX_DOC_CHARS], truncated=len(text) > MAX_DOC_CHARS)
-
-
-def _text_of(name: str, data: bytes) -> str:
-    ext = name.lower().rsplit(".", 1)[-1] if "." in name else ""
     try:
-        if ext in ("xlsx", "xlsm"):
-            from openpyxl import load_workbook
-
-            _check_zip(data)
-            wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
-            parts = []
-            for ws in wb.worksheets:
-                parts.append(f"## Sheet: {ws.title}")
-                size = sum(map(len, parts))
-                for row in ws.iter_rows(values_only=True):
-                    if any(v is not None for v in row):
-                        line = "\t".join("" if v is None else str(v) for v in row)
-                        parts.append(line)
-                        size += len(line)
-                    if size > MAX_DOC_CHARS:
-                        break
-            return "\n".join(parts)
-        if ext == "docx":
-            from docx import Document
-
-            _check_zip(data)
-            doc = Document(io.BytesIO(data))
-            lines = [p.text for p in doc.paragraphs if p.text.strip()]
-            for table in doc.tables:
-                for row in table.rows:
-                    lines.append("\t".join(c.text.strip() for c in row.cells))
-            return "\n".join(lines)
-        if ext == "pdf":
-            return _pdf_text(data)
-        if ext == "csv":
-            rows = csv.reader(io.StringIO(data.decode("utf-8-sig", errors="replace")))
-            return "\n".join("\t".join(r) for r in rows)
-    except InvalidError:
-        raise
-    except Exception as exc:
-        raise InvalidError(f"Couldn't read {name}: {exc.__class__.__name__}") from None
-    if b"\x00" in data[:4096]:
-        raise InvalidError("That file isn't a document FORGE can read (text, Excel, Word, PDF).")
-    return data.decode("utf-8", errors="replace")
-
-
-MAX_ZIP_ENTRIES = 2_000
-MAX_ZIP_EXPANDED = 100 * 1024 * 1024
-
-
-def _check_zip(data: bytes) -> None:
-    """Refuse zip bombs before a library inflates the package."""
-    import zipfile
-
-    with zipfile.ZipFile(io.BytesIO(data)) as zf:
-        infos = zf.infolist()
-        if len(infos) > MAX_ZIP_ENTRIES:
-            raise InvalidError("The document has too many parts.")
-        total = 0
-        for info in infos:
-            with zf.open(info) as part:
-                while chunk := part.read(1 << 20):
-                    total += len(chunk)
-                    if total > MAX_ZIP_EXPANDED:
-                        raise InvalidError("The document is too large once unpacked.")
-
-
-def _pdf_text(data: bytes) -> str:
-    try:
-        from pypdf import PdfReader
-    except ImportError:  # pragma: no cover - pypdf is a dependency
-        raise InvalidError("PDF reading isn't available on this server.") from None
-    reader = PdfReader(io.BytesIO(data))
-    parts = []
-    for page in reader.pages[:200]:
-        parts.append(page.extract_text() or "")
-        if sum(map(len, parts)) > MAX_DOC_CHARS:
-            break
-    return "\n".join(parts)
+        text, truncated = await asyncio.to_thread(doc_extract.plain_text, name, data, MAX_DOC_CHARS)
+    except doc_extract.ExtractError as exc:
+        raise InvalidError(str(exc)) from None
+    return ExtractRead(name=name, text=text, truncated=truncated)
 
 
 # ---- the agent side ---------------------------------------------------------------------

@@ -94,7 +94,7 @@ export function ProjectPage() {
           type="button"
           className="secondary"
           onClick={() => {
-            if (window.confirm('Delete this project and all its test cases?')) remove.mutate()
+            if (window.confirm('Delete this project with all its test cases, defects and documents (every version)?')) remove.mutate()
           }}
         >
           Delete project
@@ -134,6 +134,9 @@ export function ProjectPage() {
           </Link>
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/flaky`}>
             Flaky tests{flaky.data && flaky.data.counts.flaky > 0 ? ` (${flaky.data.counts.flaky})` : ''}
+          </Link>
+          <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/documents`}>
+            Documents
           </Link>
           <Link className="button secondary" to={`/w/${workspaceId}/projects/${projectId}/transfer`}>
             Import or export

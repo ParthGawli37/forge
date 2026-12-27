@@ -15,6 +15,7 @@ from forge_app.activity import router as activity_router
 from forge_app.agentlink import AgentHub, link_secret
 from forge_app.api.chat import router as chat_router
 from forge_app.api.defects import router as defects_router
+from forge_app.api.documents import router as documents_router
 from forge_app.api.flakiness import router as flakiness_router
 from forge_app.api.learning import router as learning_router
 from forge_app.api.playwright import router as playwright_router
@@ -126,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(providers_router, prefix=API_PREFIX)
     app.include_router(test_runs_router, prefix=API_PREFIX)
     app.include_router(defects_router, prefix=API_PREFIX)
+    app.include_router(documents_router, prefix=API_PREFIX)
     app.include_router(playwright_router, prefix=API_PREFIX)
     app.include_router(learning_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)

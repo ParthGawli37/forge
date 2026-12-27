@@ -1,6 +1,7 @@
 """TESTFORGE capabilities offered to outside actors (ADR 0041): read tools over projects,
-test cases and defects. Every handler works inside the caller's workspace (the host sets it
-on the session, and Postgres RLS enforces it) and returns plain JSON."""
+test cases, defects and project documents. Every handler works inside the caller's
+workspace (the host sets it on the session, and Postgres RLS enforces it) and returns plain
+JSON."""
 
 import uuid
 from collections.abc import Mapping
@@ -12,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_core.capabilities import Capability
 from forge_core.runtime import ToolEnv
-from testforge import defect_service, service
+from testforge import defect_service, document_service, service
 from testforge.defect_service import label
 from testforge.models import (
     Defect,
@@ -181,6 +182,91 @@ async def get_defect(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, Any]:
     }
 
 
+async def list_documents(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, Any]:
+    rows = await document_service.list_documents(
+        _db(env), env.workspace_id, _id(args["project_id"])
+    )
+    return {
+        "documents": [
+            {
+                "id": str(i.document.id),
+                "title": i.document.title,
+                "version": i.document.current_version,
+                "filename": i.current.filename,
+                "format": i.current.format,
+                "passages": i.current.passage_count,
+                "partial": i.current.truncated,
+                "updated_at": _when(i.document.updated_at),
+            }
+            for i in rows
+        ]
+    }
+
+
+async def search_documents(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, Any]:
+    project = args.get("project_id")
+    document = args.get("document_id")
+    hits = await document_service.search(
+        _db(env),
+        env.workspace_id,
+        args["query"],
+        project_id=_id(project) if project else None,
+        document_id=_id(document) if document else None,
+        limit=args.get("limit", 8),
+    )
+    return {
+        "results": [
+            {
+                "citation": h.citation,
+                "document_id": str(h.document_id),
+                "title": h.title,
+                "version": h.version,
+                "passage": h.passage,
+                "location": h.locator,
+                "heading": h.heading,
+                "text": h.content,
+                "partial": h.partial,
+            }
+            for h in hits
+        ],
+        "match": hits[0].match if hits else "none",
+        "note": (
+            "Quote and cite these passages; say so when they do not answer the question."
+            " A result marked partial comes from a file that was only partly indexed."
+        ),
+    }
+
+
+async def get_document(env: ToolEnv, args: dict[str, Any]) -> Mapping[str, Any]:
+    doc, ver, rows = await document_service.passages(
+        _db(env),
+        env.workspace_id,
+        _id(args["document_id"]),
+        version=args.get("version"),
+        offset=args.get("offset", 0),
+        limit=args.get("limit", 50),
+    )
+    return {
+        "id": str(doc.id),
+        "title": doc.title,
+        "version": ver.number,
+        "current_version": doc.current_version,
+        "filename": ver.filename,
+        "total_passages": ver.passage_count,
+        "partial": ver.truncated,
+        "passages": [
+            {
+                "passage": p.ordinal,
+                "location": p.locator,
+                "heading": p.heading,
+                "text": p.content,
+                "citation": f"{doc.title} v{ver.number}, {p.locator}",
+            }
+            for p in rows
+        ],
+    }
+
+
 def testforge_capabilities() -> list[Capability]:
     return [
         Capability(
@@ -261,6 +347,50 @@ def testforge_capabilities() -> list[Capability]:
             "read",
             get_defect,
             _obj({"defect_id": _ID}, ("defect_id",)),
+        ),
+        Capability(
+            "list_documents",
+            "List project documents",
+            "Documents uploaded to a project (requirements, specs, notes): title, current"
+            " version, file name and format.",
+            "read",
+            list_documents,
+            _obj({"project_id": _ID}, ("project_id",)),
+        ),
+        Capability(
+            "search_documents",
+            "Search project documents",
+            "Keyword search over the current version of the workspace's documents. Each result"
+            " is a passage with a citation (document, version, page or lines). Narrow it to a"
+            " project or one document. Cite results when you use them.",
+            "read",
+            search_documents,
+            _obj(
+                {
+                    "query": {"type": "string", "minLength": 1, "maxLength": 300},
+                    "project_id": _ID,
+                    "document_id": _ID,
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+                },
+                ("query",),
+            ),
+        ),
+        Capability(
+            "get_document",
+            "Read a document",
+            "The passages of a document in order, each with its place and citation. Defaults"
+            " to the current version; page through long documents with offset and limit.",
+            "read",
+            get_document,
+            _obj(
+                {
+                    "document_id": _ID,
+                    "version": {"type": "integer", "minimum": 1, "maximum": 100},
+                    "offset": _OFFSET,
+                    "limit": _LIMIT,
+                },
+                ("document_id",),
+            ),
         ),
     ]
 

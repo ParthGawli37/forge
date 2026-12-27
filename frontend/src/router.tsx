@@ -4,6 +4,7 @@ import { AssistantPage } from './features/assistant/AssistantPage'
 import { AccountPage, LoginPage, RegisterPage } from './features/auth/AuthPages'
 import { DashboardPage } from './features/dashboard/DashboardPage'
 import { ArticlePage, KnowledgePage } from './features/knowledge/KnowledgePage'
+import { DocumentsPage } from './features/documents/DocumentsPage'
 import { FlakyPage } from './features/flaky/FlakyPage'
 import { ProjectPage } from './features/projects/ProjectPage'
 import { ProjectsPage } from './features/projects/ProjectsPage'
@@ -37,6 +38,7 @@ export const routes: RouteObject[] = [
       { path: 'projects/:projectId/transfer', element: <TransferPage /> },
       { path: 'projects/:projectId/report', element: <ReportPage /> },
       { path: 'projects/:projectId/flaky', element: <FlakyPage /> },
+      { path: 'projects/:projectId/documents', element: <DocumentsPage /> },
       { path: 'projects/:projectId/defects', element: <DefectsPage /> },
       { path: 'projects/:projectId/defects/new', element: <NewDefectPage /> },
       { path: 'projects/:projectId/defects/drafts', element: <DraftReviewPage /> },
