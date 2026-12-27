@@ -3,31 +3,54 @@
 FORGE CORE is a product-independent intelligence and agent harness. TESTFORGE, a QA management
 platform, is the first product built on it.
 
-This repository is at the **walking skeleton** stage: the architecture, boundaries and delivery
-pipeline come first, features second. The plan lives in the project's
-"FORGE walking skeleton: implementation plan" doc.
+The MVP is built: projects, test cases, test runs, defects, reports, a knowledge base, a learning lab
+and an assistant that works without an outside AI service. Work now goes on in steps after it, such as
+the local QA agent and the connector for AI tools. FORGE is not hosted anywhere: you run it on your own
+computer. [Implementation status](docs/IMPLEMENTATION_STATUS.md) lists what is tested and what is not
+started.
+
+## Try it on Windows
+
+With [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed, run this from a clone
+of the repository:
+
+```bat
+forge
+```
+
+It builds FORGE the first time, starts it and opens it in the browser, with no login page and reachable
+only from your computer. `forge stop` stops it and `forge help` lists the other commands. The
+[demo guide](docs/DEMO_GUIDE.md) shows what to look at.
 
 ## Repository layout
 
 ```text
-backend/                     Python, managed by uv (a workspace with two distributions)
+backend/                     Python, managed by uv (a workspace with four packages)
   src/forge_app/             application layer: settings, auth, workspaces, HTTP routers
   src/testforge/             the QA product and FORGE CORE domain pack (no web code)
   packages/forge-core/       FORGE CORE, a separate package (no app, product or web imports)
+  packages/forge-agent/      local QA agent: plain-language tests in a browser or an Android app
+  packages/alie/             locator engine, at an early stage (no framework adapters yet)
   tests/
   .importlinter              boundary rules checked in CI
 frontend/                    React + Vite + TypeScript, managed by pnpm
-docs/adr/                    architecture decision records
+docs/                        guides, status and progress; docs/adr/ holds the decision records
+scripts/                     Windows start script and smoke test
+forge.cmd                    one-command start on Windows
 docker-compose.yml           local Postgres
+compose.prod.yml             the whole stack on one machine
 ```
 
-Three rules are enforced by [import-linter](https://import-linter.readthedocs.io/) on every commit
+These rules are enforced by [import-linter](https://import-linter.readthedocs.io/) on every commit
 and in CI:
 
 1. Dependencies point one way: `forge_app` → `testforge` → `forge_core`. FORGE CORE never imports
    TESTFORGE or the app, and TESTFORGE never imports the app.
 2. `forge_core` never imports a web framework (FastAPI, Starlette, uvicorn) or app settings.
 3. `testforge` never imports a web framework: the app layer owns HTTP.
+4. `alie` and `forge_agent` are independent: they never import FORGE CORE, TESTFORGE, the app, a web
+   framework or SQLAlchemy.
+5. The core of `alie` never imports an automation framework such as Selenium or Playwright.
 
 Tables are prefixed by owner: `core_` (FORGE CORE), `tf_` (TESTFORGE), `app_` (application layer).
 
@@ -52,7 +75,7 @@ cp .env.example .env              # local-only credentials, git-ignored
 docker compose up -d db           # Postgres 18 on localhost:5432 (creates the forge_app role)
 
 cd backend
-uv sync                           # creates .venv with both packages installed
+uv sync                           # creates .venv with all packages installed
 uv run alembic upgrade head       # apply migrations (runs as the owner role)
 uv run pytest                     # tests (integration tests need the database running)
 uv run uvicorn forge_app.main:create_app --factory --reload
