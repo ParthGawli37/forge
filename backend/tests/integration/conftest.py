@@ -52,13 +52,10 @@ def reset_rate_limits() -> Iterator[None]:
 def settings() -> Settings:
     # Tests talk plain http to the ASGI app, and httpx would not send a Secure cookie over it.
     # The run worker is driven by the tests (``drain_runs``), not by a background task.
-    # Model connections are off by default; the tests keep them on so that code stays covered
-    # (test_models_switch.py covers the default).
     return Settings(  # type: ignore[call-arg]
         environment="test",
         session_cookie_secure=False,
         run_worker_enabled=False,
-        model_providers_enabled=True,
     )
 
 

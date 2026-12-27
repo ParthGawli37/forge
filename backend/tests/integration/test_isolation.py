@@ -76,14 +76,6 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/projects/{{project_id}}/imports/preview", UPLOAD),
     ("POST", f"{W}/projects/{{project_id}}/imports", UPLOAD),
     ("GET", f"{W}/projects/{{project_id}}/export", None),
-    ("GET", f"{W}/providers/kinds", None),
-    ("GET", f"{W}/providers", None),
-    ("POST", f"{W}/providers", {"kind": "ollama", "label": "Stolen", "model": "m"}),
-    ("PATCH", f"{W}/providers/{{connection_id}}", {"label": "Stolen"}),
-    ("DELETE", f"{W}/providers/{{connection_id}}", None),
-    ("POST", f"{W}/providers/{{connection_id}}/check", None),
-    ("POST", f"{W}/providers/{{connection_id}}/try", {"prompt": "leak"}),
-    ("GET", f"{W}/providers/usage", None),
     ("GET", f"{W}/projects/{{project_id}}/test-runs", None),
     ("POST", f"{W}/projects/{{project_id}}/test-runs", {"name": "Stolen"}),
     ("GET", f"{W}/test-runs/{{test_run_id}}", None),
@@ -151,9 +143,6 @@ _WORKSPACE_ONLY = {
     f"{W}/progress",
     f"{W}/time-entries/categories",
     f"{W}/time-entries",
-    f"{W}/providers/kinds",
-    f"{W}/providers",
-    f"{W}/providers/usage",
     f"{W}/learning/missions",
     f"{W}/learning/missions/{{mission_id}}",
     f"{W}/learning/missions/{{mission_id}}/attempts",
@@ -174,7 +163,6 @@ class World:
     conversation_id: str
     run_id: str
     entry_id: str
-    connection_id: str
     test_run_id: str
     result_id: str
     defect_id: str
@@ -193,7 +181,6 @@ class World:
             "pref_key": "name",
             "run_id": self.run_id,
             "entry_id": self.entry_id,
-            "connection_id": self.connection_id,
             "test_run_id": self.test_run_id,
             "result_id": self.result_id,
             "defect_id": self.defect_id,
@@ -242,11 +229,6 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         json={"day": "2026-12-05", "minutes": 45, "category": "test design", "note": "Checkout"},
     )
     assert entry.status_code == 201, entry.text
-    connection = await alice.client.post(
-        f"{ws}/providers",
-        json={"kind": "custom", "label": "Local", "model": "m", "base_url": "https://8.8.8.8/v1"},
-    )
-    assert connection.status_code == 201, connection.text
     test_run = await alice.client.post(
         f"{ws}/projects/{project['id']}/test-runs",
         json={"name": "Release 1", "case_ids": [case["id"]]},
@@ -281,7 +263,6 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         conversation["id"],
         run.json()["id"],
         entry.json()["id"],
-        connection.json()["id"],
         test_run.json()["id"],
         test_run.json()["results"][0]["id"],
         defect.json()["id"],
@@ -314,8 +295,6 @@ async def _alice_data_unchanged(world: World) -> None:
     run = (await alice.client.get(f"{ws}/runs/{world.run_id}")).json()
     assert run["status"] == "awaiting_approval"
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
-    connections = (await alice.client.get(f"{ws}/providers")).json()["connections"]
-    assert [c["label"] for c in connections] == ["Local"]
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]
     kinds = {e["kind"] for e in (await alice.client.get(f"{ws}/activity")).json()}

@@ -10,9 +10,6 @@ async function register(page: Page, name: string) {
   await page.getByLabel('Email').fill(uniqueEmail(name.toLowerCase()))
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: /create account/i }).click()
-  // Home is the chat; the project dashboard is Mission control.
-  await expect(page.getByRole('heading', { name: 'What should we test?' })).toBeVisible()
-  await page.goto(new URL('dashboard', page.url().replace(/\/?$/, '/')).href)
   await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
 }
 
@@ -86,7 +83,7 @@ test("one user cannot open another user's project", async ({ browser }) => {
   await register(bob, 'Bob')
   await bob.goto(aliceUrl)
   // Bob is not a member of Alice's workspace: he lands in his own, and sees nothing of hers.
-  await expect(bob.getByRole('heading', { name: 'What should we test?' })).toBeVisible()
+  await expect(bob.getByRole('heading', { name: /, Bob$/ })).toBeVisible()
   await expect(bob).not.toHaveURL(aliceUrl)
   await expect(bob.getByText('Secret roadmap')).toHaveCount(0)
 
@@ -431,40 +428,5 @@ test('a fresher practises in the Learning Lab, learns from feedback, and passes 
 
   await page.getByRole('link', { name: '← Learning Lab' }).click()
   await expect(page.getByRole('heading', { name: 'Your skills: 1 of 6 missions passed' })).toBeVisible()
-  expect(problems).toEqual([])
-})
-
-test('an owner connects their own model and the assistant uses it only when FORGE cannot answer', async ({ page }) => {
-  const problems = watchForErrors(page)
-  await register(page, 'Alan')
-  await page.getByRole('link', { name: 'Models', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Models', level: 1 })).toBeVisible()
-  await page.getByLabel('Provider').selectOption('custom')
-  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Lab model')
-  await page.getByLabel('Server address').fill('http://127.0.0.1:4599/v1')
-  // the server lists the fake model live, so the model field becomes a dropdown
-  await page.getByRole('combobox', { name: 'Model', exact: true }).selectOption('fake-qa-model')
-  await page.getByRole('button', { name: 'Connect', exact: true }).click()
-  const connections = page.getByRole('list', { name: 'Connections' })
-  await expect(connections).toContainText('Lab model')
-  await expect(connections).toContainText('used for the assistant')
-
-  await page.getByRole('button', { name: 'Check connection' }).click()
-  await expect(connections).toContainText('Connected')
-  await expect(connections).toContainText('1 model available')
-  await page.getByRole('button', { name: 'Try it' }).click()
-  await expect(page.getByRole('status', { name: 'Answer from Lab model' })).toContainText('Fake model reply to:')
-
-  await page.getByRole('link', { name: 'Assistant', exact: true }).click()
-  await page.getByRole('button', { name: 'New conversation' }).click()
-  const say = async (text: string) => {
-    await page.getByRole('textbox', { name: 'Message' }).fill(text)
-    await page.getByRole('button', { name: 'Send' }).click()
-  }
-  await say('hello')
-  await expect(page.locator('.message.assistant').last()).toContainText('Hello Alan')
-  await say('what is the capital of peru')
-  await expect(page.getByText('Fake model reply to: what is the capital of peru')).toBeVisible()
-  await expect(page.getByText('Answered by Lab model (fake-qa-model)', { exact: false })).toBeVisible()
   expect(problems).toEqual([])
 })

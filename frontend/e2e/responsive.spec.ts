@@ -122,7 +122,7 @@ const PAGES = [
   { name: 'flaky radar', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}/flaky`, ready: heading('Flaky test radar') },
   { name: 'learning lab', path: (d: Data) => `/w/${d.ws}/learn`, ready: heading('Learning Lab') },
   { name: 'mission', path: (d: Data) => `/w/${d.ws}/learn/decision-table-shipping`, ready: heading('Build a decision table for shipping') },
-  { name: 'models', path: (d: Data) => `/w/${d.ws}/models`, ready: heading('Models') },
+  { name: 'your PC', path: (d: Data) => `/w/${d.ws}/computer`, ready: heading('Your PC') },
 ]
 
 for (const p of PAGES) {

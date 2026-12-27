@@ -156,7 +156,6 @@ async def methods(request: Request) -> MethodsRead:
         password=settings.password_auth_enabled,
         google=settings.google_enabled,
         local=settings.local_mode,
-        models=settings.model_providers_enabled,
     )
 
 

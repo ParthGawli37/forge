@@ -115,9 +115,6 @@ export function AppLayout() {
             </select>
           </label>
           <NavLink to={base} end className={navClass}>
-            <Icon name="chat" /> Chat
-          </NavLink>
-          <NavLink to={`${base}/dashboard`} className={navClass}>
             <Icon name="dashboard" /> Mission control
           </NavLink>
           <NavLink to={`${base}/projects`} className={navClass}>
@@ -141,11 +138,9 @@ export function AppLayout() {
           <NavLink to={`${base}/activity`} className={navClass}>
             <Icon name="trophy" /> Activity
           </NavLink>
-          {methods.data?.models && (
-            <NavLink to={`${base}/models`} className={navClass}>
-              <Icon name="box" /> Models
-            </NavLink>
-          )}
+          <NavLink to={`${base}/computer`} className={navClass}>
+            <Icon name="box" /> Your PC
+          </NavLink>
           <NavLink to={`${base}/actors`} className={navClass}>
             <Icon name="key" /> AI actors
           </NavLink>

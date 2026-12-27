@@ -40,5 +40,3 @@ class MethodsRead(BaseModel):
     password: bool
     google: bool
     local: bool
-    # Whether model connections (the Models page) are switched on for this install.
-    models: bool

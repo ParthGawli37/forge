@@ -74,7 +74,8 @@ class Message(Base):
 
     @property
     def answered_by(self) -> str | None:
-        """The external model that wrote this reply ("Claude (claude-sonnet-5-5)"), if any."""
+        """The external model that wrote this reply, for conversations from before FORGE
+        stopped calling models. New replies are always FORGE's own (None)."""
         for step in self.trace or []:
             if isinstance(step, str) and step.startswith("model answered: "):
                 return step.removeprefix("model answered: ")

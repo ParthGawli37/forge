@@ -36,7 +36,7 @@ async def test_assistant_messages_are_limited_per_user(app: FastAPI) -> None:
     ws = f"/api/v1/w/{ada.workspace_id}"
     conversation = (await ada.client.post(f"{ws}/conversations")).json()
     url = f"{ws}/conversations/{conversation['id']}/messages"
-    for _ in range(limits.model_calls_by_user.limit):
+    for _ in range(limits.messages_by_user.limit):
         assert (await ada.client.post(url, json={"text": "hello"})).status_code == 201
 
     assert (await ada.client.post(url, json={"text": "hello"})).status_code == 429

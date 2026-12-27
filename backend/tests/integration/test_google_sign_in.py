@@ -96,7 +96,7 @@ async def count(db: AsyncSession, model: type[User] | type[UserIdentity]) -> int
 
 async def test_methods_report_what_this_install_offers(browser: httpx.AsyncClient) -> None:
     response = await browser.get("/api/v1/auth/methods")
-    assert response.json() == {"password": True, "google": True, "local": False, "models": False}
+    assert response.json() == {"password": True, "google": True, "local": False}
 
 
 async def test_google_endpoints_are_absent_when_not_configured(app: FastAPI) -> None:
