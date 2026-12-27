@@ -2,8 +2,8 @@
 
 FORGE's local QA agent. It runs test scenarios written in plain language in a real, visible
 browser on your computer, takes a screenshot of every step, and writes an HTML and JSON report.
-It works with any website, offline, with no AI key. Android apps (Appium on BlueStacks or any
-emulator) come next with the same scenario files. Design: ADR 0035.
+It works with any website, offline, with no AI key. The same scenario files also run in
+[Android apps](#android-apps-bluestacks-emulators-phones) through Appium. Design: ADR 0035 and 0037.
 
 ## Install (on your computer)
 
