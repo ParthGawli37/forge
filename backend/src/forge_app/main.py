@@ -31,7 +31,9 @@ from forge_app.connect import router as connect_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
 from forge_app.mcp_server import MCP_PATH, build_mcp
+from forge_app.monitor.chats import MAX_UPLOAD_BYTES
 from forge_app.monitor.poller import GitHubPoller
+from forge_app.monitor.router import CHAT_UPLOAD_PATH
 from forge_app.monitor.router import router as monitor_router
 from forge_app.platform import health
 from forge_app.platform.actors.external import router as external_router
@@ -112,7 +114,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Added last runs first: the request id wraps everything, and security headers are added to
     # every response, including CSRF rejections and errors.
-    app.add_middleware(BodyLimitMiddleware)
+    # Chat exports with files are large. Only the owner's own PC accepts them.
+    large = {CHAT_UPLOAD_PATH: MAX_UPLOAD_BYTES + 1024 * 1024} if settings.local_mode else {}
+    app.add_middleware(BodyLimitMiddleware, larger=large)
     app.add_middleware(CsrfHeaderMiddleware)
     app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
     app.add_middleware(RequestContextMiddleware)

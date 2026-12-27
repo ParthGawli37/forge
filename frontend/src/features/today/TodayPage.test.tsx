@@ -2,17 +2,21 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { json, me, mockApi, OTHER_WS, renderAt, route, WS } from '../../test/utils'
+import { chatNameFrom } from './chatName'
 import { periodRange } from './period'
 
-const SOURCE = { id: 's1', kind: 'github', name: 'acme/shop', status: 'ok', last_error: null, checked_until: '2026-12-27T10:00:00Z' }
+const SOURCE = { id: 's1', kind: 'github', name: 'acme/shop', me: '', status: 'ok', last_error: null, checked_until: '2026-12-27T10:00:00Z' }
 const item = (id: string, over: object) => ({
   id, source_id: 's1', kind: 'pull', action: 'opened', title: 'Fix login', body: '', author: 'asha',
-  url: 'https://github.com/acme/shop/pull/214', topic: '#214', reason: '', occurred_at: '2026-12-27T09:00:00Z', ...over,
+  url: 'https://github.com/acme/shop/pull/214', topic: '#214', reason: '', due_at: null, file: null, occurred_at: '2026-12-27T09:00:00Z', ...over,
 })
 const asked = item('i1', { action: 'review requested', reason: 'Your review is requested' })
 const LINE = { id: 'l1', title: 'Review PR #214: Fix login', due_at: null, done_at: null, created_at: '2026-12-27T09:00:00Z', item: asked }
 const TODAY = {
   github: 'ready',
+  chats: 'ready',
+  unsure: [] as object[],
+  total_unsure: 0,
   sources: [SOURCE],
   checklist: [LINE],
   items: [
@@ -61,6 +65,52 @@ describe('Today', () => {
     expect(screen.getByText(/has not been able to check everything/)).toBeDefined()
   })
 
+  const CHAT = { ...SOURCE, id: 's2', kind: 'whatsapp', name: 'QA Group', me: 'Parth Gavli' }
+  const message = (id: string, over: object) =>
+    item(id, { source_id: 's2', kind: 'message', action: 'sent', url: '', topic: '', author: 'Ravi', ...over })
+
+  it('puts a chat message and its file beside the pull request it talks about', async () => {
+    const file = { id: 'f1', name: 'spec.pdf', path: 'QA Group/2026-12-27/spec.pdf', size: 9 }
+    setup(() => ({
+      ...TODAY,
+      sources: [SOURCE, CHAT],
+      items: [...TODAY.items, message('m1', { title: 'PR 214 spec', topic: '#214', file }), message('m2', { title: 'Lunch?' })],
+    }))
+    renderAt(`/w/${WS}`)
+    const topic = (await screen.findByRole('heading', { name: /#214 Fix login/ })).closest('article')!
+    expect(within(topic).getByText('PR 214 spec')).toBeDefined()
+    expect(within(topic).getByRole('link', { name: 'spec.pdf' }).getAttribute('href')).toBe(`${url}/files/f1`)
+    const chat = screen.getByRole('heading', { name: 'QA Group' }).closest('article')!
+    expect(within(chat).getByText('Lunch?')).toBeDefined()
+  })
+
+  it('asks about unsure messages and accepts "Not for me"', async () => {
+    let open = [message('m1', { title: 'please check the cart', reason: 'A request to the group' })]
+    const requests = setup(
+      () => ({ ...TODAY, sources: [CHAT], unsure: open, total_unsure: open.length }),
+      route('POST', `${url}/items/m1/dismiss`, () => {
+        open = []
+        return new Response(null, { status: 204 })
+      }),
+    )
+    renderAt(`/w/${WS}`)
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Not for me: please check the cart' }))
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Check these' })).toBeNull())
+    expect(requests.some((r) => r.url.endsWith('/items/m1/dismiss'))).toBe(true)
+  })
+
+  it('searches every day', async () => {
+    const requests = setup(
+      () => TODAY,
+      route('GET', `${url}/search`, () => json([message('m9', { title: 'Old login note' })])),
+    )
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await user.type(await screen.findByRole('searchbox'), 'login{Enter}')
+    expect(await screen.findByText('Old login note')).toBeDefined()
+    expect(requests.some((r) => r.url.includes('q=login'))).toBe(true)
+  })
+
   it('explains the token when it is missing', async () => {
     setup(() => ({ ...TODAY, github: 'needs_token' }))
     renderAt(`/w/${WS}`)
@@ -74,6 +124,12 @@ describe('Today', () => {
     expect(await screen.findByText(/belongs to the workspace owner/)).toBeDefined()
     await waitFor(() => expect(requests.some((r) => r.url.includes('/monitor'))).toBe(false))
   })
+})
+
+it('reads the chat name from the export', () => {
+  expect(chatNameFrom('WhatsApp Chat with QA Group.zip')).toBe('QA Group')
+  expect(chatNameFrom('WhatsApp Chat - QA (web) (2).zip')).toBe('QA (web)')
+  expect(chatNameFrom('notes.txt')).toBe('')
 })
 
 it('periods start at local midnight', () => {

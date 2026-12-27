@@ -8,8 +8,12 @@ Two attacks are checked for every route:
 2. Bob calls his own workspace URL but with the ids of Alice's project, suite or test case.
 """
 
+import io
+import zipfile
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 import pytest
@@ -71,6 +75,10 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/monitor/sources", {"repo": "acme/stolen"}),
     ("POST", f"{W}/monitor/sources/{{source_id}}/check", None),
     ("DELETE", f"{W}/monitor/sources/{{source_id}}", None),
+    ("GET", f"{W}/monitor/search?q=login", None),
+    ("POST", f"{W}/monitor/chats", UPLOAD),
+    ("POST", f"{W}/monitor/items/{{item_id}}/dismiss", None),
+    ("GET", f"{W}/monitor/files/{{file_id}}", None),
     ("POST", f"{W}/monitor/checklist", {"title": "Stolen"}),
     ("PATCH", f"{W}/monitor/checklist/{{line_id}}", {"done": True}),
     ("DELETE", f"{W}/monitor/checklist/{{line_id}}", None),
@@ -148,6 +156,8 @@ _WORKSPACE_ONLY = {
     f"{W}/runs",
     f"{W}/monitor?{DAY}",
     f"{W}/monitor/sources",
+    f"{W}/monitor/search?q=login",
+    f"{W}/monitor/chats",
     f"{W}/monitor/checklist",
     f"{W}/activity",
     f"{W}/activity/summary",
@@ -183,6 +193,8 @@ class World:
     document_id: str
     source_id: str
     line_id: str
+    item_id: str
+    file_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -204,12 +216,14 @@ class World:
             "document_id": self.document_id,
             "source_id": self.source_id,
             "line_id": self.line_id,
+            "item_id": self.item_id,
+            "file_id": self.file_id,
             "number": "1",
         }
 
 
 @pytest.fixture
-async def world(app: FastAPI) -> AsyncIterator[World]:
+async def world(app: FastAPI, tmp_path: Path) -> AsyncIterator[World]:
     alice = await register_actor(app, "Alice")
     bob = await register_actor(app, "Bob")
     ws = f"/api/v1/w/{alice.workspace_id}"
@@ -273,6 +287,21 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
     assert source.status_code == 201, source.text
     line = await alice.client.post(f"{ws}/monitor/checklist", json={"title": "Retest login"})
     assert line.status_code == 201, line.text
+    settings = app.state.settings
+    app.state.settings = settings.model_copy(update={"local_mode": True, "files_dir": tmp_path})
+    sent = f"{datetime.now(UTC):%d/%m/%y, %H:%M} - Asha: login-spec.txt (file attached)"
+    export = io.BytesIO()
+    with zipfile.ZipFile(export, "w") as archive:
+        archive.writestr("_chat.txt", sent)
+        archive.writestr("login-spec.txt", "Private")
+    chat = await alice.client.post(
+        f"{ws}/monitor/chats",
+        files={"file": ("chat.zip", export.getvalue())},
+        data={"name": "QA Group", "me": "Alice", "timezone": "UTC"},
+    )
+    assert chat.status_code == 200, chat.text
+    app.state.settings = settings
+    found = (await alice.client.get(f"{ws}/monitor/search?q=login-spec")).json()
     yield World(
         alice,
         bob,
@@ -291,6 +320,8 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         document.json()["id"],
         source.json()["id"],
         line.json()["id"],
+        found[0]["id"],
+        found[0]["file"]["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -317,7 +348,7 @@ async def _alice_data_unchanged(world: World) -> None:
     assert run["status"] == "awaiting_approval"
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
     page = (await alice.client.get(f"{ws}/monitor?{DAY}")).json()
-    assert [s["name"] for s in page["sources"]] == ["acme/shop"]
+    assert [s["name"] for s in page["sources"]] == ["acme/shop", "QA Group"]
     assert [(c["title"], c["done_at"]) for c in page["checklist"]] == [("Retest login", None)]
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]
@@ -355,7 +386,7 @@ async def _send(
             method,
             path,
             files={"file": ("cases.csv", CSV_FILE, "text/csv")},
-            data={"mapping": '{"title": 0, "steps": 1}'},
+            data={"mapping": '{"title": 0, "steps": 1}', "me": "Bob", "timezone": "UTC"},
         )
     return await actor.client.request(method, path, json=body)
 

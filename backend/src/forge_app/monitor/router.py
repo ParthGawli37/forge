@@ -1,27 +1,47 @@
-"""The Today page over HTTP: watched repositories, what happened, and the checklist.
+"""The Today page over HTTP: watched repositories and chats, what happened, and the checklist.
 
 Owners only: this is one person's work feed, not something other members should read. It is
 deliberately not offered as a capability to connected AI clients.
 """
 
 import uuid
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 from typing import Annotated, Literal, Self
+from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
+from fastapi.responses import FileResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from forge_app import limits
+from forge_app.monitor import chats
 from forge_app.monitor.github import repo_name
 from forge_app.monitor.poller import GitHubPoller, github_state
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import OwnerCtx
-from forge_core.errors import InvalidError
+from forge_app.settings import Settings
+from forge_core.errors import InvalidError, NotFoundError
 from forge_core.monitor import service as monitor
+from forge_core.monitor.models import WatchFile, WatchItem
 from forge_core.monitor.service import MAX_TITLE, ChecklistRow
 
 router = APIRouter(prefix="/w/{workspace_id}/monitor", tags=["monitor"])
 
 MAX_PERIOD = timedelta(days=31)
+# As the body-size middleware sees it.
+CHAT_UPLOAD_PATH = r"/api/v1/w/[0-9a-fA-F-]{36}/monitor/chats"
 
 
 def get_poller(request: Request) -> GitHubPoller:
@@ -29,7 +49,13 @@ def get_poller(request: Request) -> GitHubPoller:
     return poller
 
 
+def get_settings(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
 PollerDep = Annotated[GitHubPoller, Depends(get_poller)]
+SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
 class SourceRead(BaseModel):
@@ -37,9 +63,18 @@ class SourceRead(BaseModel):
     id: uuid.UUID
     kind: str
     name: str
+    me: str
     status: Literal["waiting", "ok", "partial", "error"]
     last_error: str | None
     checked_until: datetime | None
+
+
+class FileRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    name: str
+    path: str
+    size: int
 
 
 class ItemRead(BaseModel):
@@ -54,7 +89,16 @@ class ItemRead(BaseModel):
     url: str
     topic: str
     reason: str
+    due_at: datetime | None
     occurred_at: datetime
+    file: FileRead | None = None
+
+    @classmethod
+    def of(cls, item: WatchItem, files: dict[uuid.UUID, WatchFile]) -> Self:
+        read = cls.model_validate(item)
+        if file := files.get(item.id):
+            read.file = FileRead.model_validate(file)
+        return read
 
 
 class LineRead(BaseModel):
@@ -66,23 +110,36 @@ class LineRead(BaseModel):
     item: ItemRead | None
 
     @classmethod
-    def of(cls, row: ChecklistRow) -> Self:
+    def of(cls, row: ChecklistRow, files: dict[uuid.UUID, WatchFile] | None = None) -> Self:
         return cls(
             id=row.line.id,
             title=row.line.title,
             due_at=row.line.due_at,
             done_at=row.line.done_at,
             created_at=row.line.created_at,
-            item=ItemRead.model_validate(row.item) if row.item else None,
+            item=ItemRead.of(row.item, files or {}) if row.item else None,
         )
 
 
 class TodayRead(BaseModel):
     github: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
+    chats: Literal["ready", "needs_local_mode", "needs_folder"]
     sources: list[SourceRead]
     checklist: list[LineRead]
+    # Items FORGE isn't sure about, waiting for the owner to keep or dismiss them.
+    unsure: list[ItemRead]
+    total_unsure: int
     items: list[ItemRead]
     total_items: int
+
+
+class ImportRead(BaseModel):
+    source: SourceRead
+    added: int
+    known: int
+    too_old: int
+    files: int
+    notes: list[str]
 
 
 class SourceCreate(BaseModel):
@@ -103,25 +160,29 @@ class LineUpdate(BaseModel):
 async def today(
     ctx: OwnerCtx,
     db: DbSession,
-    request: Request,
+    settings: SettingsDep,
     since: Annotated[AwareDatetime, Query(description="Start of the period, with a UTC offset")],
     until: Annotated[AwareDatetime, Query(description="End of the period, not included")],
 ) -> TodayRead:
     if not timedelta(0) < until - since <= MAX_PERIOD:
         raise InvalidError("Choose a period of up to 31 days.")
     items, total = await monitor.list_items(db, ctx.workspace_id, since, until)
+    unsure, total_unsure = await monitor.list_open(db, ctx.workspace_id)
+    checklist = await monitor.list_checklist(db, ctx.workspace_id, since)
+    shown = [*items, *unsure, *(row.item for row in checklist if row.item)]
+    files = await monitor.files_of(db, ctx.workspace_id, [i.id for i in shown])
     return TodayRead.model_validate(
         {
-            "github": github_state(request.app.state.settings),
+            "github": github_state(settings),
+            "chats": chats.chats_state(settings),
             "sources": [
                 SourceRead.model_validate(s)
                 for s in await monitor.list_sources(db, ctx.workspace_id)
             ],
-            "checklist": [
-                LineRead.of(row)
-                for row in await monitor.list_checklist(db, ctx.workspace_id, since)
-            ],
-            "items": [ItemRead.model_validate(i) for i in items],
+            "checklist": [LineRead.of(row, files) for row in checklist],
+            "unsure": [ItemRead.of(i, files) for i in unsure],
+            "total_unsure": total_unsure,
+            "items": [ItemRead.of(i, files) for i in items],
             "total_items": total,
         }
     )
@@ -148,9 +209,84 @@ async def check_source(
 
 
 @router.delete("/sources/{source_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def stop_watching(ctx: OwnerCtx, db: DbSession, source_id: uuid.UUID) -> Response:
-    await monitor.remove_source(db, ctx.workspace_id, source_id)
+async def stop_watching(
+    ctx: OwnerCtx, db: DbSession, settings: SettingsDep, source_id: uuid.UUID
+) -> Response:
+    await chats.remove_chat(db, settings, ctx.workspace_id, source_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/search", response_model=list[ItemRead])
+async def search(
+    ctx: OwnerCtx, db: DbSession, q: Annotated[str, Query(min_length=1, max_length=200)]
+) -> list[ItemRead]:
+    items: Sequence[WatchItem] = await monitor.search(db, ctx.workspace_id, q)
+    files = await monitor.files_of(db, ctx.workspace_id, [i.id for i in items])
+    return [ItemRead.of(i, files) for i in items]
+
+
+@router.post("/items/{item_id}/dismiss", status_code=status.HTTP_204_NO_CONTENT)
+async def dismiss(ctx: OwnerCtx, db: DbSession, item_id: uuid.UUID) -> Response:
+    await monitor.dismiss(db, ctx.workspace_id, item_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/chats", response_model=ImportRead)
+async def import_chat(
+    ctx: OwnerCtx,
+    db: DbSession,
+    settings: SettingsDep,
+    file: Annotated[UploadFile, File(description="WhatsApp's own chat export, .zip or .txt")],
+    me: Annotated[str, Form(max_length=200, description="Your names in the chat, with commas")],
+    timezone: Annotated[str, Form(max_length=64, description="IANA name, such as Asia/Kolkata")],
+    name: Annotated[str, Form(max_length=200)] = "",
+) -> ImportRead:
+    if chats.chats_state(settings) == "needs_local_mode":
+        raise InvalidError("Chats can be imported only when FORGE runs on your own computer.")
+    limits.uploads_by_user.hit(str(ctx.user.id))
+    try:
+        zone = ZoneInfo(timezone)
+    except (KeyError, ValueError, OSError):
+        raise InvalidError("Unknown time zone.") from None
+    done = await chats.import_chat(
+        db,
+        settings,
+        ctx.workspace_id,
+        ctx.user.id,
+        file.file,
+        name=chats.chat_name(name, file.filename or ""),
+        me=me,
+        zone=zone,
+    )
+    return ImportRead(
+        source=SourceRead.model_validate(done.source),
+        added=done.added,
+        known=done.known,
+        too_old=done.too_old,
+        files=done.files,
+        notes=done.notes,
+    )
+
+
+@router.get("/files/{file_id}", response_class=FileResponse)
+async def open_file(
+    ctx: OwnerCtx, db: DbSession, settings: SettingsDep, file_id: uuid.UUID
+) -> FileResponse:
+    file = await monitor.get_file(db, ctx.workspace_id, file_id)
+    saved = chats.folder(settings)
+    path = saved.find(file.path) if saved else None
+    if path is None:
+        raise NotFoundError("That file is no longer in your FORGE folder.")
+    return FileResponse(
+        path,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(file.name)}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
 
 
 @router.post("/checklist", response_model=LineRead, status_code=status.HTTP_201_CREATED)

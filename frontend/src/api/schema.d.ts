@@ -979,6 +979,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/monitor/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Chat */
+        post: operations["import_chat_api_v1_w__workspace_id__monitor_chats_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/monitor/checklist": {
         parameters: {
             query?: never;
@@ -1012,6 +1029,57 @@ export interface paths {
         head?: never;
         /** Tick */
         patch: operations["tick_api_v1_w__workspace_id__monitor_checklist__line_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open File */
+        get: operations["open_file_api_v1_w__workspace_id__monitor_files__file_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/items/{item_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss_api_v1_w__workspace_id__monitor_items__item_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_v1_w__workspace_id__monitor_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/w/{workspace_id}/monitor/sources": {
@@ -2131,6 +2199,30 @@ export interface components {
             /** Mapping */
             mapping: string;
         };
+        /** Body_import_chat_api_v1_w__workspace_id__monitor_chats_post */
+        Body_import_chat_api_v1_w__workspace_id__monitor_chats_post: {
+            /**
+             * File
+             * Format: binary
+             * @description WhatsApp's own chat export, .zip or .txt
+             */
+            file: string;
+            /**
+             * Me
+             * @description Your names in the chat, with commas
+             */
+            me: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Timezone
+             * @description IANA name, such as Asia/Kolkata
+             */
+            timezone: string;
+        };
         /** Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post */
         Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post: {
             /**
@@ -2730,6 +2822,20 @@ export interface components {
             reply: components["schemas"]["MessageRead"];
             user_message: components["schemas"]["MessageRead"];
         };
+        /** FileRead */
+        FileRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Size */
+            size: number;
+        };
         /** FlakinessRead */
         FlakinessRead: {
             /** Analysed */
@@ -2910,31 +3016,6 @@ export interface components {
             /** Total Steps */
             total_steps: number;
         };
-        /** ImportRead */
-        ImportRead: {
-            /** Already Proposed */
-            already_proposed: number;
-            counts: components["schemas"]["ImportCounts"];
-            /** Created */
-            created: boolean;
-            /** Drafts Created */
-            drafts_created: number;
-            /** Failure Groups */
-            failure_groups: number;
-            /** Flaky */
-            flaky: number;
-            /** Over Cap */
-            over_cap: number;
-            /** Run Name */
-            run_name: string;
-            /**
-             * Test Run Id
-             * Format: uuid
-             */
-            test_run_id: string;
-            /** Warnings */
-            warnings: string[];
-        };
         /** ImportResultRead */
         ImportResultRead: {
             /** Created */
@@ -2971,6 +3052,9 @@ export interface components {
             author: string;
             /** Body */
             body: string;
+            /** Due At */
+            due_at: string | null;
+            file?: components["schemas"]["FileRead"] | null;
             /**
              * Id
              * Format: uuid
@@ -3735,6 +3819,8 @@ export interface components {
             kind: string;
             /** Last Error */
             last_error: string | null;
+            /** Me */
+            me: string;
             /** Name */
             name: string;
             /**
@@ -4120,6 +4206,11 @@ export interface components {
         };
         /** TodayRead */
         TodayRead: {
+            /**
+             * Chats
+             * @enum {string}
+             */
+            chats: "ready" | "needs_local_mode" | "needs_folder";
             /** Checklist */
             checklist: components["schemas"]["LineRead"][];
             /**
@@ -4133,6 +4224,10 @@ export interface components {
             sources: components["schemas"]["SourceRead"][];
             /** Total Items */
             total_items: number;
+            /** Total Unsure */
+            total_unsure: number;
+            /** Unsure */
+            unsure: components["schemas"]["ItemRead"][];
         };
         /** TokenCreate */
         TokenCreate: {
@@ -4366,6 +4461,31 @@ export interface components {
             /** Name */
             name?: string | null;
         };
+        /** ImportRead */
+        forge_app__api__playwright__ImportRead: {
+            /** Already Proposed */
+            already_proposed: number;
+            counts: components["schemas"]["ImportCounts"];
+            /** Created */
+            created: boolean;
+            /** Drafts Created */
+            drafts_created: number;
+            /** Failure Groups */
+            failure_groups: number;
+            /** Flaky */
+            flaky: number;
+            /** Over Cap */
+            over_cap: number;
+            /** Run Name */
+            run_name: string;
+            /**
+             * Test Run Id
+             * Format: uuid
+             */
+            test_run_id: string;
+            /** Warnings */
+            warnings: string[];
+        };
         /** StepRead */
         forge_app__api__test_runs__StepRead: {
             /** Action */
@@ -4374,6 +4494,20 @@ export interface components {
             expected: string;
             /** Id */
             id: string;
+        };
+        /** ImportRead */
+        forge_app__monitor__router__ImportRead: {
+            /** Added */
+            added: number;
+            /** Files */
+            files: number;
+            /** Known */
+            known: number;
+            /** Notes */
+            notes: string[];
+            source: components["schemas"]["SourceRead"];
+            /** Too Old */
+            too_old: number;
         };
         /** StepRead */
         forge_app__runtime__StepRead: {
@@ -6558,6 +6692,41 @@ export interface operations {
             };
         };
     };
+    import_chat_api_v1_w__workspace_id__monitor_chats_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_chat_api_v1_w__workspace_id__monitor_chats_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["forge_app__monitor__router__ImportRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     add_line_api_v1_w__workspace_id__monitor_checklist_post: {
         parameters: {
             query?: never;
@@ -6646,6 +6815,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_file_api_v1_w__workspace_id__monitor_files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_w__workspace_id__monitor_items__item_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_v1_w__workspace_id__monitor_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemRead"][];
                 };
             };
             /** @description Validation Error */
@@ -7360,7 +7622,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportRead"];
+                    "application/json": components["schemas"]["forge_app__api__playwright__ImportRead"];
                 };
             };
             /** @description Successful Response */
@@ -7369,7 +7631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportRead"];
+                    "application/json": components["schemas"]["forge_app__api__playwright__ImportRead"];
                 };
             };
             /** @description Validation Error */
@@ -7405,7 +7667,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportRead"];
+                    "application/json": components["schemas"]["forge_app__api__playwright__ImportRead"];
                 };
             };
             /** @description Successful Response */
@@ -7414,7 +7676,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportRead"];
+                    "application/json": components["schemas"]["forge_app__api__playwright__ImportRead"];
                 };
             };
             /** @description Validation Error */
@@ -7486,7 +7748,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportRead"];
+                    "application/json": components["schemas"]["forge_app__api__playwright__ImportRead"];
                 };
             };
             /** @description Successful Response */
@@ -7495,7 +7757,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportRead"];
+                    "application/json": components["schemas"]["forge_app__api__playwright__ImportRead"];
                 };
             };
             /** @description Validation Error */

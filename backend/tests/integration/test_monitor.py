@@ -1,7 +1,10 @@
 """The Today page: watching a repository with a fake GitHub, and the checklist."""
 
+import io
 import json
+import zipfile
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -10,6 +13,7 @@ from fastapi import FastAPI
 from pydantic import SecretStr
 
 from forge_app.connect import build_registry
+from forge_app.monitor.files import ForgeFolder, runs_on_windows, safe_name
 from tests.integration.helpers import Actor, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -259,3 +263,169 @@ async def test_checklist_lines_and_removing_a_source(app: FastAPI, github: FakeG
 def test_connected_ai_clients_get_no_monitor_capability() -> None:
     names = " ".join(c.name for c in build_registry().all())
     assert not any(word in names for word in ("monitor", "watch", "checklist"))
+
+
+# ---- WhatsApp exports ------------------------------------------------------------------------
+
+
+def stamp(when: datetime) -> str:
+    return when.strftime("%d/%m/%y, %H:%M")
+
+
+def zipped(chat: str, files: dict[str, bytes]) -> bytes:
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("WhatsApp Chat with QA Group.txt", chat)
+        for name, content in files.items():
+            archive.writestr(name, content)
+    return data.getvalue()
+
+
+@pytest.fixture
+def folder(app: FastAPI, tmp_path: Path) -> Path:
+    app.state.settings = app.state.settings.model_copy(
+        update={"local_mode": True, "files_dir": tmp_path}
+    )
+    return tmp_path
+
+
+async def send(
+    actor: Actor, content: bytes, filename: str = "WhatsApp Chat with QA Group.zip", **form: str
+) -> httpx.Response:
+    return await actor.client.post(
+        f"/api/v1/w/{actor.workspace_id}/monitor/chats",
+        files={"file": (filename, content)},
+        data={"me": "Parth Gavli", "timezone": "UTC", **form},
+    )
+
+
+CHAT = "\n".join(
+    [
+        f"{stamp(NOW - timedelta(days=200))} - Asha: Parth please do this very old thing",
+        f"{stamp(NOW - timedelta(days=20))} - Asha: Parth please do this older thing",
+        f"{stamp(NOW - timedelta(hours=5))} - Asha: @Parth please retest PR 214 by 11:30 pm",
+        f"{stamp(NOW - timedelta(hours=4))} - Asha: login: spec.txt (file attached)",
+        "Login details",
+        f"{stamp(NOW - timedelta(hours=3))} - Ravi: setup.exe (file attached)",
+        f"{stamp(NOW - timedelta(hours=2))} - Ravi: someone please look at the cart",
+        f"{stamp(NOW - timedelta(hours=1))} - Parth Gavli: ok",
+    ]
+)
+FILES = {"login: spec.txt": b"Password needs 12 characters", "setup.exe": b"MZ"}
+
+
+async def test_import_a_chat_twice(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    done = await send(ada, zipped(CHAT, FILES))
+    assert done.status_code == 200, done.text
+    result = done.json()
+    assert (result["added"], result["known"], result["too_old"], result["files"]) == (6, 0, 1, 1)
+    assert result["source"]["name"] == "QA Group"
+    assert any("run them as programs" in note for note in result["notes"])
+
+    page = await today(ada)
+    assert [line["title"] for line in page["checklist"]] == [
+        "@Parth please retest PR 214 by 11:30 pm"
+    ]
+    assert page["checklist"][0]["due_at"] is not None
+    assert page["checklist"][0]["item"]["topic"] == "#214"
+    assert [(i["title"], i["reason"]) for i in page["unsure"]] == [
+        ("someone please look at the cart", "A request to the group")
+    ]
+    [file] = [i["file"] for i in page["items"] if i["file"]]
+    assert file["path"].startswith("QA Group/") and file["path"].endswith("/login_ spec.txt")
+    assert (folder / file["path"]).read_bytes() == FILES["login: spec.txt"]
+    opened = await ada.client.get(f"/api/v1/w/{ada.workspace_id}/monitor/files/{file['id']}")
+    assert opened.content == FILES["login: spec.txt"]
+    assert opened.headers["content-disposition"].startswith("attachment")
+
+    # Search reads messages, senders and the words inside documents.
+    search = f"/api/v1/w/{ada.workspace_id}/monitor/search"
+    for query, count in (("characters password", 1), ("ravi cart", 1), ("100%", 0)):
+        assert len((await ada.client.get(search, params={"q": query})).json()) == count, query
+
+    more = f"{CHAT}\n{stamp(NOW)} - Asha: Thanks"
+    again = (await send(ada, zipped(more, FILES))).json()
+    assert (again["added"], again["known"], again["files"]) == (1, 6, 0)
+    assert len([p for p in folder.rglob("*") if p.is_file()]) == 1
+
+    # Deleting the chat deletes its messages, checklist lines and files.
+    url = f"/api/v1/w/{ada.workspace_id}/monitor/sources/{result['source']['id']}"
+    assert (await ada.client.delete(url)).status_code == 204
+    left = await today(ada)
+    assert left["items"] == left["checklist"] == left["unsure"] == []
+    assert list(folder.iterdir()) == []
+
+
+async def test_files_arrive_with_a_later_export(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    line = f"{stamp(NOW)} - Asha: "
+    first = await send(ada, f"{line}<Media omitted>".encode(), "chat.txt", name="QA Group")
+    assert any("Include media" in note for note in first.json()["notes"])
+    second = (await send(ada, zipped(f"{line}a.pdf (file attached)", {"a.pdf": b"%PDF"}))).json()
+    assert (second["added"], second["files"]) == (0, 1)
+    assert (await today(ada))["items"][0]["file"]["name"] == "a.pdf"
+
+
+async def test_answers_to_unsure_items_become_a_habit(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    base = f"/api/v1/w/{ada.workspace_id}/monitor"
+
+    def chat(count: int) -> bytes:
+        ask = "Asha: someone please check"
+        return "\n".join(
+            f"{stamp(NOW - timedelta(minutes=60 - n))} - {ask} {n}\n"
+            f"{stamp(NOW - timedelta(minutes=60 - n))} - Ravi: Release {n} is due today"
+            for n in range(count)
+        ).encode()
+
+    await send(ada, chat(3), "WhatsApp Chat with QA Group.txt")
+    waiting = (await today(ada))["unsure"]
+    assert len(waiting) == 6
+    for item in waiting:
+        if item["author"] == "Asha":
+            gone = await ada.client.post(f"{base}/items/{item['id']}/dismiss")
+            assert gone.status_code == 204
+        else:
+            body = {"title": item["title"], "item_id": item["id"]}
+            assert (await ada.client.post(f"{base}/checklist", json=body)).json()["due_at"]
+    assert (await today(ada))["unsure"] == []
+
+    await send(ada, chat(4), "WhatsApp Chat with QA Group.txt")
+    page = await today(ada)
+    assert page["unsure"] == [] and len(page["items"]) == 8
+    assert [line["title"] for line in page["checklist"]].count("Release 3 is due today") == 1
+
+
+async def test_refused_imports(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    chat = f"{stamp(NOW)} - Asha: hi\n{stamp(NOW)} - Someone: hi"
+    for response, words in (
+        (await send(ada, b"notes", "notes.txt"), "name of the chat"),
+        (await send(ada, b"notes", "notes.txt", name="QA"), "Export chat"),
+        (await send(ada, chat.encode(), "x.txt", name="Asha"), "Your name isn't in this chat"),
+        (await send(ada, chat.encode(), "x.txt", name="QA", timezone="Mars/One"), "time zone"),
+        (await send(ada, chat.encode(), "x.txt", name="QA", me=" , "), "Write your name"),
+        (await send(ada, zipped(chat, {})[:-30], "x.zip", name="QA"), "Export"),
+    ):
+        assert response.status_code == 422 and words in response.text, response.text
+    assert (await today(ada))["sources"] == []
+
+    app.state.settings = app.state.settings.model_copy(update={"local_mode": False})
+    hosted = await send(ada, chat.encode(), "x.txt", name="QA")
+    assert hosted.status_code == 422 and "your own computer" in hosted.text
+
+
+def test_file_names_from_chats_are_safe(tmp_path: Path) -> None:
+    assert safe_name("../../a:b?.pdf") == "_.._a_b_.pdf"
+    assert safe_name("CON.txt") == "_CON.txt"
+    assert safe_name("invoice\u202efdp.exe") == "invoice_fdp.exe"
+    assert safe_name("...") == "file"
+    assert len(safe_name("x" * 300 + ".pdf")) == 100
+    assert runs_on_windows("a.pdf.EXE ") and not runs_on_windows("a.apk")
+    saved = ForgeFolder(tmp_path / "forge")
+    first, _ = saved.save("..", "2026-12-27", "a.pdf", io.BytesIO(b"1"))
+    second, _ = saved.save("..", "2026-12-27", "a.pdf", io.BytesIO(b"2"))
+    assert (first, second) == ("file/2026-12-27/a.pdf", "file/2026-12-27/a (2).pdf")
+    (tmp_path / "secret").write_text("x")
+    assert saved.find("../secret") is None

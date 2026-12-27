@@ -5,6 +5,9 @@ own ``file.read(limit + 1)`` comes too late to stop an oversized upload. This mi
 413 as soon as the declared Content-Length, or the bytes actually received, pass the cap.
 """
 
+import re
+from collections.abc import Mapping
+
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from forge_app.platform.errors import error_body
@@ -18,14 +21,27 @@ class _TooLarge(Exception):
 
 
 class BodyLimitMiddleware:
-    def __init__(self, app: ASGIApp, *, max_bytes: int = MAX_BODY_BYTES) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        max_bytes: int = MAX_BODY_BYTES,
+        larger: Mapping[str, int] | None = None,
+    ) -> None:
+        """``larger``: caps for paths that match a pattern in full."""
         self.app = app
         self.max_bytes = max_bytes
+        self.larger = [(re.compile(path), cap) for path, cap in (larger or {}).items()]
 
-    async def _reject(self, scope: Scope, receive: Receive, send: Send) -> None:
+    def _cap(self, path: str) -> int:
+        return next(
+            (cap for pattern, cap in self.larger if pattern.fullmatch(path)), self.max_bytes
+        )
+
+    async def _reject(self, scope: Scope, receive: Receive, send: Send, cap: int) -> None:
         from starlette.responses import JSONResponse
 
-        mb = self.max_bytes // (1024 * 1024)
+        mb = cap // (1024 * 1024)
         response = JSONResponse(
             error_body("too_large", f"The request is larger than {mb} MB."), status_code=413
         )
@@ -35,9 +51,10 @@ class BodyLimitMiddleware:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
+        cap = self._cap(scope["path"])
         declared = dict(scope["headers"]).get(b"content-length")
-        if declared is not None and declared.isdigit() and int(declared) > self.max_bytes:
-            await self._reject(scope, receive, send)
+        if declared is not None and declared.isdigit() and int(declared) > cap:
+            await self._reject(scope, receive, send, cap)
             return
         received = 0
         started = False
@@ -47,7 +64,7 @@ class BodyLimitMiddleware:
             message = await receive()
             if message["type"] == "http.request":
                 received += len(message.get("body", b""))
-                if received > self.max_bytes:
+                if received > cap:
                     raise _TooLarge
             return message
 
@@ -62,4 +79,4 @@ class BodyLimitMiddleware:
         except _TooLarge:
             if started:  # pragma: no cover - a handler never answers before reading its body
                 raise
-            await self._reject(scope, receive, send)
+            await self._reject(scope, receive, send, cap)

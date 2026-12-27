@@ -1,0 +1,280 @@
+"""Imports a WhatsApp chat export: a ``.txt``, or a ``.zip`` that also holds the files.
+
+The same chat can be imported again and again; only new messages and files are added. Nothing is
+sent anywhere: messages go to FORGE's database and files to the FORGE folder on the user's PC.
+"""
+
+import asyncio
+import logging
+import re
+import uuid
+import zipfile
+from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
+from typing import IO, Literal
+from zoneinfo import ZoneInfo
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from forge_app.monitor.files import FileTooLargeError, ForgeFolder, runs_on_windows
+from forge_app.settings import Settings
+from forge_core.errors import InvalidError
+from forge_core.monitor import chat, triage
+from forge_core.monitor import service as monitor
+from forge_core.monitor.models import WatchSource
+from forge_core.monitor.service import NewFile, NewItem
+from testforge.documents import extract
+
+logger = logging.getLogger("forge.monitor")
+
+MAX_UPLOAD_BYTES = 512 * 1024 * 1024
+MAX_TEXT_BYTES = 30 * 1024 * 1024
+MAX_ENTRIES = 12_000  # WhatsApp puts at most 10,000 messages in an export with files
+MAX_EXPANDED_BYTES = 2 * 1024 * 1024 * 1024
+KEEP = timedelta(days=31)  # how far back an import reads; the Today page shows no more
+ACT_ON = timedelta(days=7)  # older messages are kept but never land on the checklist
+
+_WORDS_IN = frozenset(["txt", "md", "log", "csv", "json", "xml", "pdf", "docx", "xlsx", "xlsm"])
+_NAMED = re.compile(r"^WhatsApp Chat (?:with |- )(.+?)(?: ?\(\d+\))?\.(?:zip|txt)$", re.IGNORECASE)
+
+
+@dataclass(slots=True)
+class Imported:
+    source: WatchSource
+    added: int
+    known: int  # messages that were already here
+    too_old: int
+    files: int
+    notes: list[str] = field(default_factory=list)
+
+
+def chats_state(settings: Settings) -> Literal["ready", "needs_local_mode", "needs_folder"]:
+    if not settings.local_mode:
+        return "needs_local_mode"
+    return "ready" if settings.files_dir else "needs_folder"
+
+
+def folder(settings: Settings) -> ForgeFolder | None:
+    return ForgeFolder(settings.files_dir) if settings.files_dir else None
+
+
+def chat_name(given: str, filename: str) -> str:
+    match = _NAMED.match(filename)
+    name = " ".join((given or (match[1] if match else "")).replace("\x00", "").split())
+    if not name:
+        raise InvalidError("Write the name of the chat.")
+    return name[:200]
+
+
+class _Export:
+    """The uploaded file: its messages, and its attachments when it is a ZIP."""
+
+    def __init__(self, upload: IO[bytes], zone: ZoneInfo) -> None:
+        self.zip: zipfile.ZipFile | None = None
+        self.entries: dict[str, zipfile.ZipInfo] = {}
+        if zipfile.is_zipfile(upload):
+            upload.seek(0)
+            self.zip = zipfile.ZipFile(upload)
+            infos = [i for i in self.zip.infolist() if not i.is_dir()]
+            expanded = sum(i.file_size for i in infos)
+            if len(infos) > MAX_ENTRIES or expanded > MAX_EXPANDED_BYTES:
+                raise InvalidError("This export is too big. Export the chat without media.")
+            self.entries = {i.filename.rpartition("/")[2]: i for i in infos}
+            text = self._chat_text()
+        else:
+            upload.seek(0)
+            text = upload.read(MAX_TEXT_BYTES + 1)
+        if len(text) > MAX_TEXT_BYTES:
+            raise InvalidError("This chat is too long to read.")
+        self.messages = chat.parse(text.decode("utf-8-sig", "replace"), zone, self.entries)
+
+    def _chat_text(self) -> bytes:
+        texts = [n for n in self.entries if n.lower().endswith(".txt")]
+        # "_chat.txt" on iPhone, "WhatsApp Chat with ..." on Android. Others are attachments.
+        texts.sort(key=lambda n: (n != "_chat.txt", not n.lower().startswith("whatsapp"), n))
+        if not texts or self.zip is None:
+            raise InvalidError("There is no chat in this ZIP. Use the file WhatsApp exported.")
+        with self.zip.open(self.entries[texts[0]]) as source:
+            return source.read(MAX_TEXT_BYTES + 1)
+
+    def save(self, to: ForgeFolder, chat_folder: str, message: chat.Message) -> NewFile:
+        if self.zip is None or message.file is None:  # pragma: no cover - checked by the caller
+            raise KeyError
+        info = self.entries[message.file]
+        with self.zip.open(info) as source:
+            day = message.sent_at.date().isoformat()
+            path, size = to.save(chat_folder, day, message.file, source)
+        return NewFile(message.key, message.file, path, size, self._words(info, message.file))
+
+    def _words(self, info: zipfile.ZipInfo, name: str) -> str:
+        """The text of a document, so search finds it. Other files are found by name."""
+        extension = name.rpartition(".")[2].lower()
+        if self.zip is None or extension not in _WORDS_IN or info.file_size > extract.MAX_BYTES:
+            return ""
+        try:
+            return extract.plain_text(name, self.zip.read(info), monitor.MAX_FILE_TEXT)[0]
+        except extract.ExtractError:
+            return ""
+
+
+def _read(upload: IO[bytes], zone: ZoneInfo) -> _Export:
+    try:
+        return _Export(upload, zone)
+    except chat.ChatFormatError as error:
+        raise InvalidError(str(error)) from None
+    except (zipfile.BadZipFile, NotImplementedError, RuntimeError, EOFError, OSError):
+        raise InvalidError("This ZIP is damaged. Export the chat again.") from None
+
+
+def _item(
+    message: chat.Message,
+    names: list[str],
+    *,
+    direct: bool,
+    act: bool,
+    habits: dict[tuple[str, str], bool],
+) -> NewItem:
+    text = message.text
+    if not text and message.file:
+        text = message.file
+    first = " ".join(text.split("\n", 1)[0].split()) or "File (not in this export)"
+    title = first if len(first) <= 200 else f"{first[:199]}…"
+    verdict = (
+        triage.triage(
+            message.text,
+            message.sent_at,
+            names,
+            mine=triage.is_me(message.author, names),
+            direct=direct,
+        )
+        if act
+        else triage.Verdict()
+    )
+    reason, unsure = verdict.reason, verdict.unsure
+    if unsure and (always := habits.get((message.author, reason))) is not None:
+        reason, unsure = (reason, False) if always else ("", False)
+    return NewItem(
+        external_id=message.key,
+        kind="message",
+        action="file" if message.file or message.omitted else "sent",
+        title=title,
+        body=text if text != title else "",
+        author=message.author,
+        topic=triage.topic(message.text),
+        occurred_at=message.sent_at,
+        reason=reason,
+        unsure=unsure,
+        due_at=verdict.due_at if reason else None,
+    )
+
+
+async def import_chat(
+    db: AsyncSession,
+    settings: Settings,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    upload: IO[bytes],
+    *,
+    name: str,
+    me: str,
+    zone: ZoneInfo,
+) -> Imported:
+    names = triage.split_names(me)
+    if not names:
+        raise InvalidError("Write your name as it appears in this chat.")
+    export = await asyncio.to_thread(_read, upload, zone)
+    now = datetime.now(UTC)
+    people = sorted({m.author for m in export.messages})
+    others = [p for p in people if not triage.is_me(p, names)]
+    direct = len(people) <= 2 and any(p.casefold() == name.casefold() for p in people)
+    if direct and len(others) == 2:
+        raise InvalidError(
+            f"Your name isn't in this chat. The names in it are {people[0]} and {people[1]}."
+        )
+    recent = [m for m in export.messages if m.sent_at > now - KEEP]
+
+    source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
+    known = await monitor.known_items(db, workspace_id, source.id)
+    habits = await monitor.habits(db, workspace_id, source.id)
+    fresh = [m for m in recent if m.key not in known]
+    items = [
+        _item(m, names, direct=direct, act=m.sent_at > now - ACT_ON, habits=habits) for m in fresh
+    ]
+
+    # Files first: the messages are stored even when some of them can't be saved.
+    wanted = [m for m in recent if m.file in export.entries and not known.get(m.key)]
+    saved, notes = await asyncio.to_thread(_save_files, export, folder(settings), name, wanted)
+    missing = sum(m.omitted or (m.file is not None and m.file not in export.entries) for m in fresh)
+    if missing:
+        notes.append(f"{missing} files were not in this export. Choose Include media to get them.")
+    if len(others) == len(people) and people:
+        notes.append("Your name is not among the people who wrote here, so check its spelling.")
+
+    last = max((m.sent_at for m in export.messages), default=now)
+    try:
+        added = await monitor.record(
+            db, workspace_id, source.id, items, checked_until=min(last, now)
+        )
+        unused = await monitor.add_files(db, workspace_id, source.id, saved)
+    except BaseException:
+        await asyncio.to_thread(_delete, folder(settings), [f.path for f in saved])
+        raise
+    await asyncio.to_thread(_delete, folder(settings), unused)
+    source = await monitor.get_source(db, workspace_id, source.id)
+    await db.refresh(source)
+    return Imported(
+        source=source,
+        added=added,
+        known=len(recent) - added,
+        too_old=len(export.messages) - len(recent),
+        files=len(saved) - len(unused),
+        notes=notes,
+    )
+
+
+def _save_files(
+    export: _Export, to: ForgeFolder | None, name: str, wanted: list[chat.Message]
+) -> tuple[list[NewFile], list[str]]:
+    if not wanted:
+        return [], []
+    if to is None:
+        return [], [f"{len(wanted)} files were not saved because FORGE has no folder for them."]
+    saved: list[NewFile] = []
+    unsafe = failed = 0
+    for message in wanted:
+        file = message.file or ""
+        if file.lower().endswith(".webp"):
+            continue  # stickers
+        if runs_on_windows(file):
+            unsafe += 1
+            continue
+        try:
+            saved.append(export.save(to, name, message))
+        except (FileTooLargeError, zipfile.BadZipFile, RuntimeError, EOFError, OSError) as error:
+            logger.warning("chat_file_not_saved", extra={"error": type(error).__name__})
+            failed += 1
+    notes = []
+    if unsafe:
+        notes.append(f"{unsafe} files were not saved because Windows could run them as programs.")
+    if failed:
+        notes.append(f"{failed} files could not be saved. Import the export again to retry.")
+    return saved, notes
+
+
+def _delete(to: ForgeFolder | None, paths: list[str]) -> None:
+    if to is None:
+        return
+    for path in paths:
+        try:
+            to.delete(path)
+        except OSError as error:
+            logger.warning("chat_file_not_deleted", extra={"error": type(error).__name__})
+
+
+async def remove_chat(
+    db: AsyncSession, settings: Settings, workspace_id: uuid.UUID, source_id: uuid.UUID
+) -> None:
+    """Deletes a source with everything read from it, and the files FORGE saved for it."""
+    paths = await monitor.file_paths(db, workspace_id, source_id)
+    await monitor.remove_source(db, workspace_id, source_id)
+    await asyncio.to_thread(_delete, folder(settings), paths)

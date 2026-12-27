@@ -5,6 +5,7 @@ which is better than silently connecting to the wrong database.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -67,6 +68,10 @@ class Settings(BaseSettings):
     # A fine-grained GitHub token with read-only access to the repositories FORGE watches (the
     # Today page). Used only in LOCAL_MODE, because it is the owner's own token.
     github_watch_token: SecretStr | None = None
+
+    # Where files from imported chats are saved: Downloads/Forge on the user's PC, mounted into
+    # the container. Used only in LOCAL_MODE. Without it, chats are imported without their files.
+    files_dir: Path | None = None
 
     @field_validator("database_url", "migration_database_url")
     @classmethod

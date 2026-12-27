@@ -50,6 +50,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
       GITHUB_WATCH_TOKEN: ${GITHUB_WATCH_TOKEN:-}
+      FILES_DIR: /files
       AGENT_LINK_SECRET: ${AGENT_LINK_SECRET:-}
       # Sign-in methods (ADR 0030, docs/DEPLOYMENT_GUIDE.md "Sign in with Google").
       PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-true}
@@ -62,6 +63,9 @@ services:
       # The API is reachable only from Caddy on the internal network, so trust its
       # X-Forwarded-For (Caddy ignores forwarded headers sent by clients).
       FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      # forge.ps1 sets this to Downloads\Forge; otherwise Docker keeps the files.
+      - ${FORGE_FILES_PATH:-chat-files}:/files
     depends_on:
       migrate: { condition: service_completed_successfully }
     networks: [internal]
@@ -86,5 +90,6 @@ networks:
 
 volumes:
   pgdata:
+  chat-files:
   caddy-data:
   caddy-config:
