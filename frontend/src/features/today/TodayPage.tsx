@@ -6,6 +6,7 @@ import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useMe } from '../auth/useMe'
 import { greeting } from '../dashboard/greeting'
+import { AddChat } from './AddChat'
 import { PERIODS, periodRange, type PeriodId } from './period'
 import { groupByTopic, summarise, type Item, type Topic } from './topics'
 
@@ -70,6 +71,15 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
       ),
     onSettled: refresh,
   })
+  const dismiss = useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await api.POST('/api/v1/w/{workspace_id}/monitor/items/{item_id}/dismiss', {
+          params: { path: { ...path, item_id: id } },
+        }),
+      ),
+    onSettled: refresh,
+  })
   const remove = useMutation({
     mutationFn: async (id: string) =>
       unwrap(
@@ -84,9 +94,15 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
   const open = data?.checklist.filter((l) => !l.done_at) ?? []
   const done = data?.checklist.filter((l) => l.done_at) ?? []
   const listed = new Set(data?.checklist.flatMap((l) => (l.item ? [l.item.id] : [])))
+  const [query, setQuery] = useState('')
+  const names = new Map(data?.sources.map((s) => [s.id, s.name]))
+  const addItem = (item: Item) => add.mutate({ title: lineTitle(item), item_id: item.id })
+  const itemActions = { workspaceId, names, listed, busy: add.isPending, onAdd: addItem }
   const topics = data ? groupByTopic(data.items, data.sources) : []
   const lineActions = {
     now: page.dataUpdatedAt,
+    names,
+    workspaceId,
     onTick: (id: string, isDone: boolean) => tick.mutate({ id, done: isDone }),
     onRemove: (id: string) => remove.mutate(id),
     busy: tick.isPending || remove.isPending,
@@ -126,8 +142,8 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
                 ))}
               </ul>
               <AddLine onAdd={(body) => add.mutateAsync(body)} busy={add.isPending} />
-              {(add.error ?? tick.error ?? remove.error) && (
-                <ErrorNote error={(add.error ?? tick.error ?? remove.error)!} />
+              {(add.error ?? tick.error ?? remove.error ?? dismiss.error) && (
+                <ErrorNote error={(add.error ?? tick.error ?? remove.error ?? dismiss.error)!} />
               )}
               {done.length > 0 && (
                 <details>
@@ -141,27 +157,78 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
               )}
             </section>
 
+            {data.unsure.length > 0 && (
+              <section className="panel" aria-labelledby="unsure">
+                <h2 id="unsure">Check these</h2>
+                <p className="muted">
+                  FORGE isn’t sure these need you. Give the same answer 3 times for one person and reason, and FORGE follows
+                  it from then on.
+                </p>
+                <ul className="list">
+                  {data.unsure.map((item) => (
+                    <li key={item.id}>
+                      <p>
+                        <strong>{item.reason}</strong> · {item.author} · {names.get(item.source_id)} ·{' '}
+                        {clock(item.occurred_at, true)}
+                      </p>
+                      <Quote text={item.body || item.title} />
+                      <p>
+                        <button
+                          type="button"
+                          className="quiet"
+                          disabled={add.isPending}
+                          onClick={() => addItem(item)}
+                          aria-label={`Add ${item.title} to checklist`}
+                        >
+                          Add to checklist
+                        </button>{' '}
+                        <button
+                          type="button"
+                          className="quiet"
+                          disabled={dismiss.isPending}
+                          onClick={() => dismiss.mutate(item.id)}
+                          aria-label={`Not for me: ${item.title}`}
+                        >
+                          Not for me
+                        </button>
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+                {data.total_unsure > data.unsure.length && (
+                  <p className="muted">
+                    Showing the newest {data.unsure.length} of {data.total_unsure}.
+                  </p>
+                )}
+              </section>
+            )}
+
             <section className="panel" aria-labelledby="happened">
               <h2 id="happened">What happened</h2>
-              {data.items.length > 0 ? <p className="muted">{summarise(data.items)}</p> : <NothingYet sources={data.sources} />}
-              {data.total_items > data.items.length && (
-                <p className="muted">
-                  Showing the newest {data.items.length} of {data.total_items}. Choose a shorter period to see the rest.
-                </p>
+              <SearchBox query={query} onSearch={setQuery} />
+              {query ? (
+                <Found query={query} sources={data.sources} {...itemActions} />
+              ) : (
+                <>
+                  {data.items.length > 0 ? (
+                    <p className="muted">{summarise(data.items)}</p>
+                  ) : (
+                    <NothingYet sources={data.sources} />
+                  )}
+                  {data.total_items > data.items.length && (
+                    <p className="muted">
+                      Showing the newest {data.items.length} of {data.total_items}. Choose a shorter period or search to see
+                      the rest.
+                    </p>
+                  )}
+                  {topics.map((topic) => (
+                    <TopicCard key={topic.key} topic={topic} withDay={period === 'week'} {...itemActions} />
+                  ))}
+                </>
               )}
-              {topics.map((topic) => (
-                <TopicCard
-                  key={topic.key}
-                  topic={topic}
-                  withDay={period === 'week'}
-                  listed={listed}
-                  busy={add.isPending}
-                  onAdd={(item) => add.mutate({ title: lineTitle(item), item_id: item.id })}
-                />
-              ))}
             </section>
           </div>
-          <Watching workspaceId={workspaceId} github={data.github} sources={data.sources} onChange={refresh} />
+          <Watching workspaceId={workspaceId} github={data.github} chats={data.chats} sources={data.sources} onChange={refresh} />
         </div>
       )}
     </>
@@ -169,7 +236,7 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
 }
 
 function headline(open: number, sources: Source[]) {
-  if (sources.length === 0) return 'Tell FORGE which GitHub repo to watch, and add your own checklist.'
+  if (sources.length === 0) return 'Add a GitHub repo or a WhatsApp chat, and your own checklist.'
   if (open === 0) return 'Nothing is waiting for you.'
   return open === 1 ? '1 thing needs you.' : `${open} things need you.`
 }
@@ -177,7 +244,7 @@ function headline(open: number, sources: Source[]) {
 const lineTitle = (item: Item) => `${item.topic ? `${item.topic} ` : ''}${item.title}`.slice(0, 300)
 
 function NothingYet({ sources }: { sources: Source[] }) {
-  if (sources.length === 0) return <p className="empty">Activity appears here once FORGE watches a repo.</p>
+  if (sources.length === 0) return <p className="empty">Activity appears here once FORGE watches a repo or has a chat.</p>
   if (sources.some((s) => s.status === 'error' || s.status === 'waiting'))
     return <p className="empty">Nothing to show yet. FORGE has not been able to check everything: see Watching.</p>
   return <p className="empty">No activity in this period.</p>
@@ -186,18 +253,22 @@ function NothingYet({ sources }: { sources: Source[] }) {
 function ChecklistLine({
   line,
   now,
+  names,
+  workspaceId,
   onTick,
   onRemove,
   busy,
 }: {
   line: Line
   now: number
+  names: Map<string, string>
+  workspaceId: string
   onTick: (id: string, done: boolean) => void
   onRemove: (id: string) => void
   busy: boolean
 }) {
   const overdue = !line.done_at && line.due_at !== null && Date.parse(line.due_at) < now
-  const facts = [line.item?.reason, line.item?.author && `from ${line.item.author}`].filter(Boolean).join(' · ')
+  const facts = [line.item?.reason, line.item?.author && `from ${line.item.author}`, line.item?.kind === 'message' && names.get(line.item.source_id)].filter(Boolean).join(' · ')
   return (
     <li className={line.done_at ? 'done' : undefined}>
       <label className="choice">
@@ -226,6 +297,10 @@ function ChecklistLine({
           Remove
         </button>
       </p>
+      {line.item?.kind === 'message' && (line.item.body || line.item.title !== line.title) && (
+        <Quote text={line.item.body || line.item.title} />
+      )}
+      {line.item?.file && <FileLink workspaceId={workspaceId} file={line.item.file} />}
     </li>
   )
 }
@@ -260,62 +335,150 @@ function AddLine({ onAdd, busy }: { onAdd: (body: Schemas['LineCreate']) => Prom
   )
 }
 
-function TopicCard({
-  topic,
-  withDay,
-  listed,
-  busy,
-  onAdd,
-}: {
-  topic: Topic
-  withDay: boolean
+type ItemActions = {
+  workspaceId: string
+  names: Map<string, string>
   listed: Set<string>
   busy: boolean
   onAdd: (item: Item) => void
-}) {
+}
+
+function TopicCard({ topic, withDay, ...actions }: { topic: Topic; withDay: boolean } & ItemActions) {
+  const isChat = topic.items[0]?.kind === 'message' && !topic.topic
+  const heading = topic.topic ? `${topic.topic} ${topic.title}` : isChat ? topic.source : 'Other activity'
   return (
     <article className="topic">
       <h3>
-        {topic.topic ? `${topic.topic} ${topic.title}` : 'Other activity'} <span className="muted">{topic.source}</span>
+        {heading} {!isChat && <span className="muted">{topic.source}</span>}
       </h3>
       <ul className="list">
         {topic.items.map((item) => (
-          <li key={item.id}>
-            <p>
-              <time dateTime={item.occurred_at} className="muted">
-                {clock(item.occurred_at, withDay)}
-              </time>{' '}
-              <strong>
-                {item.kind === 'comment' ? 'Commented' : `${KIND[item.kind] ?? item.kind} ${item.action}`}
-              </strong>
-              {item.author && ` · ${item.author}`}
-              {item.title !== topic.title && item.kind !== 'comment' && <>: {item.title}</>}
-            </p>
-            {item.body && <Quote text={item.body} />}
-            <p className="muted">
-              {item.url && (
-                <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.title} on GitHub`}>
-                  Open on GitHub
-                </a>
-              )}{' '}
-              {listed.has(item.id) ? (
-                'On your checklist'
-              ) : (
-                <button
-                  type="button"
-                  className="quiet"
-                  disabled={busy}
-                  onClick={() => onAdd(item)}
-                  aria-label={`Add ${item.title} to checklist`}
-                >
-                  Add to checklist
-                </button>
-              )}
-            </p>
-          </li>
+          <ItemRow key={item.id} item={item} topic={topic} withDay={withDay} {...actions} />
         ))}
       </ul>
     </article>
+  )
+}
+
+function ItemRow({
+  item,
+  topic,
+  withDay,
+  workspaceId,
+  names,
+  listed,
+  busy,
+  onAdd,
+}: { item: Item; topic: Topic; withDay: boolean } & ItemActions) {
+  const isMessage = item.kind === 'message'
+  const place = names.get(item.source_id)
+  const what = item.kind === 'comment' ? 'Commented' : `${KIND[item.kind] ?? item.kind} ${item.action}`
+  const showTitle = !isMessage && item.title !== topic.title && item.kind !== 'comment'
+  const text = isMessage ? item.body || item.title : item.body
+  return (
+    <li>
+      <p>
+        <time dateTime={item.occurred_at} className="muted">
+          {clock(item.occurred_at, withDay)}
+        </time>{' '}
+        <strong>{isMessage ? item.author : what}</strong>
+        {!isMessage && item.author && ` · ${item.author}`}
+        {isMessage && place !== topic.source && ` · ${place}`}
+        {showTitle && <>: {item.title}</>}
+      </p>
+      {text && text !== item.file?.name && <Quote text={text} />}
+      {item.file && <FileLink workspaceId={workspaceId} file={item.file} />}
+      <p className="muted">
+        {item.url && (
+          <a href={item.url} target="_blank" rel="noreferrer" aria-label={`Open ${item.title} on GitHub`}>
+            Open on GitHub
+          </a>
+        )}{' '}
+        {listed.has(item.id) ? (
+          'On your checklist'
+        ) : (
+          <button
+            type="button"
+            className="quiet"
+            disabled={busy}
+            onClick={() => onAdd(item)}
+            aria-label={`Add ${item.title} to checklist`}
+          >
+            Add to checklist
+          </button>
+        )}
+      </p>
+    </li>
+  )
+}
+
+function FileLink({ workspaceId, file }: { workspaceId: string; file: NonNullable<Item['file']> }) {
+  return (
+    <p className="file">
+      <a href={`/api/v1/w/${workspaceId}/monitor/files/${file.id}`} download={file.name}>
+        {file.name}
+      </a>{' '}
+      <span className="muted">Saved in your Forge folder: {file.path}</span>
+    </p>
+  )
+}
+
+function SearchBox({ query, onSearch }: { query: string; onSearch: (query: string) => void }) {
+  const [text, setText] = useState('')
+  return (
+    <form
+      className="inline-form"
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSearch(text.trim())
+      }}
+    >
+      <label>
+        Search chats, files and GitHub
+        <input type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} />
+      </label>
+      <button type="submit">Search</button>
+      {query && (
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            setText('')
+            onSearch('')
+          }}
+        >
+          Clear
+        </button>
+      )}
+    </form>
+  )
+}
+
+function Found({ query, sources, ...actions }: { query: string; sources: Source[] } & ItemActions) {
+  const { workspaceId } = actions
+  const found = useQuery({
+    queryKey: [...queryKeys.todayAll(workspaceId), 'search', query],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/v1/w/{workspace_id}/monitor/search', {
+          params: { path: { workspace_id: workspaceId }, query: { q: query } },
+        }),
+      ),
+  })
+  if (found.error) return <ErrorNote error={found.error} />
+  if (!found.data) return <p>Searching…</p>
+  return (
+    <>
+      <p className="muted" role="status">
+        {found.data.length === 0
+          ? `Nothing found for “${query}”.`
+          : `${found.data.length === 200 ? 'The newest 200' : found.data.length} found for “${query}”, from any day.`}
+      </p>
+      {groupByTopic(found.data, sources).map((topic) => (
+        <TopicCard key={topic.key} topic={topic} withDay {...actions} />
+      ))}
+    </>
   )
 }
 
@@ -333,11 +496,13 @@ function Quote({ text }: { text: string }) {
 function Watching({
   workspaceId,
   github,
+  chats,
   sources,
   onChange,
 }: {
   workspaceId: string
   github: GitHubState
+  chats: Schemas['TodayRead']['chats']
   sources: Source[]
   onChange: () => Promise<void>
 }) {
@@ -374,14 +539,26 @@ function Watching({
   return (
     <section className="panel" aria-labelledby="watching">
       <h2 id="watching">Watching</h2>
-      <ul className="list" aria-label="Watched repos">
+      <ul className="list" aria-label="Watched repos and chats">
         {sources.map((s) => (
           <li key={s.id}>
             <strong>{s.name}</strong>
-            <SourceStatus source={s} ready={github === 'ready'} />
+            {s.kind === 'whatsapp' ? (
+              <p className="muted">
+                WhatsApp chat. {s.checked_until && `Imported up to ${clock(s.checked_until, true)}.`}
+                {s.last_error && ` ${s.last_error}`}
+              </p>
+            ) : (
+              <SourceStatus source={s} ready={github === 'ready'} />
+            )}
             {stopping === s.id ? (
-              <div role="group" aria-label={`Stop watching ${s.name}?`}>
-                <p>This also deletes its activity here and the checklist lines made from it. GitHub is not changed.</p>
+              <div role="group" aria-label={`Remove ${s.name}?`}>
+                <p>
+                  This also deletes its activity here and the checklist lines made from it
+                  {s.kind === 'whatsapp'
+                    ? ', and the files FORGE saved from it in your Forge folder. WhatsApp is not changed.'
+                    : '. GitHub is not changed.'}
+                </p>
                 <button type="button" className="danger" disabled={stop.isPending} onClick={() => stop.mutate(s.id)}>
                   Stop and delete
                 </button>{' '}
@@ -391,11 +568,18 @@ function Watching({
               </div>
             ) : (
               <p>
-                <button type="button" className="quiet" disabled={github !== 'ready' || check.isPending} onClick={() => check.mutate(s.id)}>
-                  Check now
-                </button>{' '}
+                {s.kind === 'github' && (
+                  <button
+                    type="button"
+                    className="quiet"
+                    disabled={github !== 'ready' || check.isPending}
+                    onClick={() => check.mutate(s.id)}
+                  >
+                    Check now
+                  </button>
+                )}{' '}
                 <button type="button" className="quiet" onClick={() => setStopping(s.id)}>
-                  Stop watching
+                  {s.kind === 'whatsapp' ? 'Delete chat' : 'Stop watching'}
                 </button>
               </p>
             )}
@@ -426,6 +610,7 @@ function Watching({
       {error && <ErrorNote error={error} />}
       <Setup github={github} />
       <p className="muted">FORGE only reads from GitHub, about every 5 minutes. It never changes anything there.</p>
+      <AddChat workspaceId={workspaceId} chats={chats} sources={sources} onChange={onChange} />
     </section>
   )
 }

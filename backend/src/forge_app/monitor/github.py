@@ -222,7 +222,12 @@ class _Look:
 
     def _pull(self, row: dict[str, Any]) -> None:
         number, title = row["number"], str(row.get("title") or "")
-        shared = {"kind": "pull", "title": title, "url": _link(row), "topic": f"#{number}"}
+        shared: dict[str, Any] = {
+            "kind": "pull",
+            "title": title,
+            "url": _link(row),
+            "topic": f"#{number}",
+        }
         author, body = _login(row.get("user")), str(row.get("body") or "")
         if when := self._recent(row.get("created_at")):
             named = self._mentions_me(body, author)
@@ -270,7 +275,12 @@ class _Look:
 
     def _issue(self, row: dict[str, Any]) -> None:
         number, title = row["number"], str(row.get("title") or "")
-        shared = {"kind": "issue", "title": title, "url": _link(row), "topic": f"#{number}"}
+        shared: dict[str, Any] = {
+            "kind": "issue",
+            "title": title,
+            "url": _link(row),
+            "topic": f"#{number}",
+        }
         author, body = _login(row.get("user")), str(row.get("body") or "")
         if when := self._recent(row.get("created_at")):
             named = self._mentions_me(body, author)

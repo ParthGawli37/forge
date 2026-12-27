@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,7 +23,7 @@ from forge_core.db import Base
 
 
 class WatchSource(Base):
-    """Something FORGE watches, e.g. one GitHub repository."""
+    """Something FORGE watches: a GitHub repository or a WhatsApp chat."""
 
     __tablename__ = "core_watch_sources"
     __table_args__ = (
@@ -35,6 +37,8 @@ class WatchSource(Base):
     workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(20))
     name: Mapped[str] = mapped_column(String(200))
+    # Chats only: the user's own names there, separated by commas.
+    me: Mapped[str] = mapped_column(String(200), default="", server_default="")
     status: Mapped[str] = mapped_column(String(10), default="waiting", server_default="waiting")
     last_error: Mapped[str | None] = mapped_column(String(300))
     # Everything up to this moment has been read, so the next check catches up from here.
@@ -60,14 +64,16 @@ class WatchItem(Base):
             ["core_watch_sources.workspace_id", "core_watch_sources.id"],
             ondelete="CASCADE",
         ),
+        CheckConstraint("review IN ('', 'open', 'kept', 'dismissed')", name="review"),
         Index("ix_core_watch_items_time", "workspace_id", "occurred_at"),
+        Index("ix_core_watch_items_open", "workspace_id", postgresql_where=text("review = 'open'")),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     workspace_id: Mapped[uuid.UUID]
     source_id: Mapped[uuid.UUID]
     external_id: Mapped[str] = mapped_column(String(200))
-    kind: Mapped[str] = mapped_column(String(20))  # commit, pull, issue, comment, review
+    kind: Mapped[str] = mapped_column(String(20))  # commit, pull, issue, comment, review, message
     action: Mapped[str] = mapped_column(String(30))  # opened, merged, pushed, ...
     title: Mapped[str] = mapped_column(String(300))
     body: Mapped[str] = mapped_column(Text, default="", server_default="")
@@ -77,7 +83,33 @@ class WatchItem(Base):
     topic: Mapped[str] = mapped_column(String(100), default="", server_default="")
     # Why it needs the user, in a few words; empty when it doesn't.
     reason: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # Set when FORGE wasn't sure it needs the user: open until they keep or dismiss it.
+    review: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class WatchFile(Base):
+    """A file sent in a chat. The bytes are in the FORGE folder; ``text`` makes it searchable."""
+
+    __tablename__ = "core_watch_files"
+    __table_args__ = (
+        UniqueConstraint("item_id"),
+        ForeignKeyConstraint(
+            ["workspace_id", "item_id"],
+            ["core_watch_items.workspace_id", "core_watch_items.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_core_watch_files_workspace", "workspace_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    item_id: Mapped[uuid.UUID]
+    name: Mapped[str] = mapped_column(String(200))
+    path: Mapped[str] = mapped_column(String(500))  # inside the FORGE folder, with "/"
+    size: Mapped[int] = mapped_column(BigInteger)
+    text: Mapped[str] = mapped_column(Text, default="", server_default="")
 
 
 class ChecklistItem(Base):

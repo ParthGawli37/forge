@@ -711,6 +711,42 @@
         "title": "Body_commit_import_api_v1_w__workspace_id__projects__project_id__imports_post",
         "type": "object"
       },
+      "Body_import_chat_api_v1_w__workspace_id__monitor_chats_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "description": "WhatsApp's own chat export, .zip or .txt",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "me": {
+            "description": "Your names in the chat, with commas",
+            "maxLength": 200,
+            "title": "Me",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA name, such as Asia/Kolkata",
+            "maxLength": 64,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "me",
+          "timezone"
+        ],
+        "title": "Body_import_chat_api_v1_w__workspace_id__monitor_chats_post",
+        "type": "object"
+      },
       "Body_import_forge_agent_api_v1_w__workspace_id__projects__project_id__imports_forge_agent_post": {
         "properties": {
           "build_label": {
@@ -2188,6 +2224,35 @@
         "title": "ExchangeRead",
         "type": "object"
       },
+      "FileRead": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "path",
+          "size"
+        ],
+        "title": "FileRead",
+        "type": "object"
+      },
       "FlakinessRead": {
         "properties": {
           "analysed": {
@@ -2678,67 +2743,6 @@
         "title": "ImportPreviewRead",
         "type": "object"
       },
-      "ImportRead": {
-        "properties": {
-          "already_proposed": {
-            "title": "Already Proposed",
-            "type": "integer"
-          },
-          "counts": {
-            "$ref": "#/components/schemas/ImportCounts"
-          },
-          "created": {
-            "title": "Created",
-            "type": "boolean"
-          },
-          "drafts_created": {
-            "title": "Drafts Created",
-            "type": "integer"
-          },
-          "failure_groups": {
-            "title": "Failure Groups",
-            "type": "integer"
-          },
-          "flaky": {
-            "title": "Flaky",
-            "type": "integer"
-          },
-          "over_cap": {
-            "title": "Over Cap",
-            "type": "integer"
-          },
-          "run_name": {
-            "title": "Run Name",
-            "type": "string"
-          },
-          "test_run_id": {
-            "format": "uuid",
-            "title": "Test Run Id",
-            "type": "string"
-          },
-          "warnings": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Warnings",
-            "type": "array"
-          }
-        },
-        "required": [
-          "test_run_id",
-          "run_name",
-          "created",
-          "counts",
-          "flaky",
-          "failure_groups",
-          "drafts_created",
-          "already_proposed",
-          "over_cap",
-          "warnings"
-        ],
-        "title": "ImportRead",
-        "type": "object"
-      },
       "ImportResultRead": {
         "properties": {
           "created": {
@@ -2825,6 +2829,28 @@
             "title": "Body",
             "type": "string"
           },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2872,6 +2898,7 @@
           "url",
           "topic",
           "reason",
+          "due_at",
           "occurred_at"
         ],
         "title": "ItemRead",
@@ -4832,6 +4859,10 @@
             ],
             "title": "Last Error"
           },
+          "me": {
+            "title": "Me",
+            "type": "string"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -4851,6 +4882,7 @@
           "id",
           "kind",
           "name",
+          "me",
           "status",
           "last_error",
           "checked_until"
@@ -5838,6 +5870,15 @@
       },
       "TodayRead": {
         "properties": {
+          "chats": {
+            "enum": [
+              "ready",
+              "needs_local_mode",
+              "needs_folder"
+            ],
+            "title": "Chats",
+            "type": "string"
+          },
           "checklist": {
             "items": {
               "$ref": "#/components/schemas/LineRead"
@@ -5872,12 +5913,26 @@
           "total_items": {
             "title": "Total Items",
             "type": "integer"
+          },
+          "total_unsure": {
+            "title": "Total Unsure",
+            "type": "integer"
+          },
+          "unsure": {
+            "items": {
+              "$ref": "#/components/schemas/ItemRead"
+            },
+            "title": "Unsure",
+            "type": "array"
           }
         },
         "required": [
           "github",
+          "chats",
           "sources",
           "checklist",
+          "unsure",
+          "total_unsure",
           "items",
           "total_items"
         ],
@@ -6483,6 +6538,67 @@
         "title": "WorkspaceUpdate",
         "type": "object"
       },
+      "forge_app__api__playwright__ImportRead": {
+        "properties": {
+          "already_proposed": {
+            "title": "Already Proposed",
+            "type": "integer"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "drafts_created": {
+            "title": "Drafts Created",
+            "type": "integer"
+          },
+          "failure_groups": {
+            "title": "Failure Groups",
+            "type": "integer"
+          },
+          "flaky": {
+            "title": "Flaky",
+            "type": "integer"
+          },
+          "over_cap": {
+            "title": "Over Cap",
+            "type": "integer"
+          },
+          "run_name": {
+            "title": "Run Name",
+            "type": "string"
+          },
+          "test_run_id": {
+            "format": "uuid",
+            "title": "Test Run Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "test_run_id",
+          "run_name",
+          "created",
+          "counts",
+          "flaky",
+          "failure_groups",
+          "drafts_created",
+          "already_proposed",
+          "over_cap",
+          "warnings"
+        ],
+        "title": "ImportRead",
+        "type": "object"
+      },
       "forge_app__api__test_runs__StepRead": {
         "properties": {
           "action": {
@@ -6504,6 +6620,46 @@
           "expected"
         ],
         "title": "StepRead",
+        "type": "object"
+      },
+      "forge_app__monitor__router__ImportRead": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "known": {
+            "title": "Known",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceRead"
+          },
+          "too_old": {
+            "title": "Too Old",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source",
+          "added",
+          "known",
+          "too_old",
+          "files",
+          "notes"
+        ],
+        "title": "ImportRead",
         "type": "object"
       },
       "forge_app__runtime__StepRead": {
@@ -10165,6 +10321,59 @@
         ]
       }
     },
+    "/api/v1/w/{workspace_id}/monitor/chats": {
+      "post": {
+        "operationId": "import_chat_api_v1_w__workspace_id__monitor_chats_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_chat_api_v1_w__workspace_id__monitor_chats_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/forge_app__monitor__router__ImportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Chat",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
     "/api/v1/w/{workspace_id}/monitor/checklist": {
       "post": {
         "operationId": "add_line_api_v1_w__workspace_id__monitor_checklist_post",
@@ -10320,6 +10529,156 @@
           }
         },
         "summary": "Tick",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/files/{file_id}": {
+      "get": {
+        "operationId": "open_file_api_v1_w__workspace_id__monitor_files__file_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open File",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/items/{item_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_api_v1_w__workspace_id__monitor_items__item_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/search": {
+      "get": {
+        "operationId": "search_api_v1_w__workspace_id__monitor_search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ItemRead"
+                  },
+                  "title": "Response Search Api V1 W  Workspace Id  Monitor Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Search",
         "tags": [
           "monitor"
         ]
@@ -11622,7 +11981,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRead"
+                  "$ref": "#/components/schemas/forge_app__api__playwright__ImportRead"
                 }
               }
             },
@@ -11632,7 +11991,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRead"
+                  "$ref": "#/components/schemas/forge_app__api__playwright__ImportRead"
                 }
               }
             },
@@ -11696,7 +12055,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRead"
+                  "$ref": "#/components/schemas/forge_app__api__playwright__ImportRead"
                 }
               }
             },
@@ -11706,7 +12065,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRead"
+                  "$ref": "#/components/schemas/forge_app__api__playwright__ImportRead"
                 }
               }
             },
@@ -11834,7 +12193,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRead"
+                  "$ref": "#/components/schemas/forge_app__api__playwright__ImportRead"
                 }
               }
             },
@@ -11844,7 +12203,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportRead"
+                  "$ref": "#/components/schemas/forge_app__api__playwright__ImportRead"
                 }
               }
             },

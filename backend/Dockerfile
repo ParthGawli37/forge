@@ -38,6 +38,8 @@ ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     ENVIRONMENT=production \
     FORWARDED_ALLOW_IPS=127.0.0.1
+# Files from imported chats; compose mounts the user's FORGE folder here.
+RUN mkdir /files && chown forge /files
 USER forge
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

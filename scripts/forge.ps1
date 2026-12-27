@@ -131,9 +131,21 @@ function Get-Url {
     return "http://localhost:$port"
 }
 
+# Files from imported chats go to Forge inside this user's Downloads folder, wherever that is.
+function Initialize-FilesFolder {
+    if (Get-Setting "FORGE_FILES_PATH") { return }
+    $downloads = $null
+    try { $downloads = (New-Object -ComObject Shell.Application).Namespace("shell:Downloads").Self.Path } catch { }
+    if (-not $downloads) { $downloads = Join-Path $HOME "Downloads" }
+    $folder = Join-Path $downloads "Forge"
+    New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    $env:FORGE_FILES_PATH = $folder
+}
+
 function Start-Forge([switch]$Build) {
     Start-Docker
     Initialize-EnvFile
+    Initialize-FilesFolder
     Assert-LoopbackOnly
     $images = & docker images -q forge-api:latest
     $upArgs = @("up", "-d", "--wait", "--wait-timeout", "300")

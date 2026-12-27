@@ -9,15 +9,21 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
 
 from forge_core.errors import ConflictError, InvalidError, NotFoundError
-from forge_core.monitor.models import ChecklistItem, WatchItem, WatchSource
+from forge_core.monitor.models import ChecklistItem, WatchFile, WatchItem, WatchSource
 
 MAX_SOURCES = 20
 MAX_ITEMS = 500
 MAX_CHECKLIST = 500
 MAX_TITLE = 300
 MAX_BODY = 4000
+MAX_OPEN = 100
+MAX_FOUND = 200
+MAX_FILE_TEXT = 200_000
+# Answers of the same kind before FORGE follows them.
+HABIT = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,12 +40,24 @@ class NewItem:
     reason: str = ""
     # The checklist line to add when the item needs the user.
     todo: str = ""
+    due_at: datetime | None = None
+    # Ask the user first ("Check these") instead of adding a checklist line.
+    unsure: bool = False
 
 
 @dataclass(frozen=True, slots=True)
 class ChecklistRow:
     line: ChecklistItem
     item: WatchItem | None
+
+
+@dataclass(frozen=True, slots=True)
+class NewFile:
+    external_id: str  # of the item it came with
+    name: str
+    path: str
+    size: int
+    text: str = ""
 
 
 def _text(value: str, limit: int) -> str:
@@ -149,6 +167,8 @@ async def record(
                 url=item.url if len(item.url) <= 500 else "",
                 topic=_text(item.topic, 100),
                 reason=_text(item.reason, 100),
+                review="open" if item.reason and item.unsure else "",
+                due_at=item.due_at,
                 occurred_at=item.occurred_at,
             )
             .on_conflict_do_nothing(index_elements=["source_id", "external_id"])
@@ -157,17 +177,19 @@ async def record(
         if item_id is None:
             continue
         added += 1
-        if item.reason:
+        if item.reason and not item.unsure:
             db.add(
                 ChecklistItem(
                     workspace_id=workspace_id,
                     watch_item_id=item_id,
                     title=_text(item.todo or item.title, MAX_TITLE),
+                    due_at=item.due_at,
                 )
             )
     source.status = "partial" if note else "ok"
     source.last_error = _text(note, 300) if note else None
-    source.checked_until = checked_until
+    if source.checked_until is None or checked_until > source.checked_until:
+        source.checked_until = checked_until  # an older export doesn't move it back
     await db.commit()
     return added
 
@@ -206,6 +228,175 @@ async def list_items(
     return list(rows), int(total or 0)
 
 
+async def list_open(db: AsyncSession, workspace_id: uuid.UUID) -> tuple[list[WatchItem], int]:
+    """What FORGE wasn't sure about and the user hasn't answered, newest first; and how many."""
+    where = (WatchItem.workspace_id == workspace_id, WatchItem.review == "open")
+    total = await db.scalar(select(func.count()).select_from(WatchItem).where(*where))
+    rows = await db.scalars(
+        select(WatchItem)
+        .where(*where)
+        .order_by(WatchItem.occurred_at.desc(), WatchItem.id)
+        .limit(MAX_OPEN)
+    )
+    return list(rows), int(total or 0)
+
+
+async def dismiss(db: AsyncSession, workspace_id: uuid.UUID, item_id: uuid.UUID) -> None:
+    item = await _item(db, workspace_id, item_id)
+    if item.review == "open":
+        item.review = "dismissed"
+        await db.commit()
+
+
+async def habits(
+    db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID
+) -> dict[tuple[str, str], bool]:
+    """How the user always answers a kind of unsure item: (author, reason) -> kept or not."""
+    rows = await db.execute(
+        select(
+            WatchItem.author,
+            WatchItem.reason,
+            func.count().filter(WatchItem.review == "kept"),
+            func.count().filter(WatchItem.review == "dismissed"),
+        )
+        .where(
+            WatchItem.workspace_id == workspace_id,
+            WatchItem.source_id == source_id,
+            WatchItem.review.in_(("kept", "dismissed")),
+        )
+        .group_by(WatchItem.author, WatchItem.reason)
+    )
+    return {
+        (author, reason): kept > 0
+        for author, reason, kept, dismissed in rows
+        if min(kept, dismissed) == 0 and max(kept, dismissed) >= HABIT
+    }
+
+
+async def search(db: AsyncSession, workspace_id: uuid.UUID, query: str) -> list[WatchItem]:
+    """Items of any age holding every word, in their text, sender, topic or attached file."""
+    words = query.replace("\x00", "").split()[:10]
+    if not words:
+        raise InvalidError("Write what to look for.")
+    where = [WatchItem.workspace_id == workspace_id]
+    for word in words:
+        fields = (
+            WatchItem.title,
+            WatchItem.body,
+            WatchItem.author,
+            WatchItem.topic,
+            WatchFile.name,
+            WatchFile.text,
+        )
+        where.append(or_(*(f.icontains(word, autoescape=True) for f in fields)))
+    rows = await db.scalars(
+        select(WatchItem)
+        .outerjoin(WatchFile, WatchFile.item_id == WatchItem.id)
+        .where(*where)
+        .order_by(WatchItem.occurred_at.desc(), WatchItem.id)
+        .limit(MAX_FOUND)
+    )
+    return list(rows)
+
+
+# ---- chats and their files ------------------------------------------------------------------
+
+
+async def get_chat(
+    db: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, name: str, me: str
+) -> WatchSource:
+    """The chat with this name, added when it is new."""
+    source = await db.scalar(
+        select(WatchSource).where(
+            WatchSource.workspace_id == workspace_id,
+            WatchSource.kind == "whatsapp",
+            WatchSource.name == name,
+        )
+    )
+    if source is None:
+        source = await add_source(db, workspace_id, user_id, "whatsapp", name)
+    if source.me != me:
+        source.me = me
+        await db.commit()
+    return source
+
+
+async def known_items(
+    db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID
+) -> dict[str, bool]:
+    """External id of every stored item of a source -> whether its file is saved."""
+    rows = await db.execute(
+        select(WatchItem.external_id, WatchFile.id)
+        .outerjoin(WatchFile, WatchFile.item_id == WatchItem.id)
+        .where(WatchItem.workspace_id == workspace_id, WatchItem.source_id == source_id)
+    )
+    return {external_id: file_id is not None for external_id, file_id in rows}
+
+
+async def add_files(
+    db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID, files: Sequence[NewFile]
+) -> list[str]:
+    """Attach saved files to their items. Returns the paths that were not needed after all."""
+    unused = []
+    for file in files:
+        item_id = await db.scalar(
+            select(WatchItem.id).where(
+                WatchItem.workspace_id == workspace_id,
+                WatchItem.source_id == source_id,
+                WatchItem.external_id == file.external_id,
+            )
+        )
+        added = item_id and await db.scalar(
+            insert(WatchFile)
+            .values(
+                id=uuid.uuid4(),
+                workspace_id=workspace_id,
+                item_id=item_id,
+                name=_text(file.name, 200),
+                path=file.path,
+                size=file.size,
+                text=_text(file.text, MAX_FILE_TEXT),
+            )
+            .on_conflict_do_nothing(index_elements=["item_id"])
+            .returning(WatchFile.id)
+        )
+        if not added:
+            unused.append(file.path)
+    await db.commit()
+    return unused
+
+
+async def files_of(
+    db: AsyncSession, workspace_id: uuid.UUID, item_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, WatchFile]:
+    rows = await db.scalars(
+        select(WatchFile)
+        .options(defer(WatchFile.text))
+        .where(WatchFile.workspace_id == workspace_id, WatchFile.item_id.in_(item_ids))
+    )
+    return {file.item_id: file for file in rows}
+
+
+async def get_file(db: AsyncSession, workspace_id: uuid.UUID, file_id: uuid.UUID) -> WatchFile:
+    file = await db.scalar(
+        select(WatchFile)
+        .options(defer(WatchFile.text))
+        .where(WatchFile.workspace_id == workspace_id, WatchFile.id == file_id)
+    )
+    if file is None:
+        raise NotFoundError("That file doesn't exist.")
+    return file
+
+
+async def file_paths(db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID) -> list[str]:
+    rows = await db.scalars(
+        select(WatchFile.path)
+        .join(WatchItem, WatchItem.id == WatchFile.item_id)
+        .where(WatchItem.workspace_id == workspace_id, WatchItem.source_id == source_id)
+    )
+    return list(rows)
+
+
 # ---- the checklist --------------------------------------------------------------------------
 
 
@@ -241,13 +432,10 @@ async def add_line(
 ) -> ChecklistRow:
     item = None
     if watch_item_id is not None:
-        item = await db.scalar(
-            select(WatchItem).where(
-                WatchItem.workspace_id == workspace_id, WatchItem.id == watch_item_id
-            )
-        )
-        if item is None:
-            raise NotFoundError("That item doesn't exist any more.")
+        item = await _item(db, workspace_id, watch_item_id)
+        due_at = due_at or item.due_at
+        if item.review:
+            item.review = "kept"
     line = ChecklistItem(
         workspace_id=workspace_id, watch_item_id=watch_item_id, title=_title(title), due_at=due_at
     )
@@ -259,6 +447,15 @@ async def add_line(
         raise ConflictError("That is already on your checklist.") from None
     await db.refresh(line)
     return ChecklistRow(line, item)
+
+
+async def _item(db: AsyncSession, workspace_id: uuid.UUID, item_id: uuid.UUID) -> WatchItem:
+    item = await db.scalar(
+        select(WatchItem).where(WatchItem.workspace_id == workspace_id, WatchItem.id == item_id)
+    )
+    if item is None:
+        raise NotFoundError("That item doesn't exist any more.")
+    return item
 
 
 async def _line(
