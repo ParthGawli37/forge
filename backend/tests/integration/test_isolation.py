@@ -20,6 +20,7 @@ from tests.integration.helpers import Actor, drain_runs, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
+DAY = "since=2026-12-05T00:00:00Z&until=2026-12-06T00:00:00Z"
 W = "/api/v1/w/{workspace_id}"
 CASE_BODY = {"title": "Stolen", "steps": [{"action": "x"}]}
 # A real upload, so file routes get past body validation and reach the workspace checks.
@@ -66,6 +67,13 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/runs/{{run_id}}/cancel", None),
     ("POST", f"{W}/runs/{{run_id}}/retry", None),
     ("GET", f"{W}/runs/{{run_id}}/events", None),
+    ("GET", f"{W}/monitor?{DAY}", None),
+    ("POST", f"{W}/monitor/sources", {"repo": "acme/stolen"}),
+    ("POST", f"{W}/monitor/sources/{{source_id}}/check", None),
+    ("DELETE", f"{W}/monitor/sources/{{source_id}}", None),
+    ("POST", f"{W}/monitor/checklist", {"title": "Stolen"}),
+    ("PATCH", f"{W}/monitor/checklist/{{line_id}}", {"done": True}),
+    ("DELETE", f"{W}/monitor/checklist/{{line_id}}", None),
     ("GET", f"{W}/activity", None),
     ("GET", f"{W}/activity/summary", None),
     ("GET", f"{W}/progress", None),
@@ -138,6 +146,9 @@ _WORKSPACE_ONLY = {
     f"{W}/preferences/{{pref_key}}",
     f"{W}/runs/tasks",
     f"{W}/runs",
+    f"{W}/monitor?{DAY}",
+    f"{W}/monitor/sources",
+    f"{W}/monitor/checklist",
     f"{W}/activity",
     f"{W}/activity/summary",
     f"{W}/progress",
@@ -170,6 +181,8 @@ class World:
     actor_id: str
     token_id: str
     document_id: str
+    source_id: str
+    line_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -189,6 +202,8 @@ class World:
             "actor_id": self.actor_id,
             "token_id": self.token_id,
             "document_id": self.document_id,
+            "source_id": self.source_id,
+            "line_id": self.line_id,
             "number": "1",
         }
 
@@ -254,6 +269,10 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         files={"file": ("checkout.md", b"# Checkout\nCards are charged once.\n", "text/markdown")},
     )
     assert document.status_code == 201, document.text
+    source = await alice.client.post(f"{ws}/monitor/sources", json={"repo": "acme/shop"})
+    assert source.status_code == 201, source.text
+    line = await alice.client.post(f"{ws}/monitor/checklist", json={"title": "Retest login"})
+    assert line.status_code == 201, line.text
     yield World(
         alice,
         bob,
@@ -270,6 +289,8 @@ async def world(app: FastAPI) -> AsyncIterator[World]:
         actor.json()["id"],
         token.json()["id"],
         document.json()["id"],
+        source.json()["id"],
+        line.json()["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -295,6 +316,9 @@ async def _alice_data_unchanged(world: World) -> None:
     run = (await alice.client.get(f"{ws}/runs/{world.run_id}")).json()
     assert run["status"] == "awaiting_approval"
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
+    page = (await alice.client.get(f"{ws}/monitor?{DAY}")).json()
+    assert [s["name"] for s in page["sources"]] == ["acme/shop"]
+    assert [(c["title"], c["done_at"]) for c in page["checklist"]] == [("Retest login", None)]
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]
     kinds = {e["kind"] for e in (await alice.client.get(f"{ws}/activity")).json()}
@@ -401,7 +425,7 @@ async def test_unknown_workspace_id_is_404_not_500(world: World) -> None:
 
 
 def test_every_workspace_route_has_an_isolation_case(unit_app: FastAPI) -> None:
-    covered = {(method, template) for method, template, _ in ISOLATION_CASES}
+    covered = {(method, template.partition("?")[0]) for method, template, _ in ISOLATION_CASES}
     missing = []
     for route in unit_app.routes:
         if isinstance(route, APIRoute) and "/w/{workspace_id}" in route.path:

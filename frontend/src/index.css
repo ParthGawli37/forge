@@ -733,3 +733,19 @@ pre.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
 .agent-bar .dot.on { background: var(--lime); box-shadow: 0 0 8px var(--lime); }
 .connect-box { padding: 0.8rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel-solid); }
 .connect-box pre { white-space: pre-wrap; word-break: break-all; }
+
+/* ---- Today ---- */
+.today-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.today-grid > div { display: grid; gap: 1rem; min-width: 0; }
+@media (min-width: 1024px) { .today-grid { grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr); } }
+.checklist .choice { display: flex; gap: 0.6rem; align-items: center; min-height: var(--tap); cursor: pointer; }
+.checklist .choice input { width: 1.4rem; height: var(--tap); min-height: 0; flex: none; }
+.checklist li > p { margin: 0 0 0 2rem; }
+.checklist .done .choice span { text-decoration: line-through; color: var(--muted); }
+.topic { border-top: 1px solid var(--line); padding-top: 0.75rem; margin-top: 0.75rem; }
+.topic h3 { margin: 0; font-size: 1rem; }
+.topic h3 .muted { font-weight: 400; font-size: 0.85rem; }
+.today blockquote { margin: 0.3rem 0; padding: 0.3rem 0.8rem; border-left: 3px solid var(--line-strong); white-space: pre-wrap; }
+.today .quiet { background: none; border: 0; box-shadow: none; color: var(--cyan); padding: 0 0.25rem; text-decoration: underline; text-underline-offset: 3px; }
+.today .inline-form label { flex: 1 1 12rem; min-width: 0; }
+.today .inline-form input { width: 100%; flex: 0 0 auto; }

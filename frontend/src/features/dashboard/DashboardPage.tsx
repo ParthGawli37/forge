@@ -9,6 +9,7 @@ import { useShell } from '../workspaces/shellContext'
 import { useMe } from '../auth/useMe'
 import { ProjectsPanel } from '../projects/ProjectsPage'
 import { QuickStart } from '../quickstart/QuickStart'
+import { greeting } from './greeting'
 import { Kpi } from './Kpi'
 import { ReadinessRing } from './ReadinessRing'
 import { generateInsights } from './insights'
@@ -19,11 +20,6 @@ import { useAchievements } from './useAchievements'
 import { useProgress } from '../activity/useProgress'
 import { useWorkspaceStats } from './useWorkspaceStats'
 
-
-function greeting(now = new Date()) {
-  const h = now.getHours()
-  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
-}
 
 function heroLine(ready: number, draft: number) {
   if (ready + draft === 0) return 'Your quality mission starts with one test case.'

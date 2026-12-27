@@ -31,6 +31,8 @@ from forge_app.connect import router as connect_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
 from forge_app.mcp_server import MCP_PATH, build_mcp
+from forge_app.monitor.poller import GitHubPoller
+from forge_app.monitor.router import router as monitor_router
 from forge_app.platform import health
 from forge_app.platform.actors.external import router as external_router
 from forge_app.platform.actors.router import router as actors_router
@@ -64,12 +66,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.knowledge_sync_on_startup:
             await sync_knowledge(app.state.sessionmaker)
         worker = app.state.run_worker
+        poller = app.state.github_poller
         if settings.run_worker_enabled:
             worker.start()
+            poller.start()
         try:
             async with app.state.mcp.run():
                 yield
         finally:
+            await poller.stop()
             await worker.stop()
             await engine.dispose()
 
@@ -89,6 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.assistant = build_engine()
     app.state.planner = build_planner()
     app.state.run_worker = build_worker(app.state, app.state.planner)
+    app.state.github_poller = GitHubPoller(app.state)
     app.state.capabilities = build_registry()
     app.state.mcp = build_mcp(app, app.state.capabilities)
     app.state.agent_hub = AgentHub(link_secret(settings))
@@ -119,6 +125,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(knowledge_router, prefix=API_PREFIX)
     app.include_router(techniques_router, prefix=API_PREFIX)
     app.include_router(runs_router, prefix=API_PREFIX)
+    app.include_router(monitor_router, prefix=API_PREFIX)
     app.include_router(activity_router, prefix=API_PREFIX)
     app.include_router(transfer_router, prefix=API_PREFIX)
     app.include_router(test_runs_router, prefix=API_PREFIX)

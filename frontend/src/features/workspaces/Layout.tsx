@@ -115,6 +115,9 @@ export function AppLayout() {
             </select>
           </label>
           <NavLink to={base} end className={navClass}>
+            <Icon name="check" /> Today
+          </NavLink>
+          <NavLink to={`${base}/dashboard`} className={navClass}>
             <Icon name="dashboard" /> Mission control
           </NavLink>
           <NavLink to={`${base}/projects`} className={navClass}>

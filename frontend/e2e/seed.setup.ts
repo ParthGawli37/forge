@@ -39,6 +39,11 @@ setup('seed an account with sample data', async ({ page, baseURL }) => {
     })
     caseId ||= created.id
   }
+  await post('/monitor/sources', { repo: 'a-company-with-a-long-name/its-very-long-repository-name-for-wrapping' })
+  await post('/monitor/checklist', {
+    title: 'Retest the saved-card payment on staging and reply to the release thread before the evening call',
+    due_at: '2026-01-01T09:00:00Z',
+  })
   const conversation = await post('/conversations')
   for (const text of ['hi', 'list my projects', 'remember something', 'I prefer BDD']) {
     await post(`/conversations/${conversation.id}/messages`, { text })

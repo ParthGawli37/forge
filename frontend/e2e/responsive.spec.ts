@@ -65,6 +65,7 @@ async function expectNavigation(page: Page) {
 type Data = ReturnType<typeof data>
 const heading = (name: string) => (page: Page) => page.getByRole('heading', { name, exact: true })
 const PAGES = [
+  { name: 'today', path: (d: Data) => `/w/${d.ws}`, ready: heading('Needs you') },
   { name: 'mission control', path: (d: Data) => `/w/${d.ws}/dashboard`, ready: heading('Projects') },
   { name: 'projects', path: (d: Data) => `/w/${d.ws}/projects`, ready: heading('Projects') },
   { name: 'project', path: (d: Data) => `/w/${d.ws}/projects/${d.projectId}`, ready: heading('Test cases') },

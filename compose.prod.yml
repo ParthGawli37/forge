@@ -49,6 +49,7 @@ services:
       ENVIRONMENT: production
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      GITHUB_WATCH_TOKEN: ${GITHUB_WATCH_TOKEN:-}
       AGENT_LINK_SECRET: ${AGENT_LINK_SECRET:-}
       # Sign-in methods (ADR 0030, docs/DEPLOYMENT_GUIDE.md "Sign in with Google").
       PASSWORD_AUTH_ENABLED: ${PASSWORD_AUTH_ENABLED:-true}

@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # random per start (re-pair after a restart).
     agent_link_secret: SecretStr | None = None
 
+    # A fine-grained GitHub token with read-only access to the repositories FORGE watches (the
+    # Today page). Used only in LOCAL_MODE, because it is the owner's own token.
+    github_watch_token: SecretStr | None = None
+
     @field_validator("database_url", "migration_database_url")
     @classmethod
     def _require_asyncpg(cls, value: str | None) -> str | None:

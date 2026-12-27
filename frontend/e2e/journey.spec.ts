@@ -10,6 +10,8 @@ async function register(page: Page, name: string) {
   await page.getByLabel('Email').fill(uniqueEmail(name.toLowerCase()))
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: /create account/i }).click()
+  await expect(page.getByRole('heading', { name: 'Needs you' })).toBeVisible()
+  await page.getByRole('link', { name: 'Mission control' }).click()
   await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
 }
 
@@ -428,5 +430,27 @@ test('a fresher practises in the Learning Lab, learns from feedback, and passes 
 
   await page.getByRole('link', { name: '← Learning Lab' }).click()
   await expect(page.getByRole('heading', { name: 'Your skills: 1 of 6 missions passed' })).toBeVisible()
+  expect(problems).toEqual([])
+})
+
+test('the owner keeps a checklist and chooses a repo to watch on the Today page', async ({ page }) => {
+  const problems = watchForErrors(page)
+  await register(page, 'Mira')
+  await page.getByRole('link', { name: 'Today' }).click()
+  await page.getByLabel('Add to checklist').fill('Retest login on staging')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  const line = page.getByRole('checkbox', { name: 'Retest login on staging' })
+  await line.click()
+  await page.getByText('Done (1)').click()
+  await expect(line).toBeChecked()
+
+  await page.getByLabel('GitHub repo link').fill('https://github.com/acme/shop')
+  await page.getByRole('button', { name: 'Watch', exact: true }).click()
+  await expect(page.getByRole('list', { name: 'Watched repos' })).toContainText('acme/shop')
+  // The test server is not in local mode, so FORGE says why it checks nothing.
+  await expect(page.getByText('only when it runs on your own computer')).toBeVisible()
+  await page.getByRole('button', { name: 'Stop watching' }).click()
+  await page.getByRole('button', { name: 'Stop and delete' }).click()
+  await expect(page.getByText('acme/shop')).toHaveCount(0)
   expect(problems).toEqual([])
 })
