@@ -1,0 +1,103 @@
+"""Monitor tables (prefix ``core_``), workspace-owned and guarded by RLS."""
+
+import uuid
+from datetime import datetime
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column
+
+from forge_core.conversation.models import HOST_USERS, HOST_WORKSPACES
+from forge_core.db import Base
+
+
+class WatchSource(Base):
+    """Something FORGE watches, e.g. one GitHub repository."""
+
+    __tablename__ = "core_watch_sources"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("workspace_id", "kind", "name"),
+        CheckConstraint("status IN ('waiting', 'ok', 'partial', 'error')", name="status"),
+        Index("ix_core_watch_sources_due", "next_check_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))
+    name: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(10), default="waiting", server_default="waiting")
+    last_error: Mapped[str | None] = mapped_column(String(300))
+    # Everything up to this moment has been read, so the next check catches up from here.
+    checked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_check_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey(HOST_USERS, ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class WatchItem(Base):
+    """One thing that happened in a source. Never edited; ``external_id`` makes it unique."""
+
+    __tablename__ = "core_watch_items"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id"),
+        UniqueConstraint("source_id", "external_id"),
+        ForeignKeyConstraint(
+            ["workspace_id", "source_id"],
+            ["core_watch_sources.workspace_id", "core_watch_sources.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_core_watch_items_time", "workspace_id", "occurred_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID]
+    source_id: Mapped[uuid.UUID]
+    external_id: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20))  # commit, pull, issue, comment, review
+    action: Mapped[str] = mapped_column(String(30))  # opened, merged, pushed, ...
+    title: Mapped[str] = mapped_column(String(300))
+    body: Mapped[str] = mapped_column(Text, default="", server_default="")
+    author: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    # What the item is about ("#214"): items with the same topic are shown together.
+    topic: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    # Why it needs the user, in a few words; empty when it doesn't.
+    reason: Mapped[str] = mapped_column(String(100), default="", server_default="")
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ChecklistItem(Base):
+    """A line to tick off, written by the user or made from an item that needs them."""
+
+    __tablename__ = "core_checklist_items"
+    __table_args__ = (
+        UniqueConstraint("watch_item_id"),
+        ForeignKeyConstraint(
+            ["workspace_id", "watch_item_id"],
+            ["core_watch_items.workspace_id", "core_watch_items.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_core_checklist_items_open", "workspace_id", "done_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"))
+    watch_item_id: Mapped[uuid.UUID | None]
+    title: Mapped[str] = mapped_column(String(300))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

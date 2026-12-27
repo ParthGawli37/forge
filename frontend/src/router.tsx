@@ -12,6 +12,7 @@ import { ActivityPage } from './features/activity/ActivityPage'
 import { TransferPage } from './features/transfer/TransferPage'
 import { ComputerPage } from './features/computer/ComputerPage'
 import { ActorsPage } from './features/actors/ActorsPage'
+import { TodayPage } from './features/today/TodayPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { DefectPage, DefectsPage, DraftReviewPage, NewDefectPage } from './features/defects/DefectPages'
 import { LearningPage, MissionPage } from './features/learning/LearningPages'
@@ -29,7 +30,7 @@ export const routes: RouteObject[] = [
     path: '/w/:workspaceId',
     element: <AppLayout />,
     children: [
-      { index: true, element: <DashboardPage /> },
+      { index: true, element: <TodayPage /> },
       { path: 'dashboard', element: <DashboardPage /> },
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'projects/:projectId', element: <ProjectPage /> },

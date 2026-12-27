@@ -57,6 +57,8 @@ export const queryKeys = {
     ['w', workspaceId, 'documents', documentId, 'passages', version] as const,
   documentSearch: (workspaceId: string, projectId: string, q: string) =>
     ['w', workspaceId, 'documents', 'search', projectId, q] as const,
+  todayAll: (workspaceId: string) => ['w', workspaceId, 'today'] as const,
+  today: (workspaceId: string, period: string) => ['w', workspaceId, 'today', period] as const,
   actors: (workspaceId: string) => ['w', workspaceId, 'actors'] as const,
   actorTokens: (workspaceId: string, actorId: string) =>
     ['w', workspaceId, 'actors', actorId, 'tokens'] as const,

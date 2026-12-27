@@ -1,5 +1,6 @@
 /** Small inline icon set (no icon font, no external requests, CSP-safe). Decorative by default. */
 const PATHS = {
+  check: 'M4 4h16v16H4zM8 12l3 3 5-6',
   dashboard: 'M3 13h8V3H3zm10 8h8V11h-8zM3 21h8v-6H3zm10-18v6h8V3z',
   folder: 'M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
   chat: 'M4 5h16v11H8l-4 4z',

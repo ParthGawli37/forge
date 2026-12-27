@@ -9,6 +9,7 @@ it is added to the isolation matrix, which the route meta-test already demands.
 import pytest
 
 from tests.integration.test_isolation import (
+    DAY,
     ISOLATION_CASES,
     W,
     World,
@@ -24,6 +25,14 @@ OWNER_ONLY = {
     ("POST", f"{W}/members"),
     ("PATCH", f"{W}/members/{{owner_id}}"),
     ("DELETE", f"{W}/members/{{owner_id}}"),  # a Member may remove only themselves
+    # The monitor is the Owner's own work feed: Members can't even read it.
+    ("GET", f"{W}/monitor?{DAY}"),
+    ("POST", f"{W}/monitor/sources"),
+    ("POST", f"{W}/monitor/sources/{{source_id}}/check"),
+    ("DELETE", f"{W}/monitor/sources/{{source_id}}"),
+    ("POST", f"{W}/monitor/checklist"),
+    ("PATCH", f"{W}/monitor/checklist/{{line_id}}"),
+    ("DELETE", f"{W}/monitor/checklist/{{line_id}}"),
     # AI actors and their tokens (ADR 0040). Members may only list actors.
     ("POST", f"{W}/actors"),
     ("PATCH", f"{W}/actors/{{actor_id}}"),
