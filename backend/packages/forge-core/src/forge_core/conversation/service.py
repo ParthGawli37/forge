@@ -23,48 +23,19 @@ from forge_core.engine import (
     TurnContext,
     TurnEnv,
 )
-from forge_core.engine.pipeline import FALLBACK_INTENT
 from forge_core.errors import InvalidError, NotFoundError
-from forge_core.providers import ProviderError
 
 MAX_MESSAGE = 4000
 
 # Starts an agent run for a StartRun effect and returns a sentence for the reply.
 type RunStarter = Callable[[str, Mapping[str, object]], Awaitable[str]]
 TITLE_LENGTH = 60
-HISTORY_TURNS = 10
-MODEL_INTENT = "model.answer"
-ANSWERED_BY = "model answered: "
-
-
-@dataclass(frozen=True)
-class ModelAnswer:
-    text: str
-    provider: str  # the connection's label, e.g. "Claude"
-    model: str
-
-
-# Asks the workspace's external model when FORGE's own engine has no answer. Returns None when
-# no model is configured; raises ProviderError when the model fails. History is (role, text).
-type ModelResponder = Callable[[str, Sequence[tuple[str, str]]], Awaitable[ModelAnswer | None]]
 
 
 @dataclass(frozen=True)
 class Exchange:
     user_message: Message
     reply: Message
-
-
-async def _history(
-    db: AsyncSession, workspace_id: uuid.UUID, conversation_id: uuid.UUID
-) -> list[tuple[str, str]]:
-    rows = await db.scalars(
-        select(Message)
-        .where(Message.workspace_id == workspace_id, Message.conversation_id == conversation_id)
-        .order_by(Message.seq.desc())
-        .limit(HISTORY_TURNS * 2)
-    )
-    return [(m.role, m.content) for m in reversed(list(rows))]
 
 
 async def list_conversations(
@@ -180,7 +151,6 @@ async def send_message(
     text: str,
     env: TurnEnv | None = None,
     start_run: RunStarter | None = None,
-    model_responder: ModelResponder | None = None,
 ) -> Exchange:
     text = text.strip()
     if not text:
@@ -222,22 +192,6 @@ async def send_message(
             )
             reply_text = f"{reply_text}\n{note}"
 
-    intent = result.understanding.intent
-    trace = list(result.trace)
-    if intent == FALLBACK_INTENT and model_responder is not None:
-        history = await _history(db, workspace_id, conversation_id)
-        try:
-            answer = await model_responder(text, history)
-        except ProviderError as exc:
-            reply_text = f"{reply_text}\n\n(I also asked the connected model, but it failed: {exc})"
-            trace.append(f"model failed: {str(exc)[:200]}")
-        else:
-            if answer is not None:
-                # Honest attribution: the person sees which external model answered.
-                reply_text = answer.text
-                intent = MODEL_INTENT
-                trace.append(f"{ANSWERED_BY}{answer.provider} ({answer.model})")
-
     last_seq = await db.scalar(
         select(func.coalesce(func.max(Message.seq), 0)).where(
             Message.workspace_id == workspace_id, Message.conversation_id == conversation_id
@@ -257,9 +211,9 @@ async def send_message(
         seq=seq + 2,
         role="assistant",
         content=reply_text,
-        intent=intent,
+        intent=result.understanding.intent,
         confidence=result.understanding.confidence,
-        trace=trace,
+        trace=list(result.trace),
     )
     db.add_all([user_message, reply])
     if seq == 0:

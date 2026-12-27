@@ -47,8 +47,7 @@ export function CommandPalette({
     const go = (to: string) => () => void navigate(to)
     const base = `/w/${workspaceId}`
     const list: Command[] = [
-      { id: 'chat', label: 'Chat', group: 'Go to', icon: 'chat', run: go(base) },
-      { id: 'dash', label: 'Mission control', group: 'Go to', icon: 'dashboard', run: go(`${base}/dashboard`) },
+      { id: 'dash', label: 'Mission control', group: 'Go to', icon: 'dashboard', run: go(base) },
       { id: 'projects', label: 'Projects', group: 'Go to', icon: 'folder', run: go(`${base}/projects`) },
       { id: 'assistant', label: 'Assistant', group: 'Go to', icon: 'chat', run: go(`${base}/assistant`) },
       { id: 'knowledge', label: 'Knowledge base', group: 'Go to', icon: 'book', run: go(`${base}/knowledge`) },

@@ -21,7 +21,7 @@ describe('auth guard', () => {
       route('GET', `/api/v1/w/${WS}/projects`, () => json({ items: [], total: 0, limit: 50, offset: 0 })),
     )
     const { router } = renderAt('/')
-    expect(await screen.findByRole('heading', { name: 'What should we test?' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: /, Ada$/ })).toBeDefined()
     expect(router.state.location.pathname).toBe(`/w/${WS}`)
   })
 
@@ -31,7 +31,7 @@ describe('auth guard', () => {
       route('GET', `/api/v1/w/${WS}/projects`, () => json({ items: [], total: 0, limit: 50, offset: 0 })),
     )
     const { router } = renderAt('/w/99999999-9999-4999-8999-999999999999')
-    await screen.findByRole('heading', { name: 'What should we test?' })
+    await screen.findByRole('heading', { name: /, Ada$/ })
     expect(router.state.location.pathname).toBe(`/w/${WS}`)
   })
 })
@@ -147,7 +147,7 @@ describe('local mode', () => {
     )
     const { router } = renderAt(`/w/${WS}`)
     await waitFor(() => expect(router.state.location.pathname).toBe(`/w/${WS}`))
-    expect(await screen.findByRole('heading', { name: 'What should we test?' })).toBeDefined()
+    expect(await screen.findByRole('heading', { name: /, Ada$/ })).toBeDefined()
     expect(requests.filter((r) => r.method === 'POST' && r.url.endsWith('/auth/local'))).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /Log out/ })).toBeNull()
   })

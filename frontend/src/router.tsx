@@ -1,5 +1,4 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { ChatPage } from './features/chat/ChatPage'
 import { AssistantPage } from './features/assistant/AssistantPage'
 import { AccountPage, LoginPage, RegisterPage } from './features/auth/AuthPages'
 import { DashboardPage } from './features/dashboard/DashboardPage'
@@ -11,7 +10,7 @@ import { ProjectsPage } from './features/projects/ProjectsPage'
 import { RunPage, RunsPage } from './features/runs/RunsPage'
 import { ActivityPage } from './features/activity/ActivityPage'
 import { TransferPage } from './features/transfer/TransferPage'
-import { ModelsRoute } from './features/providers/ModelsRoute'
+import { ComputerPage } from './features/computer/ComputerPage'
 import { ActorsPage } from './features/actors/ActorsPage'
 import { TechniquesPage } from './features/techniques/TechniquesPage'
 import { DefectPage, DefectsPage, DraftReviewPage, NewDefectPage } from './features/defects/DefectPages'
@@ -30,7 +29,7 @@ export const routes: RouteObject[] = [
     path: '/w/:workspaceId',
     element: <AppLayout />,
     children: [
-      { index: true, element: <ChatPage /> },
+      { index: true, element: <DashboardPage /> },
       { path: 'dashboard', element: <DashboardPage /> },
       { path: 'projects', element: <ProjectsPage /> },
       { path: 'projects/:projectId', element: <ProjectPage /> },
@@ -56,7 +55,7 @@ export const routes: RouteObject[] = [
       { path: 'runs', element: <RunsPage /> },
       { path: 'runs/:runId', element: <RunPage /> },
       { path: 'activity', element: <ActivityPage /> },
-      { path: 'models', element: <ModelsRoute /> },
+      { path: 'computer', element: <ComputerPage /> },
       { path: 'actors', element: <ActorsPage /> },
     ],
   },

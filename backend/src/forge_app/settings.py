@@ -60,20 +60,8 @@ class Settings(BaseSettings):
     local_mode: bool = False
     local_owner_name: str = Field(default="Local owner", min_length=1, max_length=100)
 
-    # Model connections (the Models page, BYOK keys, model replies in chat and the assistant).
-    # Off by default: FORGE runs on its own algorithms, and Claude or GPT connect to FORGE as
-    # AI actors instead. The code stays; set MODEL_PROVIDERS_ENABLED=true to use it.
-    model_providers_enabled: bool = False
-
-    # Bring-your-own-key model providers (ADR 0021). Keys are encrypted with this AES-256 key:
-    # urlsafe base64 of 32 random bytes; comma-separate several, newest first, to rotate.
-    # Without it, connections that need no key (Ollama) still work; keys can't be saved.
-    provider_keys_encryption_key: SecretStr | None = None
-    # Allow provider addresses on private networks or this machine (Ollama, LM Studio).
-    # Unset: allowed when ENVIRONMENT=local, refused otherwise.
-    allow_private_provider_urls: bool | None = None
     # Signs the token that pairs forge-agent on the tester's computer with a workspace. Unset:
-    # derived from PROVIDER_KEYS_ENCRYPTION_KEY, or random per start (re-pair after a restart).
+    # random per start (re-pair after a restart).
     agent_link_secret: SecretStr | None = None
 
     @field_validator("database_url", "migration_database_url")
@@ -114,12 +102,6 @@ class Settings(BaseSettings):
     @property
     def google_redirect_uri(self) -> str:
         return f"{self.public_base_url}/api/v1/auth/google/callback"
-
-    @property
-    def private_provider_urls_allowed(self) -> bool:
-        if self.allow_private_provider_urls is not None:
-            return self.allow_private_provider_urls
-        return self.environment == "local"
 
     @property
     def effective_migration_url(self) -> str:

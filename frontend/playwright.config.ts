@@ -45,13 +45,6 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // OpenAI-compatible stand-in for a bring-your-own-key model (M14 journey).
-      command: 'node e2e/fake-model-server.mjs',
-      url: 'http://127.0.0.1:4599/health',
-      reuseExistingServer: !CI,
-      timeout: 10_000,
-    },
-    {
       command: 'uv run uvicorn forge_app.main:create_app --factory --port 8000',
       cwd: '../backend',
       // Each journey signs up a fresh user; the production default is 10 per IP per hour.
@@ -62,8 +55,6 @@ export default defineConfig({
         GOOGLE_CLIENT_ID: 'e2e-dummy.apps.googleusercontent.com',
         GOOGLE_CLIENT_SECRET: 'e2e-dummy-secret',
         PUBLIC_BASE_URL: 'http://localhost:4173',
-        // The journey still covers the Models page, which installs switch on with this.
-        MODEL_PROVIDERS_ENABLED: 'true',
       },
       url: 'http://localhost:8000/api/v1/health',
       reuseExistingServer: !CI,

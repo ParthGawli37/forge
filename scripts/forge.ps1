@@ -8,9 +8,9 @@ FORGE in one command on a Windows PC (Docker Desktop).
   forge update     get the latest code, rebuild and restart
   forge help       this text
 
-The first run writes .env.demo next to this repo with random passwords, a provider-key
-encryption key and local mode (no login page, reachable only from this computer). An existing
-.env.demo is kept; only a missing encryption key is added.
+The first run writes .env.demo next to this repo with random passwords, a pairing
+secret for forge-agent and local mode (no login page, reachable only from this computer). An existing
+.env.demo is kept; only a missing pairing secret is added.
 #>
 param([string]$Command = "start")
 
@@ -98,16 +98,16 @@ function Initialize-EnvFile {
             "HTTPS_PORT=127.0.0.1:8443",
             "LOCAL_MODE=true",
             "LOCAL_OWNER_NAME=$env:USERNAME",
-            "PROVIDER_KEYS_ENCRYPTION_KEY=$(New-Secret 32)"
+            "AGENT_LINK_SECRET=$(New-Secret 32)"
         )
         Set-Content -Path $EnvFile -Value $lines -Encoding ascii
         return
     }
-    if (-not (Get-Setting "PROVIDER_KEYS_ENCRYPTION_KEY")) {
-        Say "Adding an encryption key to .env.demo (it also signs the forge-agent pairing token)."
+    if (-not (Get-Setting "AGENT_LINK_SECRET")) {
+        Say "Adding a pairing secret to .env.demo. Connect your PC again with the command on the Your PC page."
         $raw = Get-Content -Path $EnvFile -Raw
         $separator = if ($raw -and -not $raw.EndsWith("`n")) { "`r`n" } else { "" }
-        Add-Content -Path $EnvFile -Value "${separator}PROVIDER_KEYS_ENCRYPTION_KEY=$(New-Secret 32)" -Encoding ascii
+        Add-Content -Path $EnvFile -Value "${separator}AGENT_LINK_SECRET=$(New-Secret 32)" -Encoding ascii
     }
 }
 

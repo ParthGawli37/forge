@@ -11,7 +11,6 @@ from forge_core.activity.models import ActivityEvent, TimeEntry
 from forge_core.conversation.models import Conversation, Message, Preference
 from forge_core.db import Base
 from forge_core.knowledge.models import KbArticle, KbChunk
-from forge_core.providers.models import ModelUsage, ProviderConnection
 from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, AuditEvent
 from testforge.models import (
     Defect,
@@ -49,11 +48,9 @@ __all__ = [
     "LearningAttempt",
     "Membership",
     "Message",
-    "ModelUsage",
     "OAuthState",
     "Preference",
     "Project",
-    "ProviderConnection",
     "Session",
     "Suite",
     "TestCase",

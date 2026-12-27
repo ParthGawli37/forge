@@ -5,7 +5,7 @@ jobs and posts results back. FORGE never connects to the tester's computer, so i
 same from a docker container, a laptop or a server.
 
 The broker lives in this process's memory: one local install runs one API process. Jobs are
-short-lived (a chat turn); nothing here needs to survive a restart.
+short-lived (one browser or app action); nothing here needs to survive a restart.
 """
 
 from __future__ import annotations
@@ -29,12 +29,9 @@ MAX_JOBS_KEPT = 50
 
 
 def link_secret(settings: Settings) -> bytes:
-    """Stable across restarts when a server key is configured; otherwise per process."""
+    """Stable across restarts when AGENT_LINK_SECRET is set; otherwise per process."""
     if settings.agent_link_secret:
         return settings.agent_link_secret.get_secret_value().encode()
-    if settings.provider_keys_encryption_key:
-        base = settings.provider_keys_encryption_key.get_secret_value().split(",")[0].strip()
-        return hashlib.sha256(b"forge-agent-link|" + base.encode()).digest()
     return secrets.token_bytes(32)
 
 

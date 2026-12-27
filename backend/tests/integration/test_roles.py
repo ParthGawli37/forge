@@ -18,16 +18,12 @@ from tests.integration.test_isolation import (
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
 
-# Workspace administration and model connections (ADR-003, ADR 0021).
+# Workspace administration (ADR-003).
 OWNER_ONLY = {
     ("PATCH", W),
     ("POST", f"{W}/members"),
     ("PATCH", f"{W}/members/{{owner_id}}"),
     ("DELETE", f"{W}/members/{{owner_id}}"),  # a Member may remove only themselves
-    ("POST", f"{W}/providers"),
-    ("PATCH", f"{W}/providers/{{connection_id}}"),
-    ("DELETE", f"{W}/providers/{{connection_id}}"),
-    ("POST", f"{W}/providers/{{connection_id}}/check"),
     # AI actors and their tokens (ADR 0040). Members may only list actors.
     ("POST", f"{W}/actors"),
     ("PATCH", f"{W}/actors/{{actor_id}}"),

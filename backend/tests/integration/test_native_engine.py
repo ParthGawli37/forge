@@ -27,7 +27,6 @@ async def test_assistant_and_agent_work_with_all_outbound_http_blocked(
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", no_network)
     ada = await register_actor(app, "Ada")
     ws = f"/api/v1/w/{ada.workspace_id}"
-    assert (await ada.client.get(f"{ws}/providers")).json()["connections"] == []
     project = (await ada.client.post(f"{ws}/projects", json={"name": "Checkout"})).json()
     await ada.client.post(
         f"{ws}/projects/{project['id']}/test-cases", json={"title": "Pay", "status": "ready"}

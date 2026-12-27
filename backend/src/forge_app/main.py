@@ -13,7 +13,7 @@ from starlette.routing import Route
 from forge_app import __version__
 from forge_app.activity import router as activity_router
 from forge_app.agentlink import AgentHub, link_secret
-from forge_app.api.chat import router as chat_router
+from forge_app.api.agent import router as agent_router
 from forge_app.api.defects import router as defects_router
 from forge_app.api.documents import router as documents_router
 from forge_app.api.flakiness import router as flakiness_router
@@ -44,8 +44,6 @@ from forge_app.platform.errors import register_error_handlers
 from forge_app.platform.observability import RequestContextMiddleware, configure_logging
 from forge_app.platform.security_headers import SecurityHeadersMiddleware
 from forge_app.platform.workspaces.router import router as workspaces_router
-from forge_app.providers import build_provider_settings
-from forge_app.providers import router as providers_router
 from forge_app.runtime import build_planner, build_worker
 from forge_app.runtime import router as runs_router
 from forge_app.settings import Settings, get_settings
@@ -91,7 +89,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.assistant = build_engine()
     app.state.planner = build_planner()
     app.state.run_worker = build_worker(app.state, app.state.planner)
-    app.state.provider_settings = build_provider_settings(settings)
     app.state.capabilities = build_registry()
     app.state.mcp = build_mcp(app, app.state.capabilities)
     app.state.agent_hub = AgentHub(link_secret(settings))
@@ -124,7 +121,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(runs_router, prefix=API_PREFIX)
     app.include_router(activity_router, prefix=API_PREFIX)
     app.include_router(transfer_router, prefix=API_PREFIX)
-    app.include_router(providers_router, prefix=API_PREFIX)
     app.include_router(test_runs_router, prefix=API_PREFIX)
     app.include_router(defects_router, prefix=API_PREFIX)
     app.include_router(documents_router, prefix=API_PREFIX)
@@ -132,7 +128,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(learning_router, prefix=API_PREFIX)
     app.include_router(reports_router, prefix=API_PREFIX)
     app.include_router(flakiness_router, prefix=API_PREFIX)
-    app.include_router(chat_router, prefix=API_PREFIX)
+    app.include_router(agent_router, prefix=API_PREFIX)
     app.include_router(actors_router, prefix=API_PREFIX)
     # Bearer-token API for LLM clients and agents (ADR 0040); has its own prefix.
     app.include_router(external_router)
