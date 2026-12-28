@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     # Today page). Used only in LOCAL_MODE, because it is the owner's own token.
     github_watch_token: SecretStr | None = None
 
+    # The owner's own ClickUp token (pk_...), for sending checklist lines to a ClickUp list. Used
+    # only in LOCAL_MODE. ClickUp can't limit these tokens, so FORGE limits itself to one list.
+    clickup_token: SecretStr | None = None
+
     # Where files from imported chats are saved: Downloads/Forge on the user's PC, mounted into
     # the container. Used only in LOCAL_MODE. Without it, chats are imported without their files.
     files_dir: Path | None = None

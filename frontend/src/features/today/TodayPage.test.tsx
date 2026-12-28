@@ -11,10 +11,12 @@ const item = (id: string, over: object) => ({
   url: 'https://github.com/acme/shop/pull/214', topic: '#214', reason: '', due_at: null, file: null, occurred_at: '2026-12-27T09:00:00Z', ...over,
 })
 const asked = item('i1', { action: 'review requested', reason: 'Your review is requested' })
-const LINE = { id: 'l1', title: 'Review PR #214: Fix login', due_at: null, done_at: null, created_at: '2026-12-27T09:00:00Z', item: asked }
+const LINE = { id: 'l1', title: 'Review PR #214: Fix login', due_at: null, done_at: null, task_url: '', created_at: '2026-12-27T09:00:00Z', item: asked }
 const TODAY = {
   github: 'ready',
   chats: 'ready',
+  clickup: 'ready',
+  task_list: null as object | null,
   unsure: [] as object[],
   total_unsure: 0,
   sources: [SOURCE],
@@ -109,6 +111,26 @@ describe('Today', () => {
     await user.type(await screen.findByRole('searchbox'), 'login{Enter}')
     expect(await screen.findByText('Old login note')).toBeDefined()
     expect(requests.some((r) => r.url.includes('q=login'))).toBe(true)
+  })
+
+  it('connects a ClickUp list and links lines to their tasks', async () => {
+    let list: object | null = null
+    const requests = setup(
+      () => ({ ...TODAY, task_list: list, checklist: [{ ...LINE, task_url: list ? 'https://app.clickup.com/t/t1' : '' }] }),
+      route('PUT', `${url}/task-list`, () => {
+        list = { list_id: '901200', name: 'Work', with_text: false, last_error: null, synced_at: null }
+        return json(list)
+      }),
+    )
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('ClickUp list link'), '901200')
+    expect(screen.getByText(/Your 1 open checklist line and all new ones/)).toBeDefined()
+    await user.click(screen.getByRole('checkbox', { name: /Copy the message text/ }))
+    await user.click(screen.getByRole('button', { name: 'Connect list' }))
+    expect(await screen.findByText('Tasks leave out the message text.', { exact: false })).toBeDefined()
+    expect(screen.getByRole('link', { name: /in ClickUp$/ }).getAttribute('href')).toBe('https://app.clickup.com/t/t1')
+    expect(await requests.find((r) => r.method === 'PUT')!.json()).toEqual({ link: '901200', with_text: false })
   })
 
   it('explains the token when it is missing', async () => {

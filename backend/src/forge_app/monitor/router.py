@@ -27,6 +27,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 from forge_app import limits
 from forge_app.monitor import chats
+from forge_app.monitor.clickup import ClickUpSync, clickup_state
 from forge_app.monitor.github import repo_name
 from forge_app.monitor.poller import GitHubPoller, github_state
 from forge_app.platform.auth.dependencies import DbSession
@@ -34,6 +35,7 @@ from forge_app.platform.workspaces.context import OwnerCtx
 from forge_app.settings import Settings
 from forge_core.errors import InvalidError, NotFoundError
 from forge_core.monitor import service as monitor
+from forge_core.monitor import tasks
 from forge_core.monitor.models import WatchFile, WatchItem
 from forge_core.monitor.service import MAX_TITLE, ChecklistRow
 
@@ -54,6 +56,12 @@ def get_settings(request: Request) -> Settings:
     return settings
 
 
+def get_clickup(request: Request) -> ClickUpSync:
+    sync: ClickUpSync = request.app.state.clickup
+    return sync
+
+
+ClickUpDep = Annotated[ClickUpSync, Depends(get_clickup)]
 PollerDep = Annotated[GitHubPoller, Depends(get_poller)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
@@ -107,6 +115,8 @@ class LineRead(BaseModel):
     due_at: datetime | None
     done_at: datetime | None
     created_at: datetime
+    # The ClickUp task made from this line; empty when there is none.
+    task_url: str
     item: ItemRead | None
 
     @classmethod
@@ -117,11 +127,28 @@ class LineRead(BaseModel):
             due_at=row.line.due_at,
             done_at=row.line.done_at,
             created_at=row.line.created_at,
+            task_url=row.line.task_url,
             item=ItemRead.of(row.item, files or {}) if row.item else None,
         )
 
 
+class TaskListRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    list_id: str
+    name: str
+    with_text: bool
+    last_error: str | None
+    synced_at: datetime | None
+
+
+class TaskListConnect(BaseModel):
+    link: str = Field(min_length=1, max_length=500)
+    with_text: bool
+
+
 class TodayRead(BaseModel):
+    clickup: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
+    task_list: TaskListRead | None
     github: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     chats: Literal["ready", "needs_local_mode", "needs_folder"]
     sources: list[SourceRead]
@@ -167,6 +194,7 @@ async def today(
     if not timedelta(0) < until - since <= MAX_PERIOD:
         raise InvalidError("Choose a period of up to 31 days.")
     items, total = await monitor.list_items(db, ctx.workspace_id, since, until)
+    target = await tasks.get_list(db, ctx.workspace_id)
     unsure, total_unsure = await monitor.list_open(db, ctx.workspace_id)
     checklist = await monitor.list_checklist(db, ctx.workspace_id, since)
     shown = [*items, *unsure, *(row.item for row in checklist if row.item)]
@@ -174,6 +202,8 @@ async def today(
     return TodayRead.model_validate(
         {
             "github": github_state(settings),
+            "clickup": clickup_state(settings),
+            "task_list": TaskListRead.model_validate(target) if target else None,
             "chats": chats.chats_state(settings),
             "sources": [
                 SourceRead.model_validate(s)
@@ -213,6 +243,30 @@ async def stop_watching(
     ctx: OwnerCtx, db: DbSession, settings: SettingsDep, source_id: uuid.UUID
 ) -> Response:
     await chats.remove_chat(db, settings, ctx.workspace_id, source_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.put("/task-list", response_model=TaskListRead)
+async def connect_task_list(
+    ctx: OwnerCtx, db: DbSession, clickup: ClickUpDep, body: TaskListConnect
+) -> TaskListRead:
+    """From now on, every open checklist line becomes a task in this ClickUp list."""
+    number, info = await clickup.look_up(body.link)
+    target = await tasks.connect(db, ctx.workspace_id, number, info.name, with_text=body.with_text)
+    clickup.wake()
+    return TaskListRead.model_validate(target)
+
+
+@router.post("/task-list/sync", status_code=status.HTTP_204_NO_CONTENT)
+async def sync_task_list(ctx: OwnerCtx, db: DbSession, clickup: ClickUpDep) -> Response:
+    await tasks.sync_soon(db, ctx.workspace_id)
+    clickup.wake()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/task-list", status_code=status.HTTP_204_NO_CONTENT)
+async def disconnect_task_list(ctx: OwnerCtx, db: DbSession) -> Response:
+    await tasks.disconnect(db, ctx.workspace_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

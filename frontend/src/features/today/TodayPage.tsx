@@ -7,6 +7,7 @@ import { ErrorNote } from '../../components/ErrorNote'
 import { useMe } from '../auth/useMe'
 import { greeting } from '../dashboard/greeting'
 import { AddChat } from './AddChat'
+import { ClickUpPanel } from './ClickUpPanel'
 import { PERIODS, periodRange, type PeriodId } from './period'
 import { groupByTopic, summarise, type Item, type Topic } from './topics'
 
@@ -228,7 +229,16 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
               )}
             </section>
           </div>
-          <Watching workspaceId={workspaceId} github={data.github} chats={data.chats} sources={data.sources} onChange={refresh} />
+          <div>
+            <ClickUpPanel
+              workspaceId={workspaceId}
+              state={data.clickup}
+              list={data.task_list}
+              openLines={open.length}
+              onChange={refresh}
+            />
+            <Watching workspaceId={workspaceId} github={data.github} chats={data.chats} sources={data.sources} onChange={refresh} />
+          </div>
         </div>
       )}
     </>
@@ -291,6 +301,11 @@ function ChecklistLine({
         {line.item?.url && (
           <a href={line.item.url} target="_blank" rel="noreferrer">
             Open on GitHub
+          </a>
+        )}{' '}
+        {line.task_url && (
+          <a href={line.task_url} target="_blank" rel="noreferrer" aria-label={`Open ${line.title} in ClickUp`}>
+            Open in ClickUp
           </a>
         )}{' '}
         <button type="button" className="quiet" disabled={busy} onClick={() => onRemove(line.id)} aria-label={`Remove ${line.title}`}>
