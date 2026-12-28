@@ -126,7 +126,7 @@ class Locator:
         if not isinstance(strategy, str) or not isinstance(value, str):
             raise LocatorFormatError("a stored locator needs strategy and value strings")
         try:
-            return cls(Strategy(strategy), value)
+            return cls(Strategy(strategy.strip().lower()), value)
         except ValueError as exc:
             if isinstance(exc, LocatorFormatError):
                 raise
