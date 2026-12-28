@@ -186,6 +186,25 @@ class ChatInbox(Base):
     results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
 
 
+class Phone(Base):
+    """The user's own phone, which passes on new messages of the chats they picked.
+
+    Its key is not stored here: the host makes it from its own secret and this id.
+    """
+
+    __tablename__ = "core_phones"
+    __table_args__ = (Index("ix_core_phones_workspace", "workspace_id"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"))
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_USERS, ondelete="CASCADE"))
+    me: Mapped[str] = mapped_column(String(200))  # the user's own names, separated by commas
+    # Goes up with every delivery, so an old one can't be sent again by someone else.
+    counter: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TaskList(Base):
     """The list in the user's task app (ClickUp) that checklist lines are sent to."""
 

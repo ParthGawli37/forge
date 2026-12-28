@@ -51,6 +51,7 @@ services:
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
       GITHUB_WATCH_TOKEN: ${GITHUB_WATCH_TOKEN:-}
       CLICKUP_TOKEN: ${CLICKUP_TOKEN:-}
+      PHONE_ADDRESSES: ${PHONE_ADDRESSES:-}
       FILES_DIR: /files
       AGENT_LINK_SECRET: ${AGENT_LINK_SECRET:-}
       # Sign-in methods (ADR 0030, docs/DEPLOYMENT_GUIDE.md "Sign in with Google").
@@ -80,6 +81,8 @@ services:
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
+      # For the owner's phone. Only this computer reaches it until `forge phone on`.
+      - "${PHONE_PORT:-127.0.0.1:8090}:8090"
     volumes:
       - caddy-data:/data # TLS certificates; keep across restarts
       - caddy-config:/config

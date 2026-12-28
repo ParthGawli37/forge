@@ -19,6 +19,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
+from pydantic import SecretStr
 
 from tests.integration.helpers import Actor, drain_runs, register_actor
 
@@ -82,6 +83,8 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/monitor/chats", UPLOAD),
     ("PUT", f"{W}/monitor/inbox", {"me": "Mallory", "timezone": "UTC"}),
     ("DELETE", f"{W}/monitor/inbox", None),
+    ("POST", f"{W}/monitor/phones", {"me": "Mallory"}),
+    ("DELETE", f"{W}/monitor/phones/{{phone_id}}", None),
     ("POST", f"{W}/monitor/items/{{item_id}}/dismiss", None),
     ("GET", f"{W}/monitor/files/{{file_id}}", None),
     ("POST", f"{W}/monitor/checklist", {"title": "Stolen"}),
@@ -164,6 +167,7 @@ _WORKSPACE_ONLY = {
     f"{W}/monitor/search?q=login",
     f"{W}/monitor/chats",
     f"{W}/monitor/inbox",
+    f"{W}/monitor/phones",
     f"{W}/monitor/task-list",
     f"{W}/monitor/task-list/sync",
     f"{W}/monitor/checklist",
@@ -203,6 +207,7 @@ class World:
     line_id: str
     item_id: str
     file_id: str
+    phone_id: str
 
     def ids(self) -> dict[str, str]:
         return {
@@ -226,6 +231,7 @@ class World:
             "line_id": self.line_id,
             "item_id": self.item_id,
             "file_id": self.file_id,
+            "phone_id": self.phone_id,
             "number": "1",
         }
 
@@ -296,7 +302,16 @@ async def world(app: FastAPI, tmp_path: Path) -> AsyncIterator[World]:
     line = await alice.client.post(f"{ws}/monitor/checklist", json={"title": "Retest login"})
     assert line.status_code == 201, line.text
     settings = app.state.settings
-    app.state.settings = settings.model_copy(update={"local_mode": True, "files_dir": tmp_path})
+    app.state.settings = settings.model_copy(
+        update={
+            "local_mode": True,
+            "files_dir": tmp_path,
+            "agent_link_secret": SecretStr("test"),
+            "phone_addresses": "pc.local:8090",
+        }
+    )
+    phone = await alice.client.post(f"{ws}/monitor/phones", json={"me": "Alice"})
+    assert phone.status_code == 201, phone.text
     at = f"{datetime.now(UTC):%d/%m/%y, %H:%M}"
     sent = f"{at} - Asha: login-spec.txt (file attached)\nsomeone please check"
     export = io.BytesIO()
@@ -333,6 +348,7 @@ async def world(app: FastAPI, tmp_path: Path) -> AsyncIterator[World]:
         line.json()["id"],
         found[0]["id"],
         found[0]["file"]["id"],
+        phone.json()["phone"]["id"],
     )
     await alice.client.aclose()
     await bob.client.aclose()
@@ -360,6 +376,7 @@ async def _alice_data_unchanged(world: World) -> None:
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
     page = (await alice.client.get(f"{ws}/monitor?{DAY}")).json()
     assert [s["name"] for s in page["sources"]] == ["acme/shop", "QA Group"]
+    assert [p["id"] for p in page["phones"]] == [world.phone_id]
     assert page["inbox"]["me"] == "Alice"
     assert [r["name"] for r in page["inbox"]["results"]] == ["QA Group"]
     assert [(c["title"], c["done_at"]) for c in page["checklist"]] == [("Retest login", None)]

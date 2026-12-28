@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from forge_app import limits
-from forge_app.monitor import chats
+from forge_app.monitor import chats, phone
 from forge_app.monitor.clickup import ClickUpSync, clickup_state
 from forge_app.monitor.github import repo_name
 from forge_app.monitor.poller import GitHubPoller, github_state
@@ -178,12 +178,32 @@ class InboxSetUp(BaseModel):
         return value.replace(tzinfo=None) if value else None
 
 
+class PhoneRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    me: str
+    seen_at: datetime | None
+    created_at: datetime
+
+
+class PhoneConnect(BaseModel):
+    me: str = Field(min_length=1, max_length=200)
+
+
+class PhoneConnected(BaseModel):
+    phone: PhoneRead
+    code: str
+    qr: str  # an image, as a data: address
+
+
 class TodayRead(BaseModel):
     clickup: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     task_list: TaskListRead | None
     github: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     chats: Literal["ready", "needs_local_mode", "needs_folder"]
     inbox: InboxRead | None
+    phone: Literal["ready", "needs_local_mode", "needs_setup"]
+    phones: list[PhoneRead]
     sources: list[SourceRead]
     checklist: list[LineRead]
     # Items FORGE isn't sure about, waiting for the owner to keep or dismiss them.
@@ -242,6 +262,10 @@ async def today(
             "task_list": TaskListRead.model_validate(target) if target else None,
             "chats": chats.chats_state(settings),
             "inbox": InboxRead.model_validate(box) if box else None,
+            "phone": phone.phone_state(settings),
+            "phones": [
+                PhoneRead.model_validate(p) for p in await monitor.list_phones(db, ctx.workspace_id)
+            ],
             "sources": [
                 SourceRead.model_validate(s)
                 for s in await monitor.list_sources(db, ctx.workspace_id)
@@ -393,6 +417,22 @@ async def import_chat(
         files=done.files,
         notes=done.notes,
     )
+
+
+@router.post("/phones", response_model=PhoneConnected, status_code=status.HTTP_201_CREATED)
+async def connect_phone(
+    ctx: OwnerCtx, db: DbSession, settings: SettingsDep, response: Response, body: PhoneConnect
+) -> PhoneConnected:
+    """The code is shown once. It lets the phone add messages here, and nothing else."""
+    added, code = await phone.connect(settings, db, ctx.workspace_id, ctx.user.id, body.me)
+    response.headers["Cache-Control"] = "no-store"
+    return PhoneConnected(phone=PhoneRead.model_validate(added), code=code, qr=phone.qr_image(code))
+
+
+@router.delete("/phones/{phone_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def disconnect_phone(ctx: OwnerCtx, db: DbSession, phone_id: uuid.UUID) -> Response:
+    await monitor.remove_phone(db, ctx.workspace_id, phone_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/files/{file_id}", response_class=FileResponse)

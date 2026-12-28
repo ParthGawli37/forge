@@ -8,6 +8,7 @@ import { useMe } from '../auth/useMe'
 import { greeting } from '../dashboard/greeting'
 import { ChatExports } from './ChatExports'
 import { ClickUpPanel } from './ClickUpPanel'
+import { PhonePanel } from './PhonePanel'
 import { PERIODS, periodRange, type PeriodId } from './period'
 import { reminderDue } from './reminder'
 import { groupByTopic, summarise, type Item, type Topic } from './topics'
@@ -242,6 +243,13 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
               state={data.clickup}
               list={data.task_list}
               openLines={open.length}
+              onChange={refresh}
+            />
+            <PhonePanel
+              workspaceId={workspaceId}
+              state={data.phone}
+              phones={data.phones}
+              me={data.inbox?.me ?? data.sources.find((s) => s.me)?.me ?? ''}
               onChange={refresh}
             />
             <Watching workspaceId={workspaceId} github={data.github} chats={data.chats} inbox={data.inbox} sources={data.sources} onChange={refresh} />

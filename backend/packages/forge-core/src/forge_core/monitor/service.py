@@ -12,10 +12,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from forge_core.errors import ConflictError, InvalidError, NotFoundError
-from forge_core.monitor.models import ChecklistItem, SeenMessage, WatchFile, WatchItem, WatchSource
+from forge_core.monitor.models import (
+    ChecklistItem,
+    Phone,
+    SeenMessage,
+    WatchFile,
+    WatchItem,
+    WatchSource,
+)
 from forge_core.monitor.secrets import hide
 
 MAX_SOURCES = 20
+MAX_PHONES = 3
 MAX_ITEMS = 500
 MAX_CHECKLIST = 500
 MAX_TITLE = 300
@@ -303,17 +311,22 @@ async def search(db: AsyncSession, workspace_id: uuid.UUID, query: str) -> list[
 # ---- chats and their files ------------------------------------------------------------------
 
 
-async def get_chat(
-    db: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, name: str, me: str
-) -> WatchSource:
-    """The chat with this name, added when it is new."""
-    source = await db.scalar(
+async def find_chat(db: AsyncSession, workspace_id: uuid.UUID, name: str) -> WatchSource | None:
+    source: WatchSource | None = await db.scalar(
         select(WatchSource).where(
             WatchSource.workspace_id == workspace_id,
             WatchSource.kind == "whatsapp",
             WatchSource.name == name,
         )
     )
+    return source
+
+
+async def get_chat(
+    db: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, name: str, me: str
+) -> WatchSource:
+    """The chat with this name, added when it is new."""
+    source = await find_chat(db, workspace_id, name)
     if source is None:
         source = await add_source(db, workspace_id, user_id, "whatsapp", name)
     if source.me != me:
@@ -525,3 +538,53 @@ async def remove_line(db: AsyncSession, workspace_id: uuid.UUID, line_id: uuid.U
     line, _ = await _line(db, workspace_id, line_id)
     await db.delete(line)
     await db.commit()
+
+
+# ---- the user's phone -----------------------------------------------------------------------
+
+
+async def list_phones(db: AsyncSession, workspace_id: uuid.UUID) -> list[Phone]:
+    rows = await db.scalars(
+        select(Phone).where(Phone.workspace_id == workspace_id).order_by(Phone.created_at)
+    )
+    return list(rows)
+
+
+async def add_phone(
+    db: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, me: str
+) -> Phone:
+    if len(await list_phones(db, workspace_id)) >= MAX_PHONES:
+        raise ConflictError("Disconnect a phone you no longer use first.")
+    phone = Phone(workspace_id=workspace_id, created_by=user_id, me=me)
+    db.add(phone)
+    await db.commit()
+    return phone
+
+
+async def remove_phone(db: AsyncSession, workspace_id: uuid.UUID, phone_id: uuid.UUID) -> None:
+    phone = await get_phone(db, workspace_id, phone_id)
+    if phone is None:
+        raise NotFoundError("Phone not found.")
+    await db.delete(phone)
+    await db.commit()
+
+
+async def get_phone(db: AsyncSession, workspace_id: uuid.UUID, phone_id: uuid.UUID) -> Phone | None:
+    phone: Phone | None = await db.scalar(
+        select(Phone).where(Phone.workspace_id == workspace_id, Phone.id == phone_id)
+    )
+    return phone
+
+
+async def accept_delivery(
+    db: AsyncSession, workspace_id: uuid.UUID, phone_id: uuid.UUID, counter: int
+) -> bool:
+    """Books a delivery. False when one with this number or a later one came before."""
+    booked = await db.scalar(
+        update(Phone)
+        .where(Phone.workspace_id == workspace_id, Phone.id == phone_id, Phone.counter < counter)
+        .values(counter=counter, seen_at=func.now())
+        .returning(Phone.id)
+    )
+    await db.commit()
+    return booked is not None

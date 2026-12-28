@@ -37,6 +37,8 @@ OWNER_ONLY = {
     ("POST", f"{W}/monitor/chats"),
     ("PUT", f"{W}/monitor/inbox"),
     ("DELETE", f"{W}/monitor/inbox"),
+    ("POST", f"{W}/monitor/phones"),
+    ("DELETE", f"{W}/monitor/phones/{{phone_id}}"),
     ("POST", f"{W}/monitor/items/{{item_id}}/dismiss"),
     ("GET", f"{W}/monitor/files/{{file_id}}"),
     ("POST", f"{W}/monitor/checklist"),

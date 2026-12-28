@@ -1086,6 +1086,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/monitor/phones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect Phone
+         * @description The code is shown once. It lets the phone add messages here, and nothing else.
+         */
+        post: operations["connect_phone_api_v1_w__workspace_id__monitor_phones_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/phones/{phone_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect Phone */
+        delete: operations["disconnect_phone_api_v1_w__workspace_id__monitor_phones__phone_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/monitor/search": {
         parameters: {
             query?: never;
@@ -3529,6 +3566,36 @@ export interface components {
              */
             user_id: string;
         };
+        /** PhoneConnect */
+        PhoneConnect: {
+            /** Me */
+            me: string;
+        };
+        /** PhoneConnected */
+        PhoneConnected: {
+            /** Code */
+            code: string;
+            phone: components["schemas"]["PhoneRead"];
+            /** Qr */
+            qr: string;
+        };
+        /** PhoneRead */
+        PhoneRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Me */
+            me: string;
+            /** Seen At */
+            seen_at: string | null;
+        };
         /** PreferenceRead */
         PreferenceRead: {
             /** Key */
@@ -4352,6 +4419,13 @@ export interface components {
             inbox: components["schemas"]["InboxRead"] | null;
             /** Items */
             items: components["schemas"]["ItemRead"][];
+            /**
+             * Phone
+             * @enum {string}
+             */
+            phone: "ready" | "needs_local_mode" | "needs_setup";
+            /** Phones */
+            phones: components["schemas"]["PhoneRead"][];
             /** Sources */
             sources: components["schemas"]["SourceRead"][];
             task_list: components["schemas"]["TaskListRead"] | null;
@@ -7065,6 +7139,71 @@ export interface operations {
             header?: never;
             path: {
                 item_id: string;
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_phone_api_v1_w__workspace_id__monitor_phones_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhoneConnect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneConnected"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_phone_api_v1_w__workspace_id__monitor_phones__phone_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                phone_id: string;
                 workspace_id: string;
             };
             cookie?: never;
