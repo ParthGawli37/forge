@@ -33,7 +33,7 @@ def level_start(level: int) -> int:
 
 def rank_for(level: int) -> str:
     """Ranks come in pairs of levels; 11 and above is the top rank."""
-    return RANKS[min((level - 1) // 2, len(RANKS) - 1)]
+    return RANKS[min(max((level - 1) // 2, 0), len(RANKS) - 1)]
 
 
 def streak_days(active_days: Iterable[date], today: date) -> int:
