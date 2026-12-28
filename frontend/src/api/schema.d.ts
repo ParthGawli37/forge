@@ -1133,6 +1133,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/monitor/task-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Connect Task List
+         * @description From now on, every open checklist line becomes a task in this ClickUp list.
+         */
+        put: operations["connect_task_list_api_v1_w__workspace_id__monitor_task_list_put"];
+        post?: never;
+        /** Disconnect Task List */
+        delete: operations["disconnect_task_list_api_v1_w__workspace_id__monitor_task_list_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/task-list/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Task List */
+        post: operations["sync_task_list_api_v1_w__workspace_id__monitor_task_list_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/preferences": {
         parameters: {
             query?: never;
@@ -3147,6 +3185,8 @@ export interface components {
              */
             id: string;
             item: components["schemas"]["ItemRead"] | null;
+            /** Task Url */
+            task_url: string;
             /** Title */
             title: string;
         };
@@ -3901,6 +3941,26 @@ export interface components {
             /** Total Xp */
             total_xp: number;
         };
+        /** TaskListConnect */
+        TaskListConnect: {
+            /** Link */
+            link: string;
+            /** With Text */
+            with_text: boolean;
+        };
+        /** TaskListRead */
+        TaskListRead: {
+            /** Last Error */
+            last_error: string | null;
+            /** List Id */
+            list_id: string;
+            /** Name */
+            name: string;
+            /** Synced At */
+            synced_at: string | null;
+            /** With Text */
+            with_text: boolean;
+        };
         /** TaskRead */
         TaskRead: {
             /** Description */
@@ -4214,6 +4274,11 @@ export interface components {
             /** Checklist */
             checklist: components["schemas"]["LineRead"][];
             /**
+             * Clickup
+             * @enum {string}
+             */
+            clickup: "ready" | "needs_local_mode" | "needs_token" | "bad_token";
+            /**
              * Github
              * @enum {string}
              */
@@ -4222,6 +4287,7 @@ export interface components {
             items: components["schemas"]["ItemRead"][];
             /** Sources */
             sources: components["schemas"]["SourceRead"][];
+            task_list: components["schemas"]["TaskListRead"] | null;
             /** Total Items */
             total_items: number;
             /** Total Unsure */
@@ -7006,6 +7072,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SourceRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    connect_task_list_api_v1_w__workspace_id__monitor_task_list_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskListConnect"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskListRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_task_list_api_v1_w__workspace_id__monitor_task_list_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_task_list_api_v1_w__workspace_id__monitor_task_list_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

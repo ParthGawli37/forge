@@ -3087,6 +3087,10 @@
               }
             ]
           },
+          "task_url": {
+            "title": "Task Url",
+            "type": "string"
+          },
           "title": {
             "title": "Title",
             "type": "string"
@@ -3098,6 +3102,7 @@
           "due_at",
           "done_at",
           "created_at",
+          "task_url",
           "item"
         ],
         "title": "LineRead",
@@ -5046,6 +5051,74 @@
         "title": "SummaryRead",
         "type": "object"
       },
+      "TaskListConnect": {
+        "properties": {
+          "link": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Link",
+            "type": "string"
+          },
+          "with_text": {
+            "title": "With Text",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "link",
+          "with_text"
+        ],
+        "title": "TaskListConnect",
+        "type": "object"
+      },
+      "TaskListRead": {
+        "properties": {
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "list_id": {
+            "title": "List Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          },
+          "with_text": {
+            "title": "With Text",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "list_id",
+          "name",
+          "with_text",
+          "last_error",
+          "synced_at"
+        ],
+        "title": "TaskListRead",
+        "type": "object"
+      },
       "TaskRead": {
         "properties": {
           "description": {
@@ -5886,6 +5959,16 @@
             "title": "Checklist",
             "type": "array"
           },
+          "clickup": {
+            "enum": [
+              "ready",
+              "needs_local_mode",
+              "needs_token",
+              "bad_token"
+            ],
+            "title": "Clickup",
+            "type": "string"
+          },
           "github": {
             "enum": [
               "ready",
@@ -5910,6 +5993,16 @@
             "title": "Sources",
             "type": "array"
           },
+          "task_list": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaskListRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "total_items": {
             "title": "Total Items",
             "type": "integer"
@@ -5927,6 +6020,8 @@
           }
         },
         "required": [
+          "clickup",
+          "task_list",
           "github",
           "chats",
           "sources",
@@ -10831,6 +10926,130 @@
           }
         },
         "summary": "Check Source",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/task-list": {
+      "delete": {
+        "operationId": "disconnect_task_list_api_v1_w__workspace_id__monitor_task_list_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Task List",
+        "tags": [
+          "monitor"
+        ]
+      },
+      "put": {
+        "description": "From now on, every open checklist line becomes a task in this ClickUp list.",
+        "operationId": "connect_task_list_api_v1_w__workspace_id__monitor_task_list_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskListConnect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskListRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Task List",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/task-list/sync": {
+      "post": {
+        "operationId": "sync_task_list_api_v1_w__workspace_id__monitor_task_list_sync_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Task List",
         "tags": [
           "monitor"
         ]

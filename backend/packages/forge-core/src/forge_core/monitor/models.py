@@ -13,8 +13,10 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
     text,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -124,6 +126,7 @@ class ChecklistItem(Base):
             ondelete="CASCADE",
         ),
         Index("ix_core_checklist_items_open", "workspace_id", "done_at"),
+        Index("ix_core_checklist_items_task", "workspace_id", "task_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -132,4 +135,30 @@ class ChecklistItem(Base):
     title: Mapped[str] = mapped_column(String(300))
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The task made from this line in the connected list (see ``tasks.py``).
+    task_list_id: Mapped[str | None] = mapped_column(String(40))
+    task_id: Mapped[str | None] = mapped_column(String(40))
+    task_url: Mapped[str] = mapped_column(String(500), default="", server_default="")
+    task_done: Mapped[bool] = mapped_column(default=False, server_default=false())
+    task_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TaskList(Base):
+    """The list in the user's task app (ClickUp) that checklist lines are sent to."""
+
+    __tablename__ = "core_task_lists"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"), primary_key=True
+    )
+    list_id: Mapped[str] = mapped_column(String(40))
+    name: Mapped[str] = mapped_column(String(200))
+    # Whether tasks hold the words of the message, or only say where it was.
+    with_text: Mapped[bool] = mapped_column(default=True, server_default=true())
+    last_error: Mapped[str | None] = mapped_column(String(300))
+    # Changes made in the app up to this moment have been read.
+    synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_sync_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
