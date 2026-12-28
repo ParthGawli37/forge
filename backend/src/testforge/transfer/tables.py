@@ -139,7 +139,7 @@ def _read_xlsx(data: bytes) -> Table:
 def _table(rows: list[list[str]]) -> Table:
     """First non-empty row is the header; trailing empty rows and columns are dropped."""
     cleaned = [[c.strip()[:MAX_CELL] for c in row] for row in rows]
-    while not any(cleaned[0]):
+    while cleaned and not any(cleaned[0]):
         cleaned.pop(0)
     while cleaned and not any(cleaned[-1]):
         cleaned.pop()
