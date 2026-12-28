@@ -3999,6 +3999,81 @@
         "title": "PersonRef",
         "type": "object"
       },
+      "PhoneConnect": {
+        "properties": {
+          "me": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Me",
+            "type": "string"
+          }
+        },
+        "required": [
+          "me"
+        ],
+        "title": "PhoneConnect",
+        "type": "object"
+      },
+      "PhoneConnected": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/PhoneRead"
+          },
+          "qr": {
+            "title": "Qr",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "code",
+          "qr"
+        ],
+        "title": "PhoneConnected",
+        "type": "object"
+      },
+      "PhoneRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "me": {
+            "title": "Me",
+            "type": "string"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          }
+        },
+        "required": [
+          "id",
+          "me",
+          "seen_at",
+          "created_at"
+        ],
+        "title": "PhoneRead",
+        "type": "object"
+      },
       "PreferenceRead": {
         "properties": {
           "key": {
@@ -6129,6 +6204,22 @@
             "title": "Items",
             "type": "array"
           },
+          "phone": {
+            "enum": [
+              "ready",
+              "needs_local_mode",
+              "needs_setup"
+            ],
+            "title": "Phone",
+            "type": "string"
+          },
+          "phones": {
+            "items": {
+              "$ref": "#/components/schemas/PhoneRead"
+            },
+            "title": "Phones",
+            "type": "array"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/SourceRead"
@@ -6168,6 +6259,8 @@
           "github",
           "chats",
           "inbox",
+          "phone",
+          "phones",
           "sources",
           "checklist",
           "unsure",
@@ -10958,6 +11051,106 @@
           }
         },
         "summary": "Dismiss",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/phones": {
+      "post": {
+        "description": "The code is shown once. It lets the phone add messages here, and nothing else.",
+        "operationId": "connect_phone_api_v1_w__workspace_id__monitor_phones_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhoneConnect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneConnected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connect Phone",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/phones/{phone_id}": {
+      "delete": {
+        "operationId": "disconnect_phone_api_v1_w__workspace_id__monitor_phones__phone_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "phone_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Phone Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Disconnect Phone",
         "tags": [
           "monitor"
         ]

@@ -6,13 +6,15 @@ FORGE in one command on a Windows PC (Docker Desktop).
   forge status     show the containers
   forge logs       follow the API log (Ctrl+C to leave)
   forge update     get the latest code, rebuild and restart
+  forge phone on   let your phone send WhatsApp messages here over your Wi-Fi
+  forge phone off  close that way in
   forge help       this text
 
 The first run writes .env.demo next to this repo with random passwords, a pairing
 secret for forge-agent and local mode (no login page, reachable only from this computer). An existing
 .env.demo is kept; only a missing pairing secret is added.
 #>
-param([string]$Command = "start")
+param([string]$Command = "start", [string]$Choice = "")
 
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
@@ -25,6 +27,8 @@ forge stop       stop FORGE; your data stays
 forge status     show the containers
 forge logs       follow the API log (Ctrl+C to leave)
 forge update     get the latest code, rebuild and restart
+forge phone on   let your phone send WhatsApp messages here over your Wi-Fi
+forge phone off  close that way in
 forge help       this text
 "@
 
@@ -142,10 +146,34 @@ function Initialize-FilesFolder {
     $env:FORGE_FILES_PATH = $folder
 }
 
+# Only the phone's own path is served on this port, and only messages sealed with its key are read.
+function Set-PhoneAccess([bool]$on) {
+    Initialize-EnvFile
+    $value = if ($on) { "0.0.0.0:8090" } else { "127.0.0.1:8090" }
+    $lines = @(Get-Content $EnvFile | Where-Object { $_ -notmatch '^\s*(export\s+)?PHONE_PORT\s*[=:]' })
+    Set-Content -Path $EnvFile -Value ($lines + "PHONE_PORT=$value") -Encoding ascii
+}
+
+# Where the phone finds this computer: its name, then its addresses in the local network.
+function Initialize-PhoneAddresses {
+    $env:PHONE_ADDRESSES = ""
+    $value = Get-Setting "PHONE_PORT"
+    if (-not $value -or $value -match '^(127\.0\.0\.1|localhost|\[::1\]):') { return }
+    $port = $value.Split(":")[-1]
+    $found = @("$env:COMPUTERNAME.local")
+    try {
+        $found += Get-NetIPConfiguration |
+            Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq "Up" } |
+            ForEach-Object { $_.IPv4Address.IPAddress }
+    } catch { }
+    $env:PHONE_ADDRESSES = ($found | ForEach-Object { "${_}:$port" }) -join ","
+}
+
 function Start-Forge([switch]$Build) {
     Start-Docker
     Initialize-EnvFile
     Initialize-FilesFolder
+    Initialize-PhoneAddresses
     Assert-LoopbackOnly
     $images = & docker images -q forge-api:latest
     $upArgs = @("up", "-d", "--wait", "--wait-timeout", "300")
@@ -177,6 +205,13 @@ try {
         }
         "status" { Start-Docker; & docker @Compose ps }
         "logs" { Start-Docker; & docker @Compose logs -f --tail 100 api }
+        "phone" {
+            if ($Choice -notin "on", "off") { Fail "Use forge phone on or forge phone off." }
+            Set-PhoneAccess ($Choice -eq "on")
+            Start-Forge
+            if ($Choice -eq "on") { Say "Now connect your phone on the Today page." }
+            else { Say "Your phone can't reach FORGE any more." }
+        }
         "update" {
             Say "Getting the latest code..."
             & git -C $Root pull --ff-only

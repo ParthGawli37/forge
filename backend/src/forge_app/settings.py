@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     # the container. Used only in LOCAL_MODE. Without it, chats are imported without their files.
     files_dir: Path | None = None
 
+    # Where the owner's phone finds this PC, with commas: "MYPC.local:8090,192.168.1.5:8090". Set by
+    # ``forge phone on``. Empty: phones can't be connected.
+    phone_addresses: str = ""
+
     @field_validator("database_url", "migration_database_url")
     @classmethod
     def _require_asyncpg(cls, value: str | None) -> str | None:

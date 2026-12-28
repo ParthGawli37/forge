@@ -18,6 +18,8 @@ const TODAY = {
   chats: 'ready',
   clickup: 'ready',
   inbox: null as object | null,
+  phone: 'needs_setup',
+  phones: [] as object[],
   task_list: null as object | null,
   unsure: [] as object[],
   total_unsure: 0,
@@ -179,6 +181,29 @@ describe('Today', () => {
     expect(screen.getByText('Nothing new.')).toBeDefined()
     expect(screen.getByText('This is not a chat export.')).toBeDefined()
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(2)
+  })
+
+  it('shows the code for a phone until the phone has used it', async () => {
+    const phone = { id: 'p1', me: 'Parth Gavli', seen_at: null as string | null, created_at: '2026-12-28T10:00:00Z' }
+    let phones: object[] = []
+    setup(
+      () => ({ ...TODAY, phone: 'ready', phones }),
+      route('POST', `${url}/phones`, () => {
+        phones = [phone]
+        return json({ phone, code: 'forge-phone:1:x', qr: 'data:image/svg+xml,x' }, 201)
+      }),
+      route('DELETE', `${url}/phones/p1`, () => {
+        phones = []
+        return new Response(null, { status: 204 })
+      }),
+    )
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Your name as others see it in WhatsApp'), 'Parth Gavli')
+    await user.click(screen.getByRole('button', { name: 'Connect a phone' }))
+    expect(await screen.findByRole('img', { name: 'Code to scan with the FORGE app' })).toBeDefined()
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }))
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'Code to scan with the FORGE app' })).toBeNull())
   })
 
   it('explains the token when it is missing', async () => {

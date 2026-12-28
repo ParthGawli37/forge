@@ -14,6 +14,7 @@ from forge_core.knowledge.models import KbArticle, KbChunk
 from forge_core.monitor.models import (
     ChatInbox,
     ChecklistItem,
+    Phone,
     SeenMessage,
     TaskList,
     WatchFile,
@@ -60,6 +61,7 @@ __all__ = [
     "Membership",
     "Message",
     "OAuthState",
+    "Phone",
     "Preference",
     "Project",
     "SeenMessage",

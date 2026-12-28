@@ -30,3 +30,22 @@
 		file_server
 	}
 }
+
+# The phone app's way in from the local network (see monitor/phone.py). Everything it carries is
+# sealed with the phone's own key, and nothing else of FORGE can be reached here.
+:8090 {
+	header -Server
+	@phone {
+		method POST
+		path_regexp ^/api/v1/phone/[0-9a-f-]+/[0-9a-f-]+$
+	}
+	handle @phone {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy api:8000
+	}
+	handle {
+		respond 404
+	}
+}

@@ -34,6 +34,7 @@ from forge_app.mcp_server import MCP_PATH, build_mcp
 from forge_app.monitor.chats import MAX_UPLOAD_BYTES
 from forge_app.monitor.clickup import ClickUpSync
 from forge_app.monitor.inbox import InboxReader
+from forge_app.monitor.phone import router as phone_router
 from forge_app.monitor.poller import GitHubPoller
 from forge_app.monitor.router import CHAT_UPLOAD_PATH
 from forge_app.monitor.router import router as monitor_router
@@ -138,6 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(techniques_router, prefix=API_PREFIX)
     app.include_router(runs_router, prefix=API_PREFIX)
     app.include_router(monitor_router, prefix=API_PREFIX)
+    app.include_router(phone_router, prefix=API_PREFIX)
     app.include_router(activity_router, prefix=API_PREFIX)
     app.include_router(transfer_router, prefix=API_PREFIX)
     app.include_router(test_runs_router, prefix=API_PREFIX)

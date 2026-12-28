@@ -749,6 +749,7 @@ pre.preview { white-space: pre-wrap; overflow-wrap: anywhere; }
 .today .quiet { background: none; border: 0; box-shadow: none; color: var(--cyan); padding: 0 0.25rem; text-decoration: underline; text-underline-offset: 3px; }
 .today .inline-form label { flex: 1 1 12rem; min-width: 0; }
 .today .inline-form input { width: 100%; flex: 0 0 auto; }
+.today .pairing { width: min(100%, 22rem); height: auto; background: #fff; border-radius: 0.5rem; }
 .today .chat-form { display: grid; gap: 0.75rem; }
 .today .chat-form label:not(.choice) input { width: 100%; }
 .today .chat-form .choice input { width: 1.4rem; height: var(--tap); }

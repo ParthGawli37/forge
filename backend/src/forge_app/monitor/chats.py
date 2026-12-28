@@ -227,44 +227,15 @@ async def import_chat(
     recent = [m for m in export.messages if m.sent_at > now - KEEP]
 
     source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
-    stored = await monitor.known_items(db, workspace_id, source.id)
-    seen = await monitor.seen_messages(db, workspace_id, source.id) | stored.keys()
-    habits = await monitor.habits(db, workspace_id, source.id)
-    earlier = {
-        m.key: b
-        for b, m in pairwise(export.messages)
-        if timedelta(0) <= m.sent_at - b.sent_at <= BEFORE
-    }
-    fresh = [m for m in recent if m.key not in seen]
-    items = {
-        m.key: item
-        for m in fresh
-        if (
-            item := _item(
-                m,
-                names,
-                direct=direct,
-                act=m.sent_at > now - ACT_ON,
-                before=earlier.get(m.key),
-                habits=habits,
-            )
-        ).reason
-    }
-    asked = sum(not item.unsure for item in items.values())
-    unsure = len(items) - asked
-    needed = [m for m in recent if m.key in items or m.key in stored]
-    for m in _documents_with(needed, recent):
-        if m.key not in stored and m.key not in items:
-            items[m.key] = _item(m, names, direct=direct, act=False, before=None, habits=habits)
+    found = await _sort_out(db, source, recent, names, direct=direct, before=export.messages)
 
     # Files first: the messages are stored even when some of them can't be saved.
-    kept = [m for m in recent if m.key in items or m.key in stored]
-    wanted = [m for m in kept if m.file in export.entries and not stored.get(m.key)]
+    wanted = [m for m in found.kept if m.file in export.entries and m.key not in found.have_file]
     saved, notes = await asyncio.to_thread(_save_files, export, folder(settings), name, wanted)
     missing = sum(
         m.omitted or (m.file is not None and m.file not in export.entries)
-        for m in kept
-        if m.key in items
+        for m in found.kept
+        if m.key in found.items
     )
     if missing:
         notes.append(
@@ -277,35 +248,33 @@ async def import_chat(
     last = max((m.sent_at for m in export.messages), default=now)
     try:
         await monitor.record(
-            db, workspace_id, source.id, list(items.values()), checked_until=min(last, now)
+            db, workspace_id, source.id, list(found.items.values()), checked_until=min(last, now)
         )
         unused = await monitor.add_files(db, workspace_id, source.id, saved)
     except BaseException:
         await asyncio.to_thread(_delete, folder(settings), [f.path for f in saved])
         raise
     await asyncio.to_thread(_delete, folder(settings), unused)
-    # Last, so an import that broke off is read in full again.
-    await monitor.mark_seen(
-        db,
-        workspace_id,
-        source.id,
-        {m.key: m.sent_at for m in fresh},
-        forget_before=now - KEEP - timedelta(days=1),
-    )
+    await _remember(db, source, found.fresh, now)
     source = await monitor.get_source(db, workspace_id, source.id)
     await db.refresh(source)
     done = Imported(
         source=source,
-        read=len(fresh),
-        asked=asked,
-        unsure=unsure,
-        known=len(recent) - len(fresh),
+        read=len(found.fresh),
+        asked=found.asked,
+        unsure=found.unsure,
+        known=len(recent) - len(found.fresh),
         too_old=len(export.messages) - len(recent),
         files=len(saved) - len(unused),
         notes=notes,
     )
     result = inbox.success(
-        name, read=done.read, asked=asked, unsure=unsure, files=done.files, notes=notes
+        name,
+        read=done.read,
+        asked=done.asked,
+        unsure=done.unsure,
+        files=done.files,
+        notes=notes,
     )
     await inbox.add_result(db, workspace_id, result, file=file)
     return done
@@ -323,6 +292,113 @@ def _documents_with(needed: list[chat.Message], messages: list[chat.Message]) ->
         and m.file.rpartition(".")[2].lower() not in _MEDIA
         and any(abs(m.sent_at - at) <= BEFORE for at in times.get(m.author, ()))
     ]
+
+
+@dataclass(slots=True)
+class _Found:
+    fresh: list[chat.Message]  # not read before
+    items: dict[str, NewItem]  # to store now, by the message's key
+    kept: list[chat.Message]  # their messages, and those of items stored earlier
+    have_file: set[str]
+    asked: int
+    unsure: int
+
+
+async def _sort_out(
+    db: AsyncSession,
+    source: WatchSource,
+    messages: list[chat.Message],
+    names: list[str],
+    *,
+    direct: bool,
+    before: list[chat.Message],
+    old: frozenset[str] = frozenset(),
+) -> _Found:
+    """Which messages are new, and which of these need the user.
+
+    ``old``: keys of messages that are here only to show what came before the new ones.
+    """
+    now = datetime.now(UTC)
+    stored = await monitor.known_items(db, source.workspace_id, source.id)
+    seen = await monitor.seen_messages(db, source.workspace_id, source.id) | stored.keys() | old
+    habits = await monitor.habits(db, source.workspace_id, source.id)
+    earlier = _before(before)
+    fresh = [m for m in messages if m.key not in seen]
+    items = {
+        m.key: item
+        for m in fresh
+        if (
+            item := _item(
+                m,
+                names,
+                direct=direct,
+                act=m.sent_at > now - ACT_ON,
+                before=earlier.get(m.key),
+                habits=habits,
+            )
+        ).reason
+    }
+    asked = sum(not item.unsure for item in items.values())
+    unsure = len(items) - asked
+    needed = [m for m in messages if m.key in items or m.key in stored]
+    for m in _documents_with(needed, messages):
+        if m.key not in stored and m.key not in items:
+            items[m.key] = _item(m, names, direct=direct, act=False, before=None, habits=habits)
+    kept = [m for m in messages if m.key in items or m.key in stored]
+    have_file = {key for key, saved in stored.items() if saved}
+    return _Found(fresh, items, kept, have_file, asked, unsure)
+
+
+async def _remember(
+    db: AsyncSession, source: WatchSource, fresh: list[chat.Message], now: datetime
+) -> None:
+    """Done last, so messages are read in full again when storing them broke off."""
+    await monitor.mark_seen(
+        db,
+        source.workspace_id,
+        source.id,
+        {m.key: m.sent_at for m in fresh},
+        forget_before=now - KEEP - timedelta(days=1),
+    )
+
+
+async def add_live(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    *,
+    name: str,
+    me: str,
+    group: bool,
+    messages: list[chat.Live],
+) -> int:
+    """New messages of one chat from the user's phone. Returns how many need the user."""
+    now = datetime.now(UTC)
+    recent = [m for m in messages if now - KEEP < m.sent_at < now + timedelta(days=1)]
+    if not any(not m.old for m in recent):
+        return 0
+    known_chat = await monitor.find_chat(db, workspace_id, name)
+    me = known_chat.me if known_chat and known_chat.me else me
+    names = triage.split_names(me)
+    source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
+    read = chat.from_phone(recent)
+    all_read = [m for m, _ in read]
+    old = frozenset(m.key for m, is_old in read if is_old)
+    found = await _sort_out(db, source, all_read, names, direct=not group, before=all_read, old=old)
+    latest = min(max(m.sent_at for m in recent), now)
+    until = max(latest, source.checked_until or latest)
+    await monitor.record(
+        db, workspace_id, source.id, list(found.items.values()), checked_until=until
+    )
+    await _remember(db, source, found.fresh, now)
+    return len(found.items)
+
+
+def _before(messages: list[chat.Message]) -> dict[str, chat.Message]:
+    """Each message's predecessor, when it was sent shortly before."""
+    return {
+        m.key: b for b, m in pairwise(messages) if timedelta(0) <= m.sent_at - b.sent_at <= BEFORE
+    }
 
 
 def _save_files(

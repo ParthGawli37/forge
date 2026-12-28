@@ -13,7 +13,7 @@ Passwords and one-time codes are hidden here, so nothing after this ever holds t
 import hashlib
 import re
 from collections import Counter
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
 
@@ -40,6 +40,22 @@ _OMITTED_FIRST = re.compile(
 )
 _FORWARDED = re.compile(r"^\[Forwarded\]\s*", re.I)
 _PLACEHOLDER = re.compile(r"^<[\w ]{1,40} message>$", re.I)  # "<album message>"
+# Notifications show files as "\U0001f4f7 Photo", "\U0001f4f7 the caption" or
+# "\U0001f4c4 plan.pdf (2 pages)".
+_LIVE_DOCUMENT = re.compile(
+    r"^(?:\U0001f4c4|\U0001f4c3|\U0001f4ce)\s*(.+?\.\w{1,8})(?:\s*\([^()]*\))?$"
+)
+_LIVE_FILE = re.compile(
+    r"^(?:\U0001f4f7|\U0001f4f8|\U0001f5bc|\U0001f3a5|\U0001f4f9|\U0001f3a4|\U0001f3b5|\U0001f3a7|\U0001f4c4"
+    r"|\U0001f4ce|\U0001f47e|\U0001f49f)\ufe0f?\s*"
+)
+_LIVE_LABEL = re.compile(
+    r"(?:photo|video|audio|voice message|document|gif|sticker)?(?:\s*\(?\d+:\d{2}(?::\d{2})?\)?)?",
+    re.I,
+)
+# Android cuts the text of a notification at 1,024 characters.
+CUT_AT = 1024
+_SAME = 900
 _ALBUM = timedelta(seconds=5)
 _EDITED = re.compile(r"\s*<This message was edited>$", re.I)
 _DELETED = re.compile(r"^(?:This message was deleted|You deleted this message)\.?$", re.I)
@@ -125,6 +141,63 @@ def _file(first_line: str, whole: str, names: Collection[str]) -> tuple[str, str
     return None
 
 
+def _identity(local: datetime, text: str, *, file: bool) -> tuple[str, str]:
+    """What every copy of a message agrees on: the minute, and the text Android passes on.
+
+    The sender is left out, because exports, notifications and backups can name them differently.
+    """
+    minute = local.replace(second=0, microsecond=0, tzinfo=None).isoformat()
+    return minute, f"[file]{text}"[:_SAME] if file else text[:_SAME]
+
+
+def _key(parts: tuple[str, str], nth: int) -> str:
+    return hashlib.sha256("\x1f".join([*parts, str(nth)]).encode()).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class Live:
+    """A message as a phone's notification showed it."""
+
+    author: str
+    text: str
+    sent_at: datetime  # in the phone's time zone
+    nth: int = 1  # the phone counts equal messages sent in the same minute
+    old: bool = False  # delivered before, and sent again to show what came before the new ones
+
+
+def from_phone(messages: Iterable[Live]) -> list[tuple[Message, bool]]:
+    """The messages a later export of the chat will hold, with the same keys, and if each is old."""
+    hider = ChatHider()
+    used: dict[str, Live] = {}
+    found: list[tuple[Message, bool]] = []
+    for live in sorted(messages, key=lambda m: m.sent_at):
+        text = _INVISIBLE.sub("", live.text).strip()
+        author = _INVISIBLE.sub("", live.author).strip().lstrip("~").strip()
+        if not text or not author or _DELETED.match(text):
+            continue
+        name = None
+        file = False
+        if match := _LIVE_DOCUMENT.match(text):
+            file, name, text = True, match[1], ""
+        elif match := _LIVE_FILE.match(text):
+            file = True
+            rest = text[match.end() :].strip()
+            text = "" if _LIVE_LABEL.fullmatch(rest) else rest
+        text = hider.hide(text, live.sent_at)
+        parts = _identity(live.sent_at, text, file=file)
+        nth = live.nth
+        while (key := _key(parts, nth)) in used and used[key] != live:
+            nth += 1  # a photo and a video, say, which look the same here
+        if key in used:
+            continue
+        used[key] = live
+        if len(live.text) >= CUT_AT:
+            text += "\n[Cut short by Android. The rest is in WhatsApp.]"
+        message = Message(key, live.sent_at, author, text, name, omitted=file and name is None)
+        found.append((message, live.old))
+    return found
+
+
 def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]:
     """Every message a person sent, oldest first. WhatsApp's own notices are left out."""
     rows: list[_Raw] = []
@@ -140,7 +213,7 @@ def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]
             "Export chat, and use the file it makes."
         )
     order = _date_order(rows)
-    seen: Counter[tuple[str, str, str]] = Counter()
+    seen: Counter[tuple[str, str]] = Counter()
     hider = ChatHider()
     captions: dict[tuple[str, str], datetime] = {}
     messages: list[Message] = []
@@ -172,9 +245,8 @@ def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]
         clean = hider.hide(clean, sent_at)
         # Exports with and without files must give a message the same key.
         author = _INVISIBLE.sub("", author).strip().lstrip("~").strip()
-        parts = (local.isoformat(), author, f"[file]{clean}" if attached or tag else clean)
+        parts = _identity(local, clean, file=bool(attached or tag))
         seen[parts] += 1
-        digest = hashlib.sha256("\x1f".join([*parts, str(seen[parts])]).encode()).hexdigest()
         if tag and clean:
             before = captions.get((author, clean))
             captions[author, clean] = sent_at
@@ -182,7 +254,7 @@ def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]
                 continue  # the same caption on the next file of an album
         messages.append(
             Message(
-                key=digest,
+                key=_key(parts, seen[parts]),
                 sent_at=sent_at,
                 author=author,
                 text=clean,
