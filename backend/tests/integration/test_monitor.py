@@ -367,6 +367,19 @@ async def test_files_arrive_with_a_later_export(app: FastAPI, folder: Path) -> N
     assert (await today(ada))["items"][0]["file"]["name"] == "a.pdf"
 
 
+async def test_a_short_ask_carries_the_message_before_it(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    chat = (
+        f"{stamp(NOW - timedelta(minutes=5))} - Ravi: Total is wrong on the invoice page\n"
+        f"{stamp(NOW - timedelta(minutes=4))} - Asha: @Parth keep this in tracking list"
+    )
+    done = await send(ada, zipped(chat, {}), "TICKETS (1).zip", name="Tickets")
+    assert done.status_code == 200, done.text
+    [line] = (await today(ada))["checklist"]
+    assert line["title"] == "@Parth keep this in tracking list"
+    assert "from Ravi: Total is wrong on the invoice page" in line["item"]["body"]
+
+
 async def test_answers_to_unsure_items_become_a_habit(app: FastAPI, folder: Path) -> None:
     ada = await register_actor(app, "Ada")
     base = f"/api/v1/w/{ada.workspace_id}/monitor"

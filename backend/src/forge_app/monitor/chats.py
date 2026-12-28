@@ -11,6 +11,7 @@ import uuid
 import zipfile
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from itertools import pairwise
 from typing import IO, Literal
 from zoneinfo import ZoneInfo
 
@@ -32,6 +33,8 @@ MAX_TEXT_BYTES = 30 * 1024 * 1024
 MAX_ENTRIES = 12_000  # WhatsApp puts at most 10,000 messages in an export with files
 MAX_EXPANDED_BYTES = 2 * 1024 * 1024 * 1024
 KEEP = timedelta(days=31)  # how far back an import reads; the Today page shows no more
+SHORT_ASK = 8  # words
+BEFORE = timedelta(minutes=30)
 ACT_ON = timedelta(days=7)  # older messages are kept but never land on the checklist
 
 _WORDS_IN = frozenset(["txt", "md", "log", "csv", "json", "xml", "pdf", "docx", "xlsx", "xlsm"])
@@ -132,6 +135,7 @@ def _item(
     *,
     direct: bool,
     act: bool,
+    before: chat.Message | None,
     habits: dict[tuple[str, str], bool],
 ) -> NewItem:
     text = message.text
@@ -153,12 +157,17 @@ def _item(
     reason, unsure = verdict.reason, verdict.unsure
     if unsure and (always := habits.get((message.author, reason))) is not None:
         reason, unsure = (reason, False) if always else ("", False)
+    body = text if text != title else ""
+    if reason and before is not None and len(message.text.split()) <= SHORT_ASK:
+        # "Keep this in the list" means little without the message it points at.
+        what = before.text or before.file or "a file"
+        body = f"{text}\n\nMessage before it, from {before.author}: {what}"
     return NewItem(
         external_id=message.key,
         kind="message",
         action="file" if message.file or message.omitted else "sent",
         title=title,
-        body=text if text != title else "",
+        body=body,
         author=message.author,
         topic=triage.topic(message.text),
         occurred_at=message.sent_at,
@@ -197,8 +206,21 @@ async def import_chat(
     known = await monitor.known_items(db, workspace_id, source.id)
     habits = await monitor.habits(db, workspace_id, source.id)
     fresh = [m for m in recent if m.key not in known]
+    earlier = {
+        m.key: b
+        for b, m in pairwise(export.messages)
+        if timedelta(0) <= m.sent_at - b.sent_at <= BEFORE
+    }
     items = [
-        _item(m, names, direct=direct, act=m.sent_at > now - ACT_ON, habits=habits) for m in fresh
+        _item(
+            m,
+            names,
+            direct=direct,
+            act=m.sent_at > now - ACT_ON,
+            before=earlier.get(m.key),
+            habits=habits,
+        )
+        for m in fresh
     ]
 
     # Files first: the messages are stored even when some of them can't be saved.
