@@ -53,8 +53,8 @@ def find_adb() -> str | None:
 
 def _adb(adb: str, *args: str) -> str:
     try:
-        done = subprocess.run(  # noqa: S603 - fixed arguments, no shell
-            " ".join([adb, *args]), shell=True, capture_output=True, text=True, timeout=30, check=False
+        done = subprocess.run(
+            [adb, *args], shell=False, capture_output=True, text=True, timeout=30, check=False
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise AdbError(f"adb {' '.join(args)} failed: {exc}") from None
