@@ -110,6 +110,23 @@ final class Store extends SQLiteOpenHelper {
         if (!picked) forgetWords(db, "chat = ?", chat);
     }
 
+    synchronized List<String> picked() {
+        List<String> found = new ArrayList<>();
+        for (Chat chat : chats()) if (chat.picked()) found.add(chat.name());
+        return found;
+    }
+
+    /** A chat that shows no notifications, such as a muted one. Its messages come with the backup. */
+    synchronized void addByName(String name) {
+        ContentValues chat = new ContentValues();
+        chat.put("name", name);
+        chat.put("grp", true);
+        chat.put("last", 0);
+        getWritableDatabase()
+                .insertWithOnConflict("chats", null, chat, SQLiteDatabase.CONFLICT_IGNORE);
+        pick(name, true);
+    }
+
     synchronized int waiting() {
         return count(getReadableDatabase(), "sent = 0");
     }

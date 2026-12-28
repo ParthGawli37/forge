@@ -3581,6 +3581,10 @@ export interface components {
         };
         /** PhoneRead */
         PhoneRead: {
+            /** Backup At */
+            backup_at: string | null;
+            /** Backup Note */
+            backup_note: string;
             /**
              * Created At
              * Format: date-time

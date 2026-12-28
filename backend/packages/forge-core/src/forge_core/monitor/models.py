@@ -202,6 +202,9 @@ class Phone(Base):
     # Goes up with every delivery, so an old one can't be sent again by someone else.
     counter: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When FORGE last tried to read WhatsApp's nightly backup from it, and what went wrong.
+    backup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    backup_note: Mapped[str] = mapped_column(String(300), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

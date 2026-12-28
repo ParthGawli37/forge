@@ -25,6 +25,8 @@ import java.util.List;
 
 /** The only screen: what is still to set up, which chats go to the PC, and if that works. */
 public final class MainActivity extends Activity {
+    private static final int FOLDER = 1;
+
     private LinearLayout page;
 
     @Override
@@ -105,6 +107,11 @@ public final class MainActivity extends Activity {
             page.addView(box);
         }
 
+        button("Add a chat by its name", v -> askChat());
+
+        heading("4. Fill gaps every night (optional)");
+        nightly();
+
         heading("If messages stop arriving");
         text(
                 "Set this app's battery use to Unrestricted, so Android doesn't stop it. Messages you"
@@ -123,6 +130,50 @@ public final class MainActivity extends Activity {
         if (waiting > 0) text(waiting == 1 ? "1 message is waiting." : waiting + " messages are waiting.");
     }
 
+    private void nightly() {
+        SharedPreferences settings = Pairing.settings(this);
+        text(
+                "WhatsApp makes an encrypted backup each night. Your PC can read the ticked chats from"
+                        + " it, to add what the notifications missed: muted chats, long messages and"
+                        + " documents. The backup can be opened only with your 64-digit key, which stays"
+                        + " on your PC.");
+        if (WhatsAppFolder.allowed(this) == null) {
+            text("Android opens WhatsApp's folder. Tap Use this folder. This app can only read it.");
+            button("Allow WhatsApp's folder", v -> startActivityForResult(WhatsAppFolder.askFor(), FOLDER));
+            return;
+        }
+        String note = settings.getString("backup_note", null);
+        long sentAt = settings.getLong("backup_sent_at", 0);
+        if (note != null) text(note);
+        if (sentAt > 0) text("Last backup sent " + DateUtils.getRelativeTimeSpanString(sentAt) + ".");
+        else if (note == null) text("The next backup is sent when this phone is on Wi-Fi with your PC.");
+        button(
+                "Send the backup again",
+                v -> {
+                    settings.edit().remove("backup_stamp").apply();
+                    sendAndShow();
+                });
+    }
+
+    private void askChat() {
+        EditText field = new EditText(this);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        field.setHint("Exactly as WhatsApp shows it");
+        new AlertDialog.Builder(this)
+                .setTitle("Name of the group or person")
+                .setView(field)
+                .setPositiveButton(
+                        "Add",
+                        (d, w) -> {
+                            String name = Reader.chatName(field.getText());
+                            if (name.isEmpty()) return;
+                            Store.get(this).addByName(name);
+                            show();
+                        })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void sendAndShow() {
         Runnable refresh = () -> { if (!isDestroyed()) show(); };
         Sender.sendSoon(this, () -> runOnUiThread(refresh));
@@ -139,6 +190,18 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        if (request == FOLDER) {
+            if (result != RESULT_OK || data == null) return;
+            if (!WhatsAppFolder.isWhatsApp(data.getData())) {
+                tell("Choose the WhatsApp folder inside Android, media, com.whatsapp.");
+                return;
+            }
+            getContentResolver()
+                    .takePersistableUriPermission(
+                            data.getData(), Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            sendAndShow();
+            return;
+        }
         IntentResult scanned = IntentIntegrator.parseActivityResult(request, result, data);
         if (scanned == null || scanned.getContents() == null) return;
         if (Pairing.read(scanned.getContents()) == null) {

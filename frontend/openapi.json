@@ -4038,6 +4038,22 @@
       },
       "PhoneRead": {
         "properties": {
+          "backup_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup At"
+          },
+          "backup_note": {
+            "title": "Backup Note",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4069,6 +4085,8 @@
           "id",
           "me",
           "seen_at",
+          "backup_at",
+          "backup_note",
           "created_at"
         ],
         "title": "PhoneRead",

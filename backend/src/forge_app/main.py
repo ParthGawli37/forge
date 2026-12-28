@@ -38,6 +38,7 @@ from forge_app.monitor.phone import router as phone_router
 from forge_app.monitor.poller import GitHubPoller
 from forge_app.monitor.router import CHAT_UPLOAD_PATH
 from forge_app.monitor.router import router as monitor_router
+from forge_app.monitor.uploads import PhoneUploads
 from forge_app.platform import health
 from forge_app.platform.actors.external import router as external_router
 from forge_app.platform.actors.router import router as actors_router
@@ -83,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             await poller.stop()
             await app.state.inbox.stop()
+            await app.state.phone_uploads.stop()
             await app.state.clickup.stop()
             await worker.stop()
             await engine.dispose()
@@ -106,6 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.github_poller = GitHubPoller(app.state)
     app.state.clickup = ClickUpSync(app.state)
     app.state.inbox = InboxReader(app.state)
+    app.state.phone_uploads = PhoneUploads(app.state)
     app.state.capabilities = build_registry()
     app.state.mcp = build_mcp(app, app.state.capabilities)
     app.state.agent_hub = AgentHub(link_secret(settings))
