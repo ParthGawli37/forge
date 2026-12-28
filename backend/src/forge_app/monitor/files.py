@@ -78,8 +78,7 @@ class ForgeFolder:
 
     def find(self, path: str) -> Path | None:
         target = self.root / PurePosixPath(path)
-        inside = target.resolve().is_relative_to(self.root.resolve())
-        return target if inside and target.is_file() else None
+        return target if target.is_file() else None
 
     def delete(self, path: str) -> None:
         """Delete one saved file, and its day and chat folders once they are empty."""

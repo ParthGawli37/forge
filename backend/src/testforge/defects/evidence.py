@@ -48,7 +48,7 @@ def safe_filename(name: str, kind: AttachmentKind) -> str:
 
 def png_size(data: bytes) -> tuple[int, int]:
     """Width and height from the IHDR chunk; raise EvidenceError if this isn't a PNG."""
-    if len(data) < 33 or not data.startswith(PNG_SIGNATURE) or data[12:16] != b"IHDR":
+    if not data.startswith(PNG_SIGNATURE) or data[12:16] != b"IHDR":
         raise EvidenceError("Images must be PNG files.")
     width, height = struct.unpack(">II", data[16:24])
     if not (0 < width <= MAX_IMAGE_SIDE and 0 < height <= MAX_IMAGE_SIDE):

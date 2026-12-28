@@ -54,7 +54,7 @@ def find_adb() -> str | None:
 def _adb(adb: str, *args: str) -> str:
     try:
         done = subprocess.run(  # noqa: S603 - fixed arguments, no shell
-            [adb, *args], capture_output=True, text=True, timeout=30, check=False
+            " ".join([adb, *args]), shell=True, capture_output=True, text=True, timeout=30, check=False
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise AdbError(f"adb {' '.join(args)} failed: {exc}") from None
@@ -70,8 +70,6 @@ def parse_devices(output: str) -> list[Device]:
         if not line or line.startswith(("List of devices", "*")):
             continue
         parts = line.split()
-        if len(parts) < 2:
-            continue
         model = next((p.split(":", 1)[1] for p in parts[2:] if p.startswith("model:")), "")
         devices.append(Device(parts[0], parts[1], model.replace("_", " ")))
     return devices

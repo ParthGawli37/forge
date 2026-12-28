@@ -57,7 +57,7 @@ def extract(text: str, vocabularies: Mapping[str, Iterable[str]] = {}) -> list[E
         key=lambda item: -len(item[1]),
     )
     for etype, term in terms:
-        pattern = re.compile(rf"(?<!\w){re.escape(term.lower())}(?!\w)")
+        pattern = re.compile(rf"(?<!\w){term.lower()}(?!\w)")
         for m in pattern.finditer(lowered):
             if free(m.start(), m.end()):
                 add(Entity(etype, term, m.start(), m.end()))

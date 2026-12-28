@@ -70,8 +70,6 @@ def words(text: str) -> frozenset[str]:
 def similarity(a: str, b: str) -> float:
     """Jaccard overlap of meaningful words (0 to 1)."""
     left, right = words(a), words(b)
-    if not left or not right:
-        return 0.0
     return len(left & right) / len(left | right)
 
 

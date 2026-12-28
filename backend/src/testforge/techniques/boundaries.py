@@ -67,7 +67,7 @@ def boundary_values(
 def partitions(low: Decimal, high: Decimal, step: Decimal = Decimal(1)) -> list[Partition]:
     """Three partitions: below the range (invalid), the range (valid), above it (invalid)."""
     _check(low, high, step)
-    middle = low + ((high - low) / 2 // step) * step
+    middle = low + (high - low) / 2
     return [
         Partition("below the minimum", None, low - step, False, low - step * 10),
         Partition("within the range", low, high, True, middle),

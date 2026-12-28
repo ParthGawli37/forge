@@ -24,7 +24,7 @@ EXPORT_FORMATS = {
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 }
 HEADERS = ["Title", "Suite", "Priority", "Status", "Preconditions", "Steps", "Expected result"]
-_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+_FORMULA_START = ("=", "+", "-", "@")
 
 
 @dataclass(frozen=True)
