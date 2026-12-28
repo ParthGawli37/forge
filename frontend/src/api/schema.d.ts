@@ -1048,6 +1048,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/monitor/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Up Inbox
+         * @description From now on, FORGE reads the chat exports put in the Inbox folder and deletes them there.
+         */
+        put: operations["set_up_inbox_api_v1_w__workspace_id__monitor_inbox_put"];
+        post?: never;
+        /** Turn Off Inbox */
+        delete: operations["turn_off_inbox_api_v1_w__workspace_id__monitor_inbox_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/monitor/items/{item_id}/dismiss": {
         parameters: {
             query?: never;
@@ -2860,6 +2881,31 @@ export interface components {
             reply: components["schemas"]["MessageRead"];
             user_message: components["schemas"]["MessageRead"];
         };
+        /**
+         * ExportResult
+         * @description What one chat export brought, or why it could not be read.
+         */
+        ExportResult: {
+            /** Asked */
+            asked: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Error */
+            error: string;
+            /** Files */
+            files: number;
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string[];
+            /** Read */
+            read: number;
+            /** Unsure */
+            unsure: number;
+        };
         /** FileRead */
         FileRead: {
             /**
@@ -3060,6 +3106,26 @@ export interface components {
             created: number;
             /** Suites Created */
             suites_created: number;
+        };
+        /** InboxRead */
+        InboxRead: {
+            /** Me */
+            me: string;
+            /** Read At */
+            read_at: string | null;
+            /** Remind At */
+            remind_at: string | null;
+            /** Results */
+            results: components["schemas"]["ExportResult"][];
+        };
+        /** InboxSetUp */
+        InboxSetUp: {
+            /** Me */
+            me: string;
+            /** Remind At */
+            remind_at?: string | null;
+            /** Timezone */
+            timezone: string;
         };
         /** InsightRead */
         InsightRead: {
@@ -4283,6 +4349,7 @@ export interface components {
              * @enum {string}
              */
             github: "ready" | "needs_local_mode" | "needs_token" | "bad_token";
+            inbox: components["schemas"]["InboxRead"] | null;
             /** Items */
             items: components["schemas"]["ItemRead"][];
             /** Sources */
@@ -4563,17 +4630,21 @@ export interface components {
         };
         /** ImportRead */
         forge_app__monitor__router__ImportRead: {
-            /** Added */
-            added: number;
+            /** Asked */
+            asked: number;
             /** Files */
             files: number;
             /** Known */
             known: number;
             /** Notes */
             notes: string[];
+            /** Read */
+            read: number;
             source: components["schemas"]["SourceRead"];
             /** Too Old */
             too_old: number;
+            /** Unsure */
+            unsure: number;
         };
         /** StepRead */
         forge_app__runtime__StepRead: {
@@ -6908,6 +6979,70 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_up_inbox_api_v1_w__workspace_id__monitor_inbox_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxSetUp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_off_inbox_api_v1_w__workspace_id__monitor_inbox_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

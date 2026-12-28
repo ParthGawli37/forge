@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -16,7 +17,7 @@ from sqlalchemy import select
 from forge_app.connect import build_registry
 from forge_app.monitor.files import ForgeFolder, runs_on_windows, safe_name
 from forge_app.platform.db import set_workspace
-from forge_core.monitor.models import WatchFile, WatchItem
+from forge_core.monitor.models import SeenMessage, WatchFile, WatchItem
 from tests.integration.helpers import Actor, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -307,9 +308,9 @@ CHAT = "\n".join(
         f"{stamp(NOW - timedelta(days=200))} - Asha: Parth please do this very old thing",
         f"{stamp(NOW - timedelta(days=20))} - Asha: Parth please do this older thing",
         f"{stamp(NOW - timedelta(hours=5))} - Asha: @Parth please retest PR 214 by 11:30 pm",
-        f"{stamp(NOW - timedelta(hours=4))} - Asha: login: spec.txt (file attached)",
+        f"{stamp(NOW - timedelta(hours=4, minutes=50))} - Asha: login: spec.txt (file attached)",
         "Login details",
-        f"{stamp(NOW - timedelta(hours=3))} - Ravi: setup.exe (file attached)",
+        f"{stamp(NOW - timedelta(hours=2, minutes=9))} - Ravi: setup.exe (file attached)",
         f"{stamp(NOW - timedelta(hours=2))} - Ravi: someone please look at the cart",
         f"{stamp(NOW - timedelta(hours=1))} - Parth Gavli: ok",
     ]
@@ -322,7 +323,8 @@ async def test_import_a_chat_twice(app: FastAPI, folder: Path) -> None:
     done = await send(ada, zipped(CHAT, FILES))
     assert done.status_code == 200, done.text
     result = done.json()
-    assert (result["added"], result["known"], result["too_old"], result["files"]) == (6, 0, 1, 1)
+    counts = [result[k] for k in ("read", "asked", "unsure", "known", "too_old", "files")]
+    assert counts == [6, 1, 1, 0, 1, 1]
     assert result["source"]["name"] == "QA Group"
     assert any("run them as programs" in note for note in result["notes"])
 
@@ -344,12 +346,12 @@ async def test_import_a_chat_twice(app: FastAPI, folder: Path) -> None:
 
     # Search reads messages, senders and the words inside documents.
     search = f"/api/v1/w/{ada.workspace_id}/monitor/search"
-    for query, count in (("characters password", 1), ("ravi cart", 1), ("100%", 0)):
+    for query, count in (("characters password", 1), ("ravi cart", 1), ("gavli", 0), ("100%", 0)):
         assert len((await ada.client.get(search, params={"q": query})).json()) == count, query
 
     more = f"{CHAT}\n{stamp(NOW)} - Asha: Thanks"
     again = (await send(ada, zipped(more, FILES))).json()
-    assert (again["added"], again["known"], again["files"]) == (1, 6, 0)
+    assert (again["read"], again["known"], again["files"]) == (1, 6, 0)
     assert len([p for p in folder.rglob("*") if p.is_file()]) == 1
 
     # Deleting the chat deletes its messages, checklist lines and files.
@@ -363,11 +365,39 @@ async def test_import_a_chat_twice(app: FastAPI, folder: Path) -> None:
 async def test_files_arrive_with_a_later_export(app: FastAPI, folder: Path) -> None:
     ada = await register_actor(app, "Ada")
     line = f"{stamp(NOW)} - Asha: "
-    first = await send(ada, f"{line}<Media omitted>".encode(), "chat.txt", name="QA Group")
+    ask = "@Parth please check this"
+    first = await send(ada, f"{line}<Media omitted>\n{ask}".encode(), "chat.txt", name="QA Group")
     assert any("Include media" in note for note in first.json()["notes"])
-    second = (await send(ada, zipped(f"{line}a.pdf (file attached)", {"a.pdf": b"%PDF"}))).json()
-    assert (second["added"], second["files"]) == (0, 1)
-    assert (await today(ada))["items"][0]["file"]["name"] == "a.pdf"
+    # Now with files: the one it was asked with, a document sent next to it, and a photo.
+    chat = "\n".join(
+        [f"{line}a.pdf (file attached)\n{ask}"]
+        + [f"{line}{name} (file attached)" for name in ("b.pdf", "c.jpg")]
+    )
+    files = dict.fromkeys(("a.pdf", "b.pdf", "c.jpg"), b"x")
+    second = (await send(ada, zipped(chat, files))).json()
+    assert (second["read"], second["asked"], second["files"]) == (2, 0, 2)
+    names = {i["file"]["name"] for i in (await today(ada))["items"]}
+    assert names == {"a.pdf", "b.pdf"}
+
+
+async def test_the_rest_of_the_chat_is_not_stored(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    chat = (
+        f"{stamp(NOW - timedelta(hours=2))} - Ravi: Lunch at the usual place!\n"
+        f"{stamp(NOW - timedelta(hours=1))} - Ravi: menu.pdf (file attached)\n"
+        f"{stamp(NOW)} - Asha: @Parth please check the cart"
+    )
+    sent = zipped(chat, {"menu.pdf": b"%PDF"})
+    done = (await send(ada, sent)).json()
+    assert (done["read"], done["asked"], done["files"]) == (3, 1, 0)
+    page = await today(ada)
+    assert [i["title"] for i in page["items"]] == ["@Parth please check the cart"]
+    async with app.state.sessionmaker() as db:
+        await set_workspace(db, ada.workspace_id)
+        keys = list(await db.scalars(select(SeenMessage.key)))
+    assert len(keys) == 3 and all(re.fullmatch("[0-9a-f]{64}", key) for key in keys)
+    assert list(folder.iterdir()) == []
+    assert (await send(ada, sent)).json()["read"] == 0
 
 
 async def test_a_short_ask_carries_the_message_before_it(app: FastAPI, folder: Path) -> None:
@@ -435,7 +465,7 @@ async def test_answers_to_unsure_items_become_a_habit(app: FastAPI, folder: Path
 
     await send(ada, chat(4), "WhatsApp Chat with QA Group.txt")
     page = await today(ada)
-    assert page["unsure"] == [] and len(page["items"]) == 8
+    assert page["unsure"] == [] and len(page["items"]) == 7
     assert [line["title"] for line in page["checklist"]].count("Release 3 is due today") == 1
 
 

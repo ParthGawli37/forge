@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from forge_app.monitor.files import FileTooLargeError, ForgeFolder, runs_on_windows
 from forge_app.settings import Settings
 from forge_core.errors import InvalidError
-from forge_core.monitor import chat, secrets, triage
+from forge_core.monitor import chat, inbox, secrets, triage
 from forge_core.monitor import service as monitor
 from forge_core.monitor.models import WatchSource
 from forge_core.monitor.service import NewFile, NewItem
@@ -39,14 +39,24 @@ ACT_ON = timedelta(days=7)  # older messages are kept but never land on the chec
 
 _WORDS_IN = frozenset(["txt", "md", "log", "csv", "json", "xml", "pdf", "docx", "xlsx", "xlsm"])
 _TABLES = frozenset(["csv", "xlsx", "xlsm"])
-_NAMED = re.compile(r"^WhatsApp Chat (?:with |- )(.+?)(?: ?\(\d+\))?\.(?:zip|txt)$", re.IGNORECASE)
+_NAMED = re.compile(
+    r"^WhatsApp Chat (?:with |- )(.+?)(?: ?\(\d+\))?\.(?:zip|txt)$|^(.+?)(?: ?\(\d+\))?\.zip$",
+    re.IGNORECASE,
+)
+# Sent on their own these are chatter. A bug's screenshot comes with the words that need the user.
+_MEDIA = {
+    "jpg", "jpeg", "png", "gif", "webp", "heic", "mp4", "mov", "3gp", "mkv", "webm",
+    "opus", "ogg", "m4a", "mp3", "aac", "amr", "wav", "vcf",
+}  # fmt: skip
 
 
 @dataclass(slots=True)
 class Imported:
     source: WatchSource
-    added: int
-    known: int  # messages that were already here
+    read: int  # messages FORGE had not read before
+    asked: int  # of these, now on the checklist
+    unsure: int  # of these, waiting under "Check these"
+    known: int
     too_old: int
     files: int
     notes: list[str] = field(default_factory=list)
@@ -64,9 +74,13 @@ def folder(settings: Settings) -> ForgeFolder | None:
 
 def chat_name(given: str, filename: str) -> str:
     match = _NAMED.match(filename)
-    name = " ".join((given or (match[1] if match else "")).replace("\x00", "").split())
+    name = " ".join(
+        (given or ((match[1] or match[2]) if match else "")).replace("\x00", "").split()
+    )
     if not name:
-        raise InvalidError("Write the name of the chat.")
+        raise InvalidError(
+            "FORGE can't tell the name of the chat. Rename the file to WhatsApp Chat with NAME."
+        )
     return name[:200]
 
 
@@ -191,7 +205,13 @@ async def import_chat(
     name: str,
     me: str,
     zone: ZoneInfo,
+    file: str = "",
 ) -> Imported:
+    """Read an export and keep only what needs the user.
+
+    The export itself and the rest of the chat are not stored: FORGE remembers a fingerprint of
+    each message, so the next export brings only what is new.
+    """
     names = triage.split_names(me)
     if not names:
         raise InvalidError("Write your name as it appears in this chat.")
@@ -207,55 +227,102 @@ async def import_chat(
     recent = [m for m in export.messages if m.sent_at > now - KEEP]
 
     source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
-    known = await monitor.known_items(db, workspace_id, source.id)
+    stored = await monitor.known_items(db, workspace_id, source.id)
+    seen = await monitor.seen_messages(db, workspace_id, source.id) | stored.keys()
     habits = await monitor.habits(db, workspace_id, source.id)
-    fresh = [m for m in recent if m.key not in known]
     earlier = {
         m.key: b
         for b, m in pairwise(export.messages)
         if timedelta(0) <= m.sent_at - b.sent_at <= BEFORE
     }
-    items = [
-        _item(
-            m,
-            names,
-            direct=direct,
-            act=m.sent_at > now - ACT_ON,
-            before=earlier.get(m.key),
-            habits=habits,
-        )
+    fresh = [m for m in recent if m.key not in seen]
+    items = {
+        m.key: item
         for m in fresh
-    ]
+        if (
+            item := _item(
+                m,
+                names,
+                direct=direct,
+                act=m.sent_at > now - ACT_ON,
+                before=earlier.get(m.key),
+                habits=habits,
+            )
+        ).reason
+    }
+    asked = sum(not item.unsure for item in items.values())
+    unsure = len(items) - asked
+    needed = [m for m in recent if m.key in items or m.key in stored]
+    for m in _documents_with(needed, recent):
+        if m.key not in stored and m.key not in items:
+            items[m.key] = _item(m, names, direct=direct, act=False, before=None, habits=habits)
 
     # Files first: the messages are stored even when some of them can't be saved.
-    wanted = [m for m in recent if m.file in export.entries and not known.get(m.key)]
+    kept = [m for m in recent if m.key in items or m.key in stored]
+    wanted = [m for m in kept if m.file in export.entries and not stored.get(m.key)]
     saved, notes = await asyncio.to_thread(_save_files, export, folder(settings), name, wanted)
-    missing = sum(m.omitted or (m.file is not None and m.file not in export.entries) for m in fresh)
+    missing = sum(
+        m.omitted or (m.file is not None and m.file not in export.entries)
+        for m in kept
+        if m.key in items
+    )
     if missing:
-        notes.append(f"{missing} files were not in this export. Choose Include media to get them.")
+        notes.append(
+            f"{missing} files that belong to these were not in this export. "
+            "Choose Include media to get them."
+        )
     if len(others) == len(people) and people:
         notes.append("Your name is not among the people who wrote here, so check its spelling.")
 
     last = max((m.sent_at for m in export.messages), default=now)
     try:
-        added = await monitor.record(
-            db, workspace_id, source.id, items, checked_until=min(last, now)
+        await monitor.record(
+            db, workspace_id, source.id, list(items.values()), checked_until=min(last, now)
         )
         unused = await monitor.add_files(db, workspace_id, source.id, saved)
     except BaseException:
         await asyncio.to_thread(_delete, folder(settings), [f.path for f in saved])
         raise
     await asyncio.to_thread(_delete, folder(settings), unused)
+    # Last, so an import that broke off is read in full again.
+    await monitor.mark_seen(
+        db,
+        workspace_id,
+        source.id,
+        {m.key: m.sent_at for m in fresh},
+        forget_before=now - KEEP - timedelta(days=1),
+    )
     source = await monitor.get_source(db, workspace_id, source.id)
     await db.refresh(source)
-    return Imported(
+    done = Imported(
         source=source,
-        added=added,
-        known=len(recent) - added,
+        read=len(fresh),
+        asked=asked,
+        unsure=unsure,
+        known=len(recent) - len(fresh),
         too_old=len(export.messages) - len(recent),
         files=len(saved) - len(unused),
         notes=notes,
     )
+    result = inbox.success(
+        name, read=done.read, asked=asked, unsure=unsure, files=done.files, notes=notes
+    )
+    await inbox.add_result(db, workspace_id, result, file=file)
+    return done
+
+
+def _documents_with(needed: list[chat.Message], messages: list[chat.Message]) -> list[chat.Message]:
+    """Documents sent by the same person shortly before or after a message that needs the user."""
+    times: dict[str, list[datetime]] = {}
+    for m in needed:
+        times.setdefault(m.author, []).append(m.sent_at)
+    return [
+        m
+        for m in messages
+        if m.file is not None
+        and m.file.rpartition(".")[2].lower() not in _MEDIA
+        and any(abs(m.sent_at - at) <= BEFORE for at in times.get(m.author, ()))
+    ]
 
 
 def _save_files(

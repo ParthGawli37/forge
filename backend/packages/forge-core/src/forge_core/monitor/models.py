@@ -1,7 +1,8 @@
 """Monitor tables (prefix ``core_``), workspace-owned and guarded by RLS."""
 
 import uuid
-from datetime import datetime
+from datetime import datetime, time
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -12,12 +13,14 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    Time,
     UniqueConstraint,
     false,
     func,
     text,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from forge_core.conversation.models import HOST_USERS, HOST_WORKSPACES
@@ -142,6 +145,45 @@ class ChecklistItem(Base):
     task_done: Mapped[bool] = mapped_column(default=False, server_default=false())
     task_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SeenMessage(Base):
+    """A chat message FORGE has read. Only a fingerprint: the words are kept in ``WatchItem``, and
+    only when the message needs the user."""
+
+    __tablename__ = "core_seen_messages"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workspace_id", "source_id"],
+            ["core_watch_sources.workspace_id", "core_watch_sources.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_core_seen_messages_workspace", "workspace_id", "source_id"),
+    )
+
+    source_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    workspace_id: Mapped[uuid.UUID]
+    sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ChatInbox(Base):
+    """Set up once by the user to have chat exports read from one folder on their PC."""
+
+    __tablename__ = "core_chat_inboxes"
+    __table_args__ = (UniqueConstraint("folder"),)  # one PC has one folder, for one workspace
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"), primary_key=True
+    )
+    folder: Mapped[str] = mapped_column(String(50), default="Inbox", server_default="Inbox")
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_USERS, ondelete="CASCADE"))
+    me: Mapped[str] = mapped_column(String(200))  # the user's names in chats, with commas
+    zone: Mapped[str] = mapped_column(String(64))
+    remind_at: Mapped[time | None] = mapped_column(Time)  # local time
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The last imports: names, counts and errors. Never message text.
+    results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
 
 
 class TaskList(Base):

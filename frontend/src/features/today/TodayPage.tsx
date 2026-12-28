@@ -6,9 +6,10 @@ import { queryKeys } from '../../api/queryKeys'
 import { ErrorNote } from '../../components/ErrorNote'
 import { useMe } from '../auth/useMe'
 import { greeting } from '../dashboard/greeting'
-import { AddChat } from './AddChat'
+import { ChatExports } from './ChatExports'
 import { ClickUpPanel } from './ClickUpPanel'
 import { PERIODS, periodRange, type PeriodId } from './period'
+import { reminderDue } from './reminder'
 import { groupByTopic, summarise, type Item, type Topic } from './topics'
 
 type Line = Schemas['LineRead']
@@ -131,6 +132,12 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
         </label>
       </header>
       {page.error && <ErrorNote error={page.error} />}
+      {data && reminderDue(data.inbox, page.dataUpdatedAt) && (
+        <p role="status" className="panel">
+          <strong>Time for today’s chat exports.</strong> Export your work chats in WhatsApp and put them in{' '}
+          <code>Downloads\Forge\Inbox</code>.
+        </p>
+      )}
       {data && (
         <div className="today-grid">
           <div>
@@ -237,7 +244,7 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
               openLines={open.length}
               onChange={refresh}
             />
-            <Watching workspaceId={workspaceId} github={data.github} chats={data.chats} sources={data.sources} onChange={refresh} />
+            <Watching workspaceId={workspaceId} github={data.github} chats={data.chats} inbox={data.inbox} sources={data.sources} onChange={refresh} />
           </div>
         </div>
       )}
@@ -450,7 +457,7 @@ function SearchBox({ query, onSearch }: { query: string; onSearch: (query: strin
       }}
     >
       <label>
-        Search chats, files and GitHub
+        Search kept messages, files and GitHub
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} maxLength={200} />
       </label>
       <button type="submit">Search</button>
@@ -512,11 +519,13 @@ function Watching({
   workspaceId,
   github,
   chats,
+  inbox,
   sources,
   onChange,
 }: {
   workspaceId: string
   github: GitHubState
+  inbox: Schemas['InboxRead'] | null
   chats: Schemas['TodayRead']['chats']
   sources: Source[]
   onChange: () => Promise<void>
@@ -625,7 +634,7 @@ function Watching({
       {error && <ErrorNote error={error} />}
       <Setup github={github} />
       <p className="muted">FORGE only reads from GitHub, about every 5 minutes. It never changes anything there.</p>
-      <AddChat workspaceId={workspaceId} chats={chats} sources={sources} onChange={onChange} />
+      <ChatExports workspaceId={workspaceId} chats={chats} inbox={inbox} onChange={onChange} />
     </section>
   )
 }

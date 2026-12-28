@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { json, me, mockApi, OTHER_WS, renderAt, route, WS } from '../../test/utils'
 import { chatNameFrom } from './chatName'
 import { periodRange } from './period'
+import { reminderDue } from './reminder'
 
 const SOURCE = { id: 's1', kind: 'github', name: 'acme/shop', me: '', status: 'ok', last_error: null, checked_until: '2026-12-27T10:00:00Z' }
 const item = (id: string, over: object) => ({
@@ -16,6 +17,7 @@ const TODAY = {
   github: 'ready',
   chats: 'ready',
   clickup: 'ready',
+  inbox: null as object | null,
   task_list: null as object | null,
   unsure: [] as object[],
   total_unsure: 0,
@@ -133,6 +135,52 @@ describe('Today', () => {
     expect(await requests.find((r) => r.method === 'PUT')!.json()).toEqual({ link: '901200', with_text: false })
   })
 
+  const INBOX = { me: 'Parth Gavli', remind_at: null, read_at: null, results: [] as object[] }
+  const result = (over: object) => ({
+    name: 'QA Group', at: '2026-12-27T12:30:00Z', error: '', read: 0, asked: 0, unsure: 0, files: 0, notes: [], ...over,
+  })
+
+  it('says that exports are deleted before it is switched on', async () => {
+    let inbox: object | null = null
+    const requests = setup(
+      () => ({ ...TODAY, inbox }),
+      route('PUT', `${url}/inbox`, () => {
+        inbox = INBOX
+        return json(inbox)
+      }),
+    )
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('Your name in WhatsApp chats'), 'Parth Gavli')
+    expect(screen.getByText('delete that export file')).toBeDefined()
+    await user.click(screen.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByLabelText('Or pick them here')).toBeDefined()
+    expect(await requests.find((r) => r.method === 'PUT')!.json()).toMatchObject({ me: 'Parth Gavli', remind_at: '18:00' })
+  })
+
+  it('reads several exports in one step and sums up what was new', async () => {
+    let results: object[] = []
+    const requests = setup(
+      () => ({ ...TODAY, inbox: { ...INBOX, results } }),
+      route('POST', `${url}/chats`, () => {
+        results = [
+          result({ read: 42, asked: 3, unsure: 2, files: 1 }),
+          result({ name: 'Team' }),
+          result({ name: 'notes.txt', error: 'This is not a chat export.' }),
+        ]
+        return json({})
+      }),
+    )
+    renderAt(`/w/${WS}`)
+    await userEvent
+      .setup()
+      .upload(await screen.findByLabelText('Or pick them here'), [new File(['a'], 'QA Group.zip'), new File(['b'], 'Team.zip')])
+    expect(await screen.findByText('42 new messages: 3 on your checklist, 2 to check, 1 file saved.')).toBeDefined()
+    expect(screen.getByText('Nothing new.')).toBeDefined()
+    expect(screen.getByText('This is not a chat export.')).toBeDefined()
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(2)
+  })
+
   it('explains the token when it is missing', async () => {
     setup(() => ({ ...TODAY, github: 'needs_token' }))
     renderAt(`/w/${WS}`)
@@ -161,4 +209,17 @@ it('periods start at local midnight', () => {
   expect(periodRange('today', now)).toEqual({ since: day(27), until: day(28) })
   expect(periodRange('yesterday', now)).toEqual({ since: day(26), until: day(27) })
   expect(periodRange('week', now)).toEqual({ since: day(21), until: day(28) })
+})
+
+it('reminds from the chosen time until an export was read', () => {
+  const now = new Date(2026, 11, 28, 18, 5).getTime()
+  const read = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString()
+  const due = (remind_at: string | null, read_at: string | null) => reminderDue({ remind_at, read_at }, now)
+  expect(due('18:00:00', null)).toBe(true)
+  expect(due('18:00:00', read(27, 18))).toBe(true)
+  expect(due('18:00:00', read(28, 9))).toBe(true)
+  expect(due('18:00:00', read(28, 17))).toBe(false)
+  expect(due('18:30:00', null)).toBe(false)
+  expect(due(null, null)).toBe(false)
+  expect(reminderDue(null, now)).toBe(false)
 })

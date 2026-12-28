@@ -9,6 +9,8 @@ from pathlib import Path, PurePosixPath
 from typing import IO
 
 MAX_FILE_BYTES = 200 * 1024 * 1024
+# Where the user puts chat exports (``inbox.py``). Files saved from chats never go there.
+INBOX = "Inbox"
 _CHUNK = 1024 * 1024
 _UNSAFE = re.compile(r'[<>:"/\\|?*\x00-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069]')
 _RESERVED = re.compile(r"^(?:con|prn|aux|nul|com\d|lpt\d)$", re.IGNORECASE)
@@ -46,7 +48,10 @@ class ForgeFolder:
 
     def save(self, chat: str, day: str, name: str, source: IO[bytes]) -> tuple[str, int]:
         """Copy a file in and return (path inside the folder, size). Never overwrites."""
-        folder = self.root / safe_name(chat, 60) / day
+        chat_folder = safe_name(chat, 60)
+        if chat_folder.casefold() == INBOX.casefold():
+            chat_folder = f"{chat_folder} chat"
+        folder = self.root / chat_folder / day
         folder.mkdir(parents=True, exist_ok=True)
         target = self._open_new(folder, safe_name(name))
         size = 0
