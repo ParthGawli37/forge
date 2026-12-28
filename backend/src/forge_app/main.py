@@ -33,6 +33,7 @@ from forge_app.knowledge import sync_knowledge
 from forge_app.mcp_server import MCP_PATH, build_mcp
 from forge_app.monitor.chats import MAX_UPLOAD_BYTES
 from forge_app.monitor.clickup import ClickUpSync
+from forge_app.monitor.inbox import InboxReader
 from forge_app.monitor.poller import GitHubPoller
 from forge_app.monitor.router import CHAT_UPLOAD_PATH
 from forge_app.monitor.router import router as monitor_router
@@ -74,11 +75,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             worker.start()
             poller.start()
             app.state.clickup.start()
+            app.state.inbox.start()
         try:
             async with app.state.mcp.run():
                 yield
         finally:
             await poller.stop()
+            await app.state.inbox.stop()
             await app.state.clickup.stop()
             await worker.stop()
             await engine.dispose()
@@ -101,6 +104,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.run_worker = build_worker(app.state, app.state.planner)
     app.state.github_poller = GitHubPoller(app.state)
     app.state.clickup = ClickUpSync(app.state)
+    app.state.inbox = InboxReader(app.state)
     app.state.capabilities = build_registry()
     app.state.mcp = build_mcp(app, app.state.capabilities)
     app.state.agent_hub = AgentHub(link_secret(settings))

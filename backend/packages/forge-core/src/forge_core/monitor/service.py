@@ -5,14 +5,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
 from forge_core.errors import ConflictError, InvalidError, NotFoundError
-from forge_core.monitor.models import ChecklistItem, WatchFile, WatchItem, WatchSource
+from forge_core.monitor.models import ChecklistItem, SeenMessage, WatchFile, WatchItem, WatchSource
 from forge_core.monitor.secrets import hide
 
 MAX_SOURCES = 20
@@ -332,6 +332,42 @@ async def known_items(
         .where(WatchItem.workspace_id == workspace_id, WatchItem.source_id == source_id)
     )
     return {external_id: file_id is not None for external_id, file_id in rows}
+
+
+async def seen_messages(
+    db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID
+) -> set[str]:
+    rows = await db.scalars(
+        select(SeenMessage.key).where(
+            SeenMessage.workspace_id == workspace_id, SeenMessage.source_id == source_id
+        )
+    )
+    return set(rows)
+
+
+async def mark_seen(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    source_id: uuid.UUID,
+    messages: dict[str, datetime],
+    *,
+    forget_before: datetime,
+) -> None:
+    """Remember fingerprints. Those of messages too old to be read again are dropped."""
+    rows = [
+        {"workspace_id": workspace_id, "source_id": source_id, "key": key, "sent_at": sent_at}
+        for key, sent_at in messages.items()
+    ]
+    for start in range(0, len(rows), 1000):
+        await db.execute(insert(SeenMessage).on_conflict_do_nothing(), rows[start : start + 1000])
+    await db.execute(
+        delete(SeenMessage).where(
+            SeenMessage.workspace_id == workspace_id,
+            SeenMessage.source_id == source_id,
+            SeenMessage.sent_at < forget_before,
+        )
+    )
+    await db.commit()
 
 
 async def add_files(

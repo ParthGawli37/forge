@@ -6,7 +6,7 @@ deliberately not offered as a capability to connected AI clients.
 
 import uuid
 from collections.abc import Sequence
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Annotated, Literal, Self
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -23,7 +23,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import FileResponse
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from forge_app import limits
 from forge_app.monitor import chats
@@ -34,8 +34,8 @@ from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import OwnerCtx
 from forge_app.settings import Settings
 from forge_core.errors import InvalidError, NotFoundError
+from forge_core.monitor import inbox, tasks, triage
 from forge_core.monitor import service as monitor
-from forge_core.monitor import tasks
 from forge_core.monitor.models import WatchFile, WatchItem
 from forge_core.monitor.service import MAX_TITLE, ChecklistRow
 
@@ -146,11 +146,44 @@ class TaskListConnect(BaseModel):
     with_text: bool
 
 
+class ExportResult(BaseModel):
+    """What one chat export brought, or why it could not be read."""
+
+    name: str
+    at: datetime
+    error: str
+    read: int
+    asked: int
+    unsure: int
+    files: int
+    notes: list[str]
+
+
+class InboxRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    me: str
+    remind_at: time | None
+    read_at: datetime | None
+    results: list[ExportResult]
+
+
+class InboxSetUp(BaseModel):
+    me: str = Field(min_length=1, max_length=200)
+    timezone: str = Field(max_length=64)
+    remind_at: time | None = None
+
+    @field_validator("remind_at")
+    @classmethod
+    def _local(cls, value: time | None) -> time | None:
+        return value.replace(tzinfo=None) if value else None
+
+
 class TodayRead(BaseModel):
     clickup: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     task_list: TaskListRead | None
     github: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     chats: Literal["ready", "needs_local_mode", "needs_folder"]
+    inbox: InboxRead | None
     sources: list[SourceRead]
     checklist: list[LineRead]
     # Items FORGE isn't sure about, waiting for the owner to keep or dismiss them.
@@ -162,7 +195,9 @@ class TodayRead(BaseModel):
 
 class ImportRead(BaseModel):
     source: SourceRead
-    added: int
+    read: int
+    asked: int
+    unsure: int
     known: int
     too_old: int
     files: int
@@ -195,6 +230,7 @@ async def today(
         raise InvalidError("Choose a period of up to 31 days.")
     items, total = await monitor.list_items(db, ctx.workspace_id, since, until)
     target = await tasks.get_list(db, ctx.workspace_id)
+    box = await inbox.get(db, ctx.workspace_id)
     unsure, total_unsure = await monitor.list_open(db, ctx.workspace_id)
     checklist = await monitor.list_checklist(db, ctx.workspace_id, since)
     shown = [*items, *unsure, *(row.item for row in checklist if row.item)]
@@ -205,6 +241,7 @@ async def today(
             "clickup": clickup_state(settings),
             "task_list": TaskListRead.model_validate(target) if target else None,
             "chats": chats.chats_state(settings),
+            "inbox": InboxRead.model_validate(box) if box else None,
             "sources": [
                 SourceRead.model_validate(s)
                 for s in await monitor.list_sources(db, ctx.workspace_id)
@@ -285,10 +322,46 @@ async def dismiss(ctx: OwnerCtx, db: DbSession, item_id: uuid.UUID) -> Response:
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
+def _zone(name: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(name)
+    except (KeyError, ValueError, OSError):
+        raise InvalidError("Unknown time zone.") from None
+
+
+@router.put("/inbox", response_model=InboxRead)
+async def set_up_inbox(
+    ctx: OwnerCtx, db: DbSession, settings: SettingsDep, body: InboxSetUp
+) -> InboxRead:
+    """From now on, FORGE reads the chat exports put in the Inbox folder and deletes them there."""
+    if chats.chats_state(settings) == "needs_local_mode":
+        raise InvalidError("Chats can be read only when FORGE runs on your own computer.")
+    names = triage.split_names(body.me)
+    if not names:
+        raise InvalidError("Write your name as it appears in your chats.")
+    box = await inbox.set_up(
+        db,
+        ctx.workspace_id,
+        ctx.user.id,
+        me=", ".join(names),
+        zone=_zone(body.timezone).key,
+        remind_at=body.remind_at,
+    )
+    await db.refresh(box)
+    return InboxRead.model_validate(box)
+
+
+@router.delete("/inbox", status_code=status.HTTP_204_NO_CONTENT)
+async def turn_off_inbox(ctx: OwnerCtx, db: DbSession) -> Response:
+    await inbox.turn_off(db, ctx.workspace_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/chats", response_model=ImportRead)
 async def import_chat(
     ctx: OwnerCtx,
     db: DbSession,
+    clickup: ClickUpDep,
     settings: SettingsDep,
     file: Annotated[UploadFile, File(description="WhatsApp's own chat export, .zip or .txt")],
     me: Annotated[str, Form(max_length=200, description="Your names in the chat, with commas")],
@@ -298,10 +371,7 @@ async def import_chat(
     if chats.chats_state(settings) == "needs_local_mode":
         raise InvalidError("Chats can be imported only when FORGE runs on your own computer.")
     limits.uploads_by_user.hit(str(ctx.user.id))
-    try:
-        zone = ZoneInfo(timezone)
-    except (KeyError, ValueError, OSError):
-        raise InvalidError("Unknown time zone.") from None
+    zone = _zone(timezone)
     done = await chats.import_chat(
         db,
         settings,
@@ -312,9 +382,12 @@ async def import_chat(
         me=me,
         zone=zone,
     )
+    clickup.wake()
     return ImportRead(
         source=SourceRead.model_validate(done.source),
-        added=done.added,
+        read=done.read,
+        asked=done.asked,
+        unsure=done.unsure,
         known=done.known,
         too_old=done.too_old,
         files=done.files,

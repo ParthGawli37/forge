@@ -80,6 +80,8 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("DELETE", f"{W}/monitor/task-list", None),
     ("GET", f"{W}/monitor/search?q=login", None),
     ("POST", f"{W}/monitor/chats", UPLOAD),
+    ("PUT", f"{W}/monitor/inbox", {"me": "Mallory", "timezone": "UTC"}),
+    ("DELETE", f"{W}/monitor/inbox", None),
     ("POST", f"{W}/monitor/items/{{item_id}}/dismiss", None),
     ("GET", f"{W}/monitor/files/{{file_id}}", None),
     ("POST", f"{W}/monitor/checklist", {"title": "Stolen"}),
@@ -161,6 +163,7 @@ _WORKSPACE_ONLY = {
     f"{W}/monitor/sources",
     f"{W}/monitor/search?q=login",
     f"{W}/monitor/chats",
+    f"{W}/monitor/inbox",
     f"{W}/monitor/task-list",
     f"{W}/monitor/task-list/sync",
     f"{W}/monitor/checklist",
@@ -294,11 +297,14 @@ async def world(app: FastAPI, tmp_path: Path) -> AsyncIterator[World]:
     assert line.status_code == 201, line.text
     settings = app.state.settings
     app.state.settings = settings.model_copy(update={"local_mode": True, "files_dir": tmp_path})
-    sent = f"{datetime.now(UTC):%d/%m/%y, %H:%M} - Asha: login-spec.txt (file attached)"
+    at = f"{datetime.now(UTC):%d/%m/%y, %H:%M}"
+    sent = f"{at} - Asha: login-spec.txt (file attached)\nsomeone please check"
     export = io.BytesIO()
     with zipfile.ZipFile(export, "w") as archive:
         archive.writestr("_chat.txt", sent)
         archive.writestr("login-spec.txt", "Private")
+    inbox = await alice.client.put(f"{ws}/monitor/inbox", json={"me": "Alice", "timezone": "UTC"})
+    assert inbox.status_code == 200, inbox.text
     chat = await alice.client.post(
         f"{ws}/monitor/chats",
         files={"file": ("chat.zip", export.getvalue())},
@@ -354,6 +360,8 @@ async def _alice_data_unchanged(world: World) -> None:
     assert (await alice.client.get(f"{ws}/runs")).json()[0]["id"] == world.run_id
     page = (await alice.client.get(f"{ws}/monitor?{DAY}")).json()
     assert [s["name"] for s in page["sources"]] == ["acme/shop", "QA Group"]
+    assert page["inbox"]["me"] == "Alice"
+    assert [r["name"] for r in page["inbox"]["results"]] == ["QA Group"]
     assert [(c["title"], c["done_at"]) for c in page["checklist"]] == [("Retest login", None)]
     entries = (await alice.client.get(f"{ws}/time-entries")).json()
     assert [e["id"] for e in entries] == [world.entry_id]

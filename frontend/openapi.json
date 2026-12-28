@@ -2224,6 +2224,59 @@
         "title": "ExchangeRead",
         "type": "object"
       },
+      "ExportResult": {
+        "description": "What one chat export brought, or why it could not be read.",
+        "properties": {
+          "asked": {
+            "title": "Asked",
+            "type": "integer"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
+          "unsure": {
+            "title": "Unsure",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "at",
+          "error",
+          "read",
+          "asked",
+          "unsure",
+          "files",
+          "notes"
+        ],
+        "title": "ExportResult",
+        "type": "object"
+      },
       "FileRead": {
         "properties": {
           "id": {
@@ -2759,6 +2812,86 @@
           "suites_created"
         ],
         "title": "ImportResultRead",
+        "type": "object"
+      },
+      "InboxRead": {
+        "properties": {
+          "me": {
+            "title": "Me",
+            "type": "string"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "remind_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind At"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ExportResult"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "me",
+          "remind_at",
+          "read_at",
+          "results"
+        ],
+        "title": "InboxRead",
+        "type": "object"
+      },
+      "InboxSetUp": {
+        "properties": {
+          "me": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Me",
+            "type": "string"
+          },
+          "remind_at": {
+            "anyOf": [
+              {
+                "format": "time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remind At"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "me",
+          "timezone"
+        ],
+        "title": "InboxSetUp",
         "type": "object"
       },
       "InsightRead": {
@@ -5979,6 +6112,16 @@
             "title": "Github",
             "type": "string"
           },
+          "inbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/ItemRead"
@@ -6024,6 +6167,7 @@
           "task_list",
           "github",
           "chats",
+          "inbox",
           "sources",
           "checklist",
           "unsure",
@@ -6719,8 +6863,8 @@
       },
       "forge_app__monitor__router__ImportRead": {
         "properties": {
-          "added": {
-            "title": "Added",
+          "asked": {
+            "title": "Asked",
             "type": "integer"
           },
           "files": {
@@ -6738,17 +6882,27 @@
             "title": "Notes",
             "type": "array"
           },
+          "read": {
+            "title": "Read",
+            "type": "integer"
+          },
           "source": {
             "$ref": "#/components/schemas/SourceRead"
           },
           "too_old": {
             "title": "Too Old",
             "type": "integer"
+          },
+          "unsure": {
+            "title": "Unsure",
+            "type": "integer"
           }
         },
         "required": [
           "source",
-          "added",
+          "read",
+          "asked",
+          "unsure",
           "known",
           "too_old",
           "files",
@@ -10670,6 +10824,94 @@
           }
         },
         "summary": "Open File",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/inbox": {
+      "delete": {
+        "operationId": "turn_off_inbox_api_v1_w__workspace_id__monitor_inbox_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Off Inbox",
+        "tags": [
+          "monitor"
+        ]
+      },
+      "put": {
+        "description": "From now on, FORGE reads the chat exports put in the Inbox folder and deletes them there.",
+        "operationId": "set_up_inbox_api_v1_w__workspace_id__monitor_inbox_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxSetUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Up Inbox",
         "tags": [
           "monitor"
         ]

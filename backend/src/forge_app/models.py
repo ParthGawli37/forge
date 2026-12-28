@@ -11,7 +11,15 @@ from forge_core.activity.models import ActivityEvent, TimeEntry
 from forge_core.conversation.models import Conversation, Message, Preference
 from forge_core.db import Base
 from forge_core.knowledge.models import KbArticle, KbChunk
-from forge_core.monitor.models import ChecklistItem, TaskList, WatchFile, WatchItem, WatchSource
+from forge_core.monitor.models import (
+    ChatInbox,
+    ChecklistItem,
+    SeenMessage,
+    TaskList,
+    WatchFile,
+    WatchItem,
+    WatchSource,
+)
 from forge_core.runtime.models import AgentRun, AgentStep, ApprovalRequest, AuditEvent
 from testforge.models import (
     Defect,
@@ -38,6 +46,7 @@ __all__ = [
     "AgentStep",
     "ApprovalRequest",
     "AuditEvent",
+    "ChatInbox",
     "ChecklistItem",
     "Conversation",
     "Defect",
@@ -53,6 +62,7 @@ __all__ = [
     "OAuthState",
     "Preference",
     "Project",
+    "SeenMessage",
     "Session",
     "Suite",
     "TaskList",
