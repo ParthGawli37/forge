@@ -11,7 +11,7 @@ PAGE = "{{ name }}: {{ passed }} of {{ total }} tests passed"
 
 def load_run(text: str) -> dict:
     """Read a run that a tester uploaded."""
-    return yaml.load(text, Loader=yaml.Loader)
+    return yaml.safe_load(text)
 
 
 def run_id(name: str) -> str:
