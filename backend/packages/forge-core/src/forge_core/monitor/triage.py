@@ -71,6 +71,17 @@ _DAY_WORDS = (
     (1, re.compile(r"\btomorrow\b|\btmrw?\b|\btomm?orow\b|\bkal\b|कल", _I)),
     (0, re.compile(r"\btoday\b|\btonight\b|\baaj\b|\beod\b|\bcob\b|आज", _I)),
 )
+_SPAN = r"\s*(?:-|\u2013|\u2014|to|till|until)\s*"
+_HOUR = r"\d{1,2}(?:[:.]\d{2})?"
+_HALF = r"(?:am|pm|a\.m\.|p\.m\.|baje)"
+# Opening hours: "Mon-Fri, 10am-6pm". "By 5-6 pm" is still a time to finish by.
+_HOURS = re.compile(
+    rf"(?<![\d:.-])(?<!by )(?<!before ){_HOUR}\s*{_HALF}?{_SPAN}"
+    rf"(?:{_HOUR}\s*{_HALF}|\d{{1,2}}:\d{{2}})(?!\w)",
+    _I,
+)
+_DAY = r"(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*"
+_DAYS = re.compile(rf"\b{_DAY}{_SPAN}{_DAY}\b", _I)
 _END_OF_DAY = time(18, 0)
 _YOU = "you"
 
@@ -135,6 +146,7 @@ def _mentions(text: str, names: Sequence[str]) -> tuple[bool, bool]:
 
 def due(text: str, sent_at: datetime) -> datetime | None:
     """The day and time a message names, read as the sender meant it when they wrote it."""
+    text = _DAYS.sub(" ", _HOURS.sub(" ", text))
     day = None
     for offset, pattern in _DAY_WORDS:
         if pattern.search(text):

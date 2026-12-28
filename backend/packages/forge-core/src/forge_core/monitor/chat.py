@@ -6,6 +6,8 @@ order of day and month is worked out from the whole file.
 
 Tools that save a chat from WhatsApp Web write ``[12/27/26, 5:34:10 PM] Asha: <image omitted> hi``,
 call the user "You" and repeat an album's caption for each of its files. Those are read too.
+
+Passwords and one-time codes are hidden here, so nothing after this ever holds them.
 """
 
 import hashlib
@@ -14,6 +16,8 @@ from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, tzinfo
+
+from forge_core.monitor.secrets import ChatHider
 
 _STAMP = (
     r"(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+"
@@ -137,6 +141,7 @@ def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]
         )
     order = _date_order(rows)
     seen: Counter[tuple[str, str, str]] = Counter()
+    hider = ChatHider()
     captions: dict[tuple[str, str], datetime] = {}
     messages: list[Message] = []
     for row in rows:
@@ -163,12 +168,13 @@ def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]
             clean = (clean[: tag.start()] + clean[tag.end() :]).strip()
         elif body.startswith(_LRM):
             continue  # iPhone marks its own notices this way
+        sent_at = local.replace(tzinfo=zone)
+        clean = hider.hide(clean, sent_at)
         # Exports with and without files must give a message the same key.
         author = _INVISIBLE.sub("", author).strip().lstrip("~").strip()
         parts = (local.isoformat(), author, f"[file]{clean}" if attached or tag else clean)
         seen[parts] += 1
         digest = hashlib.sha256("\x1f".join([*parts, str(seen[parts])]).encode()).hexdigest()
-        sent_at = local.replace(tzinfo=zone)
         if tag and clean:
             before = captions.get((author, clean))
             captions[author, clean] = sent_at

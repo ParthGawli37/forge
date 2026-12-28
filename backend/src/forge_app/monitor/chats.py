@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from forge_app.monitor.files import FileTooLargeError, ForgeFolder, runs_on_windows
 from forge_app.settings import Settings
 from forge_core.errors import InvalidError
-from forge_core.monitor import chat, triage
+from forge_core.monitor import chat, secrets, triage
 from forge_core.monitor import service as monitor
 from forge_core.monitor.models import WatchSource
 from forge_core.monitor.service import NewFile, NewItem
@@ -38,6 +38,7 @@ BEFORE = timedelta(minutes=30)
 ACT_ON = timedelta(days=7)  # older messages are kept but never land on the checklist
 
 _WORDS_IN = frozenset(["txt", "md", "log", "csv", "json", "xml", "pdf", "docx", "xlsx", "xlsm"])
+_TABLES = frozenset(["csv", "xlsx", "xlsm"])
 _NAMED = re.compile(r"^WhatsApp Chat (?:with |- )(.+?)(?: ?\(\d+\))?\.(?:zip|txt)$", re.IGNORECASE)
 
 
@@ -115,9 +116,12 @@ class _Export:
         if self.zip is None or extension not in _WORDS_IN or info.file_size > extract.MAX_BYTES:
             return ""
         try:
-            return extract.plain_text(name, self.zip.read(info), monitor.MAX_FILE_TEXT)[0]
+            text = extract.plain_text(name, self.zip.read(info), monitor.MAX_FILE_TEXT)[0]
         except extract.ExtractError:
             return ""
+        if extension in _TABLES and secrets.mentions_password(text):
+            return ""  # a column of passwords has no label next to each one
+        return secrets.hide(text)
 
 
 def _read(upload: IO[bytes], zone: ZoneInfo) -> _Export:
