@@ -55,7 +55,9 @@ _LIVE_LABEL = re.compile(
 )
 # Android cuts the text of a notification at 1,024 characters.
 CUT_AT = 1024
+CUT_NOTE = "\n[Cut short by Android. The rest is in WhatsApp.]"
 _SAME = 900
+_LONGEST_NAME = 60
 _ALBUM = timedelta(seconds=5)
 _EDITED = re.compile(r"\s*<This message was edited>$", re.I)
 _DELETED = re.compile(r"^(?:This message was deleted|You deleted this message)\.?$", re.I)
@@ -192,10 +194,83 @@ def from_phone(messages: Iterable[Live]) -> list[tuple[Message, bool]]:
             continue
         used[key] = live
         if len(live.text) >= CUT_AT:
-            text += "\n[Cut short by Android. The rest is in WhatsApp.]"
+            text += CUT_NOTE
         message = Message(key, live.sent_at, author, text, name, omitted=file and name is None)
         found.append((message, live.old))
     return found
+
+
+@dataclass(frozen=True, slots=True)
+class Copy:
+    """A message as WhatsApp's own backup holds it.
+
+    A mentioned person's name stands between two NUL characters, because the backup only has a
+    number there and other copies can show another name.
+    """
+
+    author: str
+    text: str
+    sent_at: datetime
+    file: str | None = None  # its name; empty when unknown
+    path: str | None = None  # where the file is in WhatsApp's folder on the phone
+    edited: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class FromBackup:
+    message: Message
+    words: tuple[str, ...]  # the text without the names of mentioned people
+    copy: Copy
+
+
+def from_backup(copies: Iterable[Copy]) -> list[FromBackup]:
+    """The messages with the same keys that exports and notifications give them."""
+    hider = ChatHider()
+    seen: Counter[tuple[str, str]] = Counter()
+    found = []
+    for copy in copies:
+        marked = _INVISIBLE.sub("", copy.text).strip()
+        if not marked and copy.file is None:
+            continue
+        marked = hider.hide(marked, copy.sent_at)
+        text = marked.replace("\x00", "")
+        parts = _identity(copy.sent_at, text, file=copy.file is not None)
+        seen[parts] += 1
+        message = Message(
+            key=_key(parts, seen[parts]),
+            sent_at=copy.sent_at,
+            author=copy.author,
+            text=text,
+            file=copy.file or None,
+            omitted=copy.file == "",
+        )
+        found.append(FromBackup(message, tuple(marked.split("\x00")[::2]), copy))
+    return found
+
+
+def same_words(words: tuple[str, ...], stored: str, *, cut: bool) -> bool:
+    """Whether a stored text is this message with other names for the mentioned people.
+
+    ``cut``: Android cut the stored text, so it ends early.
+    """
+    if len(words) == 1 or len(stored) <= len(words[0]):
+        return words[0].startswith(stored) if cut else words == (stored,)
+    if not stored.startswith(words[0]):
+        return False
+    rest = stored[len(words[0]) :]
+    for part in words[1:-1]:
+        start = rest.find(part, 1, _LONGEST_NAME + len(part))
+        if start < 0:
+            return cut and _ends_in(part, rest)
+        rest = rest[start + len(part) :]
+    if cut:
+        return rest.find(words[-1], 1) > 0 or _ends_in(words[-1], rest)
+    return rest.endswith(words[-1]) and 0 < len(rest) - len(words[-1]) <= _LONGEST_NAME
+
+
+def _ends_in(part: str, rest: str) -> bool:
+    """Whether ``rest`` is a name and then the beginning of ``part``."""
+    return any(part.startswith(rest[i:]) for i in range(1, min(len(rest), _LONGEST_NAME) + 1))
 
 
 def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]:

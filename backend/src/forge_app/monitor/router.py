@@ -183,6 +183,8 @@ class PhoneRead(BaseModel):
     id: uuid.UUID
     me: str
     seen_at: datetime | None
+    backup_at: datetime | None
+    backup_note: str
     created_at: datetime
 
 

@@ -52,6 +52,7 @@ services:
       GITHUB_WATCH_TOKEN: ${GITHUB_WATCH_TOKEN:-}
       CLICKUP_TOKEN: ${CLICKUP_TOKEN:-}
       PHONE_ADDRESSES: ${PHONE_ADDRESSES:-}
+      WHATSAPP_BACKUP_KEY: ${WHATSAPP_BACKUP_KEY:-}
       FILES_DIR: /files
       AGENT_LINK_SECRET: ${AGENT_LINK_SECRET:-}
       # Sign-in methods (ADR 0030, docs/DEPLOYMENT_GUIDE.md "Sign in with Google").

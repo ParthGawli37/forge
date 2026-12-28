@@ -184,7 +184,7 @@ describe('Today', () => {
   })
 
   it('shows the code for a phone until the phone has used it', async () => {
-    const phone = { id: 'p1', me: 'Parth Gavli', seen_at: null as string | null, created_at: '2026-12-28T10:00:00Z' }
+    const phone = { id: 'p1', me: 'Parth Gavli', seen_at: null as string | null, created_at: '2026-12-28T10:00:00Z', backup_at: '2026-12-28T10:00:00Z', backup_note: 'Not found in the backup: Muted.' }
     let phones: object[] = []
     setup(
       () => ({ ...TODAY, phone: 'ready', phones }),
@@ -202,6 +202,7 @@ describe('Today', () => {
     await user.type(await screen.findByLabelText('Your name as others see it in WhatsApp'), 'Parth Gavli')
     await user.click(screen.getByRole('button', { name: 'Connect a phone' }))
     expect(await screen.findByRole('img', { name: 'Code to scan with the FORGE app' })).toBeDefined()
+    expect(screen.getByText(/Not found in the backup: Muted/)).toBeDefined()
     await user.click(screen.getByRole('button', { name: 'Disconnect' }))
     await waitFor(() => expect(screen.queryByRole('img', { name: 'Code to scan with the FORGE app' })).toBeNull())
   })

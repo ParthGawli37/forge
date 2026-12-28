@@ -15,16 +15,18 @@ import uuid
 from base64 import urlsafe_b64encode
 from collections import defaultdict
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
 import segno
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import AfterValidator, BaseModel, Field, ValidationError, field_validator
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_app.monitor import chats
+from forge_app.monitor.uploads import MAX_BYTES, Kind, PhoneUploads, has_backup_key
 from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.db import set_workspace
 from forge_app.settings import Settings
@@ -44,6 +46,13 @@ _ADDRESS = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(?::\d{1,
 router = APIRouter(tags=["phone"])
 
 
+def _one_line(value: str) -> str:
+    name = " ".join(value.replace("\x00", "").split())
+    if not name:
+        raise ValueError("a chat needs a name")
+    return name
+
+
 class PhoneMessage(BaseModel):
     chat: str = Field(min_length=1, max_length=200)
     group: bool
@@ -55,17 +64,28 @@ class PhoneMessage(BaseModel):
 
     @field_validator("chat")
     @classmethod
-    def _one_line(cls, value: str) -> str:
-        name = " ".join(value.replace("\x00", "").split())
-        if not name:
-            raise ValueError("a chat needs a name")
-        return name
+    def _name(cls, value: str) -> str:
+        return _one_line(value)
 
 
 class Delivery(BaseModel):
     counter: int = Field(gt=0, lt=2**63)
     zone: str = Field(max_length=64)
     messages: list[PhoneMessage] = Field(max_length=MAX_MESSAGES)
+
+
+class Part(BaseModel):
+    """A part of a file. It stands before the part's bytes, on a line of its own."""
+
+    counter: int = Field(gt=0, lt=2**63)
+    kind: Kind
+    stamp: str = Field(min_length=1, max_length=100)  # tells one night's backup from the next
+    size: int = Field(ge=0)  # of the whole file. 0: a wanted file that isn't on the phone
+    offset: int = Field(ge=0)
+    zone: str = Field(default="UTC", max_length=64)
+    chats: list[Annotated[str, Field(min_length=1, max_length=200), AfterValidator(_one_line)]] = (
+        Field(default=[], max_length=200)
+    )  # the ones ticked on the phone. Only these are read from a backup.
 
 
 def phone_state(settings: Settings) -> Literal["ready", "needs_local_mode", "needs_setup"]:
@@ -128,37 +148,52 @@ def seal_answer(
     return nonce + AESGCM(key).encrypt(nonce, json.dumps(answer).encode(), bound)
 
 
+class _Sealed:
+    """A request only the paired phone can have made, and the way to answer it."""
+
+    def __init__(
+        self, settings: Settings, workspace_id: uuid.UUID, phone_id: uuid.UUID, body: bytes
+    ) -> None:
+        missing = NotFoundError("Not found.")
+        if not settings.local_mode or not settings.agent_link_secret:
+            raise missing
+        self._ids = workspace_id, phone_id
+        self._key = phone_key(settings, workspace_id, phone_id)
+        self._body = body
+        try:
+            self.opened = open_delivery(self._key, workspace_id, phone_id, body)
+        except InvalidTag:
+            raise missing from None
+
+    def answer(self, **values: Any) -> Response:
+        sealed = seal_answer(self._key, *self._ids, self._body, values)
+        return Response(sealed, media_type="application/octet-stream")
+
+    async def phone(self, db: AsyncSession, counter: int) -> Phone | Response:
+        """The phone, or the answer when this request must not count."""
+        await set_workspace(db, str(self._ids[0]))
+        phone = await monitor.get_phone(db, *self._ids)
+        if phone is None:
+            return self.answer(ok=False, reason="disconnected")
+        if not await monitor.accept_delivery(db, *self._ids, counter):
+            return self.answer(ok=False, reason="old", counter=phone.counter)
+        return phone
+
+
 @router.post(PATH, include_in_schema=False)
 async def receive(
     request: Request, db: DbSession, workspace_id: uuid.UUID, phone_id: uuid.UUID
 ) -> Response:
     settings: Settings = request.app.state.settings
-    missing = NotFoundError("Not found.")
-    if not settings.local_mode or not settings.agent_link_secret:
-        raise missing
-    key = phone_key(settings, workspace_id, phone_id)
-    body = await request.body()
+    sealed = _Sealed(settings, workspace_id, phone_id, await request.body())
     try:
-        opened = open_delivery(key, workspace_id, phone_id, body)
-    except InvalidTag:
-        raise missing from None
-
-    def answer(**values: Any) -> Response:
-        sealed = seal_answer(key, workspace_id, phone_id, body, values)
-        return Response(sealed, media_type="application/octet-stream")
-
-    try:
-        delivery = Delivery.model_validate_json(opened)
+        delivery = Delivery.model_validate_json(sealed.opened)
         zone = ZoneInfo(delivery.zone)
     except (ValidationError, KeyError, ValueError, OSError):
-        return answer(ok=False, reason="unreadable")
-
-    await set_workspace(db, str(workspace_id))
-    phone = await monitor.get_phone(db, workspace_id, phone_id)
-    if phone is None:
-        return answer(ok=False, reason="disconnected")
-    if not await monitor.accept_delivery(db, workspace_id, phone_id, delivery.counter):
-        return answer(ok=False, reason="old", counter=phone.counter)
+        return sealed.answer(ok=False, reason="unreadable")
+    phone = await sealed.phone(db, delivery.counter)
+    if isinstance(phone, Response):
+        return phone
 
     by_chat: defaultdict[tuple[str, bool], list[chat.Live]] = defaultdict(list)
     for m in delivery.messages:
@@ -166,9 +201,10 @@ async def receive(
         by_chat[m.chat, m.group].append(chat.Live(m.author, m.text, sent_at, m.nth, m.old))
     needed = 0
     problems = []
+    uploads: PhoneUploads = request.app.state.phone_uploads
     for (name, group), messages in by_chat.items():
         try:
-            needed += await chats.add_live(
+            added = await chats.add_live(
                 db,
                 workspace_id,
                 phone.created_by,
@@ -177,10 +213,49 @@ async def receive(
                 group=group,
                 messages=messages,
             )
+            needed += added.needed
+            uploads.want(phone_id, added.files)
         except DomainError as error:
             problems.append(str(error))
     request.app.state.clickup.wake()
-    return answer(ok=True, needed=needed, problems=problems[:3])
+    files = uploads.wanted(phone_id) if settings.files_dir else []
+    return sealed.answer(ok=True, needed=needed, problems=problems[:3], files=files)
+
+
+@router.post(PATH + "/part", include_in_schema=False)
+async def receive_part(
+    request: Request, db: DbSession, workspace_id: uuid.UUID, phone_id: uuid.UUID
+) -> Response:
+    """A part of WhatsApp's backup, or of a document that a message came with."""
+    settings: Settings = request.app.state.settings
+    sealed = _Sealed(settings, workspace_id, phone_id, await request.body())
+    head, _, data = sealed.opened.partition(b"\n")
+    try:
+        part = Part.model_validate_json(head)
+        zone = ZoneInfo(part.zone)
+    except (ValidationError, KeyError, ValueError, OSError):
+        return sealed.answer(ok=False, reason="unreadable")
+    phone = await sealed.phone(db, part.counter)
+    if isinstance(phone, Response):
+        return phone
+    uploads: PhoneUploads = request.app.state.phone_uploads
+    if part.kind == "file":
+        if not uploads.is_wanted(phone_id, part.stamp):
+            return sealed.answer(ok=False, reason="not_wanted")
+    elif not has_backup_key(settings):
+        return sealed.answer(ok=False, reason="no_key")
+    if part.size == 0 or part.size > MAX_BYTES[part.kind]:
+        uploads.not_there(phone_id, part.stamp)
+        return sealed.answer(ok=False, reason="not_wanted")
+    have, path = await uploads.add(phone_id, part.kind, part.stamp, part.size, part.offset, data)
+    if path is not None:
+        if part.kind == "file":
+            await uploads.finish_file(workspace_id, phone_id, part.stamp, path)
+        elif part.kind == "contacts":
+            await uploads.finish_contacts(phone_id, path)
+        else:
+            uploads.finish_backup(workspace_id, phone_id, path, chosen=part.chats, zone=zone)
+    return sealed.answer(ok=True, have=have)
 
 
 async def connect(

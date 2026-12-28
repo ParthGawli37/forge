@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     # ``forge phone on``. Empty: phones can't be connected.
     phone_addresses: str = ""
 
+    # The 64-digit key of the owner's encrypted WhatsApp backups. It opens the nightly backup that
+    # the phone sends; only the chats ticked there are read. Used only in LOCAL_MODE.
+    whatsapp_backup_key: SecretStr | None = None
+
     @field_validator("database_url", "migration_database_url")
     @classmethod
     def _require_asyncpg(cls, value: str | None) -> str | None:

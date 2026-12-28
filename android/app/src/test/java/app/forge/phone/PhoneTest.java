@@ -1,5 +1,6 @@
 package app.forge.phone;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -9,11 +10,17 @@ import static org.junit.Assert.assertTrue;
 import android.app.Notification;
 import android.app.Person;
 import android.content.Context;
+import android.net.Uri;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
@@ -44,6 +51,9 @@ public class PhoneTest {
     private final long now = System.currentTimeMillis() / 60_000 * 60_000;
     private final List<JSONObject> received = new ArrayList<>();
     private final List<String> answers = new ArrayList<>();
+    private final Map<String, ByteArrayOutputStream> uploads = new HashMap<>();
+    private volatile String chosen;
+    private volatile String refuse = "";
     private MockWebServer pc;
     private Store store;
 
@@ -58,11 +68,14 @@ public class PhoneTest {
                 new Dispatcher() {
                     @Override
                     public MockResponse dispatch(RecordedRequest request) {
-                        if (!("/api/v1/phone/" + WORKSPACE + "/" + PHONE).equals(request.getPath()))
+                        String path = "/api/v1/phone/" + WORKSPACE + "/" + PHONE;
+                        boolean part = (path + "/part").equals(request.getPath());
+                        if (!part && !path.equals(request.getPath()))
                             return new MockResponse().setResponseCode(404);
                         try {
                             byte[] body = request.getBody().readByteArray();
                             byte[] text = crypt(Cipher.DECRYPT_MODE, body, bound("in"));
+                            if (part) return new MockResponse().setBody(new Buffer().write(answerTo(body, take(text))));
                             received.add(new JSONObject(new String(text, StandardCharsets.UTF_8)));
                             String said = answers.isEmpty() ? "{\"ok\":true}" : answers.remove(0);
                             return new MockResponse().setBody(new Buffer().write(answerTo(body, said)));
@@ -72,6 +85,104 @@ public class PhoneTest {
                     }
                 });
         pc.start();
+    }
+
+    /** What the pretend PC does with a part. */
+    private String take(byte[] text) throws Exception {
+        int line = 0;
+        while (text[line] != '\n') line++;
+        JSONObject head = new JSONObject(new String(text, 0, line, StandardCharsets.UTF_8));
+        if (!refuse.isEmpty()) return "{\"ok\":false,\"reason\":\"" + refuse + "\"}";
+        String id = head.getString("kind") + " " + head.getString("stamp");
+        if (head.getLong("size") == 0) {
+            uploads.put(id, null);
+            return "{\"ok\":false,\"reason\":\"not_wanted\"}";
+        }
+        chosen = head.getJSONArray("chats").toString();
+        ByteArrayOutputStream file = uploads.computeIfAbsent(id, k -> new ByteArrayOutputStream());
+        if (head.getLong("offset") == file.size()) file.write(text, line + 1, text.length - line - 1);
+        return "{\"ok\":true,\"have\":" + file.size() + "}";
+    }
+
+    /** WhatsApp's folder with made-up files. */
+    private final class Folder extends WhatsAppFolder {
+        final Map<String, byte[]> files = new HashMap<>();
+        long changedAt = System.currentTimeMillis() - 3_600_000;
+
+        Folder() {
+            super(null, null);
+        }
+
+        @Override
+        Found find(String path) {
+            byte[] file = files.get(path);
+            return file == null ? null : new Found(path, file.length, changedAt);
+        }
+
+        @Override
+        InputStream open(Found file) {
+            return new ByteArrayInputStream(files.get(file.path()));
+        }
+    }
+
+    @Test
+    public void sendsTheBackupOnceAndGoesOnWhereItStopped() throws Exception {
+        pair();
+        pick("QA Group");
+        store.addByName("Muted Group");
+        Folder folder = new Folder();
+        byte[] backup = new byte[Uploads.PART * 2 + 5];
+        new java.util.Random(1).nextBytes(backup);
+        folder.files.put("Databases/msgstore.db.crypt15", backup);
+        folder.files.put("Backups/wa.db.crypt15", new byte[] {1, 2});
+        String id = "backup " + folder.changedAt + "-" + backup.length;
+        ByteArrayOutputStream begun = new ByteArrayOutputStream();
+        begun.write(backup, 0, 1000);
+        uploads.put(id, begun);
+
+        Sender.send(context, folder, false); // not on Wi-Fi
+        assertEquals(1, uploads.size());
+        refuse = "no_key";
+        Sender.send(context, folder, true);
+        assertTrue(Pairing.settings(context).getString("backup_note", "").contains("64-digit key"));
+        refuse = "";
+        Sender.send(context, folder, true);
+        assertArrayEquals(backup, uploads.get(id).toByteArray());
+        assertEquals("[\"QA Group\",\"Muted Group\"]", chosen);
+        assertNull(Pairing.settings(context).getString("backup_note", null));
+        assertEquals(2, uploads.size());
+
+        uploads.clear();
+        Sender.send(context, folder, true);
+        assertTrue(uploads.isEmpty());
+        folder.changedAt = System.currentTimeMillis(); // WhatsApp is still writing the next one
+        Sender.send(context, folder, true);
+        assertTrue(uploads.isEmpty());
+    }
+
+    @Test
+    public void sendsTheDocumentsThePcAsksFor() throws Exception {
+        pair();
+        Folder folder = new Folder();
+        folder.files.put("Media/WhatsApp Documents/plan.pdf", new byte[] {1, 2, 3});
+        answers.add(
+                "{\"ok\":true,\"files\":[{\"key\":\"a\",\"name\":\"plan.pdf\",\"path\":null},"
+                        + "{\"key\":\"b\",\"name\":\"gone.pdf\",\"path\":\"Media/gone.pdf\"}]}");
+        Sender.send(context, folder, true);
+        assertArrayEquals(new byte[] {1, 2, 3}, uploads.get("file a").toByteArray());
+        assertTrue(uploads.containsKey("file b"));
+        assertNull(uploads.get("file b"));
+        assertNull(Pairing.settings(context).getString("problem", null));
+    }
+
+    @Test
+    public void acceptsOnlyWhatsAppsFolder() {
+        String tree = "content://com.android.externalstorage.documents/tree/primary%3A";
+        assertTrue(
+                WhatsAppFolder.isWhatsApp(
+                        Uri.parse(tree + "Android%2Fmedia%2Fcom.whatsapp%2FWhatsApp")));
+        assertFalse(WhatsAppFolder.isWhatsApp(Uri.parse(tree + "Documents")));
+        assertNull(new WhatsAppFolder(context, Uri.parse(tree)).find("Media/../../secret"));
     }
 
     @After

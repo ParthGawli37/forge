@@ -347,6 +347,32 @@ async def known_items(
     return {external_id: file_id is not None for external_id, file_id in rows}
 
 
+async def stored_since(
+    db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID, since: datetime
+) -> list[WatchItem]:
+    rows = await db.scalars(
+        select(WatchItem).where(
+            WatchItem.workspace_id == workspace_id,
+            WatchItem.source_id == source_id,
+            WatchItem.occurred_at >= since,
+        )
+    )
+    return list(rows)
+
+
+async def set_bodies(
+    db: AsyncSession, workspace_id: uuid.UUID, bodies: dict[uuid.UUID, str]
+) -> None:
+    """Replace the text of stored items, after a source gave more of it."""
+    for item_id, body in bodies.items():
+        await db.execute(
+            update(WatchItem)
+            .where(WatchItem.workspace_id == workspace_id, WatchItem.id == item_id)
+            .values(body=_text(hide(body), MAX_BODY))
+        )
+    await db.commit()
+
+
 async def seen_messages(
     db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID
 ) -> set[str]:
@@ -588,3 +614,15 @@ async def accept_delivery(
     )
     await db.commit()
     return booked is not None
+
+
+async def backup_read(
+    db: AsyncSession, workspace_id: uuid.UUID, phone_id: uuid.UUID, note: str
+) -> None:
+    """The nightly backup was read (no note), or why not, or what is missing."""
+    await db.execute(
+        update(Phone)
+        .where(Phone.workspace_id == workspace_id, Phone.id == phone_id)
+        .values(backup_at=func.now(), backup_note=_text(note, 300))
+    )
+    await db.commit()

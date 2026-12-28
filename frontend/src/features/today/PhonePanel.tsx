@@ -58,6 +58,12 @@ export function PhonePanel({ workspaceId, state, phones, me: knownMe, onChange }
                 Disconnect
               </button>
             </p>
+            {p.backup_at && (
+              <p className="muted">
+                {p.backup_note ? 'WhatsApp backup: ' : 'WhatsApp backup read '}
+                {p.backup_note || <time dateTime={p.backup_at}>{when(p.backup_at)}</time>}
+              </p>
+            )}
           </li>
         ))}
       </ul>

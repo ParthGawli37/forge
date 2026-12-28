@@ -2,15 +2,7 @@ package app.forge.phone;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
@@ -22,7 +14,9 @@ import org.json.JSONObject;
 /** Sends waiting messages to the PC. They stay on the phone until the PC says it has them. */
 final class Sender {
     private static final int AT_ONCE = 100; // plus as many older ones for context
-    private static final int LARGEST_ANSWER = 64 * 1024;
+    private static final int FILE_ROUNDS = 40;
+    private static final String UNREADABLE =
+            "FORGE couldn't read what this phone sent. Update FORGE and this app.";
     private static final ExecutorService ONE = Executors.newSingleThreadExecutor();
 
     private Sender() {}
@@ -41,72 +35,56 @@ final class Sender {
     }
 
     static void send(Context context) {
+        send(context, WhatsAppFolder.allowed(context), Uploads.onWifi(context));
+    }
+
+    static void send(Context context, WhatsAppFolder folder, boolean wifi) {
         Pairing pairing = Pairing.load(context);
         Store store = Store.get(context);
         store.tidy(System.currentTimeMillis());
         if (pairing == null) return;
-        List<Store.Saved> batch = store.next(AT_ONCE);
-        // An empty delivery tells FORGE that the phone is still there.
-        String problem = deliver(context, pairing, batch);
-        while (problem == null && !batch.isEmpty()) {
-            store.sent(batch, System.currentTimeMillis());
-            batch = store.next(AT_ONCE);
-            if (!batch.isEmpty()) problem = deliver(context, pairing, batch);
+        Link link = new Link(context, pairing);
+        String problem = null;
+        try {
+            List<Store.Saved> batch = store.next(AT_ONCE);
+            // An empty delivery tells FORGE that the phone is still there.
+            JSONArray files = deliver(context, link, batch);
+            while (!batch.isEmpty()) {
+                store.sent(batch, System.currentTimeMillis());
+                batch = store.next(AT_ONCE);
+                if (!batch.isEmpty()) files = deliver(context, link, batch);
+            }
+            if (folder != null && wifi) {
+                Uploads uploads = new Uploads(context, link, folder);
+                for (int round = 0; files.length() > 0 && round < FILE_ROUNDS; round++) {
+                    for (int i = 0; i < files.length(); i++) uploads.wanted(files.getJSONObject(i));
+                    files = deliver(context, link, List.of());
+                }
+                uploads.backup(store.picked());
+            }
+        } catch (Link.Problem e) {
+            problem = e.getMessage();
+        } catch (JSONException e) {
+            problem = UNREADABLE;
         }
         SharedPreferences.Editor edit = Pairing.settings(context).edit();
         if (problem == null) edit.remove("problem").apply();
         else edit.putString("problem", problem).apply();
     }
 
-    /** Null when the PC has the messages, or else what to tell the user. */
-    private static String deliver(Context context, Pairing pairing, List<Store.Saved> batch) {
-        SharedPreferences settings = Pairing.settings(context);
-        String problem = "Your PC can't be reached. Messages wait here until it can.";
-        List<String> addresses = new ArrayList<>(pairing.addresses);
-        String typed = settings.getString("address", null);
-        if (typed != null) addresses.add(0, typed);
-        String last = settings.getString("worked", null);
-        if (last != null && addresses.remove(last)) addresses.add(0, last);
-        for (String address : addresses) {
-            for (int attempt = 0; attempt < 2; attempt++) {
-                try {
-                    long counter = Math.max(settings.getLong("counter", 0) + 1, System.currentTimeMillis());
-                    settings.edit().putLong("counter", counter).commit();
-                    byte[] body = pairing.envelope().seal(delivery(batch, counter));
-                    byte[] answer = post("http://" + address + pairing.path(), body);
-                    JSONObject read =
-                            new JSONObject(
-                                    new String(
-                                            pairing.envelope().open(body, answer),
-                                            StandardCharsets.UTF_8));
-                    if (read.getBoolean("ok")) {
-                        settings.edit()
-                                .putString("worked", address)
-                                .putLong("sent_at", System.currentTimeMillis())
-                                .apply();
-                        return null;
-                    }
-                    switch (read.optString("reason")) {
-                        case "old" -> { // the phone's clock went back: go on from the PC's number
-                            settings.edit().putLong("counter", read.getLong("counter")).commit();
-                            continue;
-                        }
-                        case "disconnected" -> {
-                            return "This phone was disconnected in FORGE. Scan a new code to connect it.";
-                        }
-                        default -> {
-                            return "FORGE couldn't read what this phone sent. Update FORGE and this app.";
-                        }
-                    }
-                } catch (GeneralSecurityException | JSONException e) {
-                    problem = "Your FORGE did not answer at " + address + ". If this stays, scan a new code.";
-                } catch (IOException e) {
-                    // Not there: try the next address.
-                }
-                break;
-            }
+    /** Returns the files that the PC would like to have. */
+    private static JSONArray deliver(Context context, Link link, List<Store.Saved> batch)
+            throws Link.Problem {
+        JSONObject answer = link.ask("", counter -> delivery(batch, counter));
+        if (!answer.optBoolean("ok")) {
+            throw new Link.Problem(
+                    answer.optString("reason").equals("disconnected")
+                            ? "This phone was disconnected in FORGE. Scan a new code to connect it."
+                            : UNREADABLE);
         }
-        return problem;
+        Pairing.settings(context).edit().putLong("sent_at", System.currentTimeMillis()).apply();
+        JSONArray files = answer.optJSONArray("files");
+        return files == null ? new JSONArray() : files;
     }
 
     static byte[] delivery(List<Store.Saved> batch, long counter) throws JSONException {
@@ -129,32 +107,5 @@ final class Sender {
                 .put("messages", messages)
                 .toString()
                 .getBytes(StandardCharsets.UTF_8);
-    }
-
-    private static byte[] post(String url, byte[] body) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-        try {
-            connection.setConnectTimeout(4_000);
-            connection.setReadTimeout(30_000);
-            connection.setInstanceFollowRedirects(false);
-            connection.setRequestMethod("POST");
-            connection.setRequestProperty("Content-Type", "application/octet-stream");
-            connection.setDoOutput(true);
-            connection.setFixedLengthStreamingMode(body.length);
-            try (OutputStream out = connection.getOutputStream()) {
-                out.write(body);
-            }
-            if (connection.getResponseCode() >= 500) throw new IOException("FORGE is starting");
-            if (connection.getResponseCode() != 200) return new byte[0]; // opening it fails
-            try (InputStream in = connection.getInputStream()) {
-                ByteArrayOutputStream answer = new ByteArrayOutputStream();
-                byte[] part = new byte[8192];
-                for (int n; (n = in.read(part)) > 0 && answer.size() < LARGEST_ANSWER; )
-                    answer.write(part, 0, n);
-                return answer.toByteArray();
-            }
-        } finally {
-            connection.disconnect();
-        }
     }
 }

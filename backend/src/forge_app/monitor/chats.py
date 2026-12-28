@@ -9,9 +9,11 @@ import logging
 import re
 import uuid
 import zipfile
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from itertools import pairwise
+from pathlib import Path
 from typing import IO, Literal
 from zoneinfo import ZoneInfo
 
@@ -22,7 +24,7 @@ from forge_app.settings import Settings
 from forge_core.errors import InvalidError
 from forge_core.monitor import chat, inbox, secrets, triage
 from forge_core.monitor import service as monitor
-from forge_core.monitor.models import WatchSource
+from forge_core.monitor.models import WatchItem, WatchSource
 from forge_core.monitor.service import NewFile, NewItem
 from testforge.documents import extract
 
@@ -37,6 +39,7 @@ SHORT_ASK = 8  # words
 BEFORE = timedelta(minutes=30)
 ACT_ON = timedelta(days=7)  # older messages are kept but never land on the checklist
 
+_BEFORE_IT = "\n\nMessage before it, from "
 _WORDS_IN = frozenset(["txt", "md", "log", "csv", "json", "xml", "pdf", "docx", "xlsx", "xlsm"])
 _TABLES = frozenset(["csv", "xlsx", "xlsm"])
 _NAMED = re.compile(
@@ -60,6 +63,24 @@ class Imported:
     too_old: int
     files: int
     notes: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True, slots=True)
+class WantedFile:
+    """A file that belongs to a stored message and may still be on the user's phone."""
+
+    source_id: uuid.UUID
+    chat: str
+    key: str  # of its message
+    sent_at: datetime
+    name: str
+    path: str | None  # in WhatsApp's folder; without it the phone looks for the name
+
+
+@dataclass(frozen=True, slots=True)
+class Added:
+    needed: int = 0  # messages that need the user
+    files: list[WantedFile] = field(default_factory=list)
 
 
 def chats_state(settings: Settings) -> Literal["ready", "needs_local_mode", "needs_folder"]:
@@ -119,23 +140,26 @@ class _Export:
         if self.zip is None or message.file is None:  # pragma: no cover - checked by the caller
             raise KeyError
         info = self.entries[message.file]
-        with self.zip.open(info) as source:
+        archive = self.zip
+        with archive.open(info) as source:
             day = message.sent_at.date().isoformat()
             path, size = to.save(chat_folder, day, message.file, source)
-        return NewFile(message.key, message.file, path, size, self._words(info, message.file))
+        words = _words_in(message.file, info.file_size, lambda: archive.read(info))
+        return NewFile(message.key, message.file, path, size, words)
 
-    def _words(self, info: zipfile.ZipInfo, name: str) -> str:
-        """The text of a document, so search finds it. Other files are found by name."""
-        extension = name.rpartition(".")[2].lower()
-        if self.zip is None or extension not in _WORDS_IN or info.file_size > extract.MAX_BYTES:
-            return ""
-        try:
-            text = extract.plain_text(name, self.zip.read(info), monitor.MAX_FILE_TEXT)[0]
-        except extract.ExtractError:
-            return ""
-        if extension in _TABLES and secrets.mentions_password(text):
-            return ""  # a column of passwords has no label next to each one
-        return secrets.hide(text)
+
+def _words_in(name: str, size: int, read: Callable[[], bytes]) -> str:
+    """The text of a document, so search finds it. Other files are found by name."""
+    extension = name.rpartition(".")[2].lower()
+    if extension not in _WORDS_IN or size > extract.MAX_BYTES:
+        return ""
+    try:
+        text = extract.plain_text(name, read(), monitor.MAX_FILE_TEXT)[0]
+    except extract.ExtractError:
+        return ""
+    if extension in _TABLES and secrets.mentions_password(text):
+        return ""  # a column of passwords has no label next to each one
+    return secrets.hide(text)
 
 
 def _read(upload: IO[bytes], zone: ZoneInfo) -> _Export:
@@ -178,8 +202,9 @@ def _item(
     body = text if text != title else ""
     if reason and before is not None and len(message.text.split()) <= SHORT_ASK:
         # "Keep this in the list" means little without the message it points at.
-        what = before.text or before.file or "a file"
-        body = f"{text}\n\nMessage before it, from {before.author}: {what}"
+        what = before.text.removesuffix(chat.CUT_NOTE) or before.file or "a file"
+        what = what if len(what) <= 500 else f"{what[:499]}…"
+        body = f"{text}{_BEFORE_IT}{before.author}: {what}"
     return NewItem(
         external_id=message.key,
         kind="message",
@@ -256,6 +281,7 @@ async def import_chat(
         raise
     await asyncio.to_thread(_delete, folder(settings), unused)
     await _remember(db, source, found.fresh, now)
+    await _complete(db, source, {m.key: m.text for m in recent}, now)
     source = await monitor.get_source(db, workspace_id, source.id)
     await db.refresh(source)
     done = Imported(
@@ -323,7 +349,13 @@ async def _sort_out(
     seen = await monitor.seen_messages(db, source.workspace_id, source.id) | stored.keys() | old
     habits = await monitor.habits(db, source.workspace_id, source.id)
     earlier = _before(before)
-    fresh = [m for m in messages if m.key not in seen]
+    # A long one may have been cut before what needs the user, so it is looked at again in full.
+    fresh = [
+        m
+        for m in messages
+        if m.key not in seen
+        or (len(m.text) >= chat.CUT_AT and m.key not in stored and m.key not in old)
+    ]
     items = {
         m.key: item
         for m in fresh
@@ -371,16 +403,13 @@ async def add_live(
     me: str,
     group: bool,
     messages: list[chat.Live],
-) -> int:
-    """New messages of one chat from the user's phone. Returns how many need the user."""
+) -> Added:
+    """New messages of one chat from the user's phone."""
     now = datetime.now(UTC)
     recent = [m for m in messages if now - KEEP < m.sent_at < now + timedelta(days=1)]
     if not any(not m.old for m in recent):
-        return 0
-    known_chat = await monitor.find_chat(db, workspace_id, name)
-    me = known_chat.me if known_chat and known_chat.me else me
-    names = triage.split_names(me)
-    source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
+        return Added()
+    source, names = await _chat_of(db, workspace_id, user_id, name, me)
     read = chat.from_phone(recent)
     all_read = [m for m, _ in read]
     old = frozenset(m.key for m, is_old in read if is_old)
@@ -391,7 +420,138 @@ async def add_live(
         db, workspace_id, source.id, list(found.items.values()), checked_until=until
     )
     await _remember(db, source, found.fresh, now)
-    return len(found.items)
+    return Added(len(found.items), _missing_files(source, found, {}))
+
+
+async def add_backup(
+    db: AsyncSession,
+    workspace_id: uuid.UUID,
+    user_id: uuid.UUID,
+    *,
+    name: str,
+    me: str,
+    group: bool,
+    copies: list[chat.Copy],
+) -> Added:
+    """What the phone's notifications missed or cut short, from WhatsApp's backup of one chat."""
+    now = datetime.now(UTC)
+    source, names = await _chat_of(db, workspace_id, user_id, name, me)
+    until = now + timedelta(days=1)
+    read = [r for r in chat.from_backup(copies) if now - KEEP < r.message.sent_at < until]
+    messages = [r.message for r in read]
+    stored = await monitor.stored_since(db, workspace_id, source.id, now - KEEP)
+    twins = _twins(read, stored)
+    found = await _sort_out(
+        db,
+        source,
+        messages,
+        names,
+        direct=not group,
+        before=messages,
+        old=frozenset(twins),
+    )
+    await monitor.record(
+        db,
+        workspace_id,
+        source.id,
+        list(found.items.values()),
+        checked_until=max((m.sent_at for m in messages), default=source.checked_until or now),
+    )
+    # The other copies count as read too, also on a night when the names can't be looked up.
+    await _remember(db, source, [*found.fresh, *(m for m in messages if m.key in twins)], now)
+    texts = {twins.get(m.key, m.key): m.text for m in messages}
+    await _complete(db, source, texts, now)
+    paths = {r.message.key: r.copy.path for r in read if r.copy.path}
+    return Added(len(found.items), _missing_files(source, found, paths))
+
+
+async def _chat_of(
+    db: AsyncSession, workspace_id: uuid.UUID, user_id: uuid.UUID, name: str, me: str
+) -> tuple[WatchSource, list[str]]:
+    known = await monitor.find_chat(db, workspace_id, name)
+    names = triage.split_names(known.me if known and known.me else me)
+    source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
+    return source, names
+
+
+def _missing_files(
+    source: WatchSource, found: _Found, paths: Mapping[str, str]
+) -> list[WantedFile]:
+    """Files of the messages that need the user. The phone may have them."""
+    return [
+        WantedFile(source.id, source.name, m.key, m.sent_at, m.file, paths.get(m.key))
+        for m in found.kept
+        if m.file and m.key not in found.have_file
+    ]
+
+
+def _twins(read: list[chat.FromBackup], stored: list[WatchItem]) -> dict[str, str]:
+    """Messages stored under another key, because a mentioned name or an edit differs there."""
+    by_minute: dict[datetime, list[WatchItem]] = {}
+    for item in stored:
+        minute = item.occurred_at.replace(second=0, microsecond=0)
+        by_minute.setdefault(minute, []).append(item)
+    known = {item.external_id for item in stored}
+    twins: dict[str, str] = {}
+    for r in read:
+        if r.message.key in known or not (r.copy.edited or len(r.words) > 1):
+            continue
+        minute = r.message.sent_at.astimezone(UTC).replace(second=0, microsecond=0)
+        for item in by_minute.get(minute, []):
+            text, cut = _stored_text(item)
+            if item.external_id in twins.values():
+                continue
+            if chat.same_words(r.words, text, cut=cut) or (
+                r.copy.edited and item.author == r.message.author
+            ):
+                twins[r.message.key] = item.external_id
+                break
+    return twins
+
+
+def _stored_text(item: WatchItem) -> tuple[str, bool]:
+    """The message as it was stored, and if Android had cut it short."""
+    text = (item.body or item.title).split(_BEFORE_IT, 1)[0]
+    whole = text.removesuffix(chat.CUT_NOTE)
+    return whole, whole != text
+
+
+async def _complete(
+    db: AsyncSession, source: WatchSource, texts: dict[str, str], now: datetime
+) -> None:
+    """Give stored messages that Android cut short their whole text."""
+    stored = await monitor.stored_since(db, source.workspace_id, source.id, now - KEEP)
+    bodies = {
+        item.id: texts[item.external_id]
+        for item in stored
+        if item.external_id in texts and _stored_text(item)[1]
+    }
+    if bodies:
+        await monitor.set_bodies(db, source.workspace_id, bodies)
+
+
+async def keep_file(
+    db: AsyncSession, settings: Settings, workspace_id: uuid.UUID, wanted: WantedFile, upload: Path
+) -> None:
+    """Put a file the phone sent into the FORGE folder, next to its message."""
+    to = folder(settings)
+    if to is None or runs_on_windows(wanted.name):
+        return
+
+    def save() -> NewFile:
+        with upload.open("rb") as source:
+            day = wanted.sent_at.date().isoformat()
+            path, size = to.save(wanted.chat, day, wanted.name, source)
+        words = _words_in(wanted.name, size, upload.read_bytes)
+        return NewFile(wanted.key, wanted.name, path, size, words)
+
+    saved = await asyncio.to_thread(save)
+    try:
+        unused = await monitor.add_files(db, workspace_id, wanted.source_id, [saved])
+    except BaseException:
+        await asyncio.to_thread(_delete, to, [saved.path])
+        raise
+    await asyncio.to_thread(_delete, to, unused)
 
 
 def _before(messages: list[chat.Message]) -> dict[str, chat.Message]:
