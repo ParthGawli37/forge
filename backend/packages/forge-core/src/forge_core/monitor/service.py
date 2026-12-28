@@ -13,6 +13,7 @@ from sqlalchemy.orm import defer
 
 from forge_core.errors import ConflictError, InvalidError, NotFoundError
 from forge_core.monitor.models import ChecklistItem, WatchFile, WatchItem, WatchSource
+from forge_core.monitor.secrets import hide
 
 MAX_SOURCES = 20
 MAX_ITEMS = 500
@@ -161,8 +162,8 @@ async def record(
                 external_id=item.external_id,
                 kind=item.kind,
                 action=item.action,
-                title=_text(item.title, MAX_TITLE) or "(no title)",
-                body=_text(item.body, MAX_BODY),
+                title=_text(hide(item.title), MAX_TITLE) or "(no title)",
+                body=_text(hide(item.body), MAX_BODY),
                 author=_text(item.author, 100),
                 url=item.url if len(item.url) <= 500 else "",
                 topic=_text(item.topic, 100),
@@ -182,7 +183,7 @@ async def record(
                 ChecklistItem(
                     workspace_id=workspace_id,
                     watch_item_id=item_id,
-                    title=_text(item.todo or item.title, MAX_TITLE),
+                    title=_text(hide(item.todo or item.title), MAX_TITLE),
                     due_at=item.due_at,
                 )
             )

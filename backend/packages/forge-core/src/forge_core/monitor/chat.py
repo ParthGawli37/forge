@@ -3,6 +3,11 @@
 Android writes ``27/12/26, 5:34 pm - Asha: text`` and iPhone ``[27/12/26, 5:34:10 PM] Asha: text``.
 Dates follow the phone's region and carry no time zone, so the caller passes the zone, and the
 order of day and month is worked out from the whole file.
+
+Tools that save a chat from WhatsApp Web write ``[12/27/26, 5:34:10 PM] Asha: <image omitted> hi``,
+call the user "You" and repeat an album's caption for each of its files. Those are read too.
+
+Passwords and one-time codes are hidden here, so nothing after this ever holds them.
 """
 
 import hashlib
@@ -10,7 +15,9 @@ import re
 from collections import Counter
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import UTC, datetime, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
+
+from forge_core.monitor.secrets import ChatHider
 
 _STAMP = (
     r"(\d{1,4})[./-](\d{1,2})[./-](\d{1,4}),?\s+"
@@ -26,6 +33,14 @@ _ANDROID_FILE = re.compile(r"^(.+\.\w{1,8}) \([^()]{1,40}\)$")
 _OMITTED = re.compile(
     r"<Media omitted>|\b(?:image|video|audio|document|sticker|GIF|Contact card) omitted$", re.I
 )
+_OMITTED_FIRST = re.compile(
+    r"^<(?:media|image|photo|video|audio|voice message|document|sticker|gif|contact(?: card)?)"
+    r" omitted>\s*",
+    re.I,
+)
+_FORWARDED = re.compile(r"^\[Forwarded\]\s*", re.I)
+_PLACEHOLDER = re.compile(r"^<[\w ]{1,40} message>$", re.I)  # "<album message>"
+_ALBUM = timedelta(seconds=5)
 _EDITED = re.compile(r"\s*<This message was edited>$", re.I)
 _DELETED = re.compile(r"^(?:This message was deleted|You deleted this message)\.?$", re.I)
 
@@ -126,39 +141,53 @@ def parse(text: str, zone: tzinfo, names: Collection[str] = ()) -> list[Message]
         )
     order = _date_order(rows)
     seen: Counter[tuple[str, str, str]] = Counter()
+    hider = ChatHider()
+    captions: dict[tuple[str, str], datetime] = {}
     messages: list[Message] = []
     for row in rows:
         local = _when(row, order)
         author, colon, body = row.lines[0].partition(": ")
+        if author.startswith("- "):
+            continue  # a notice in a chat saved from WhatsApp Web
         if not colon and row.lines[0].endswith(":"):
             author, colon = row.lines[0][:-1], ":"
         if local is None or not colon or len(author) > 100 or '"' in author:
             continue
         whole = "\n".join([body, *row.lines[1:]])
         clean = _EDITED.sub("", _INVISIBLE.sub("", whole).strip())
-        if not clean or _DELETED.match(clean):
+        clean = _FORWARDED.sub("", clean)
+        if not clean or _DELETED.match(clean) or _PLACEHOLDER.match(clean):
             continue
         attached = _file(clean.split("\n", 1)[0], clean, names)
-        omitted = attached is None and _OMITTED.search(clean) is not None
+        tag = None
+        if attached is None:
+            tag = _OMITTED_FIRST.match(clean) or _OMITTED.search(clean)
         if attached:
             clean = attached[1]
-        elif omitted:
-            clean = _OMITTED.sub("", clean).strip()
+        elif tag:
+            clean = (clean[: tag.start()] + clean[tag.end() :]).strip()
         elif body.startswith(_LRM):
             continue  # iPhone marks its own notices this way
+        sent_at = local.replace(tzinfo=zone)
+        clean = hider.hide(clean, sent_at)
         # Exports with and without files must give a message the same key.
         author = _INVISIBLE.sub("", author).strip().lstrip("~").strip()
-        parts = (local.isoformat(), author, f"[file]{clean}" if attached or omitted else clean)
+        parts = (local.isoformat(), author, f"[file]{clean}" if attached or tag else clean)
         seen[parts] += 1
         digest = hashlib.sha256("\x1f".join([*parts, str(seen[parts])]).encode()).hexdigest()
+        if tag and clean:
+            before = captions.get((author, clean))
+            captions[author, clean] = sent_at
+            if before is not None and timedelta(0) <= sent_at - before <= _ALBUM:
+                continue  # the same caption on the next file of an album
         messages.append(
             Message(
                 key=digest,
-                sent_at=local.replace(tzinfo=zone),
+                sent_at=sent_at,
                 author=author,
                 text=clean,
                 file=attached[0] if attached else None,
-                omitted=omitted,
+                omitted=tag is not None,
             )
         )
     return messages

@@ -62,6 +62,37 @@ def test_iphone_export() -> None:
     assert messages[0].sent_at == datetime(2026, 12, 26, 17, 35, 11, tzinfo=IST)
 
 
+def test_a_chat_saved_from_whatsapp_web() -> None:
+    text = """\
+Messages and calls are encrypted.
+[12/24/26, 9:00:00 AM] - Asha added You: hello
+[12/24/26, 9:01:00 AM] You: [Forwarded] <video omitted>
+[12/24/26, 9:02:00 AM] Asha: <image omitted> @Parth Gavli Keep Track
+[12/24/26, 9:02:01 AM] Asha: <image omitted> @Parth Gavli Keep Track
+[12/24/26, 9:02:02 AM] Asha: <image omitted>
+[12/24/26, 9:02:02 AM] Asha: <image omitted>
+[12/24/26, 9:03:00 AM] Asha: <album message>
+[12/24/26, 9:04:00 AM] Asha: <document omitted> plan.pdf
+second line
+[12/24/26, 9:05:00 AM] Asha: ok
+[12/24/26, 9:05:01 AM] Asha: ok
+[12/24/26, 9:09:00 AM] Asha: <image omitted> @Parth Gavli Keep Track
+"""
+    messages = parse(text, IST)
+    assert [(m.author, m.text, m.omitted) for m in messages] == [
+        ("You", "", True),
+        ("Asha", "@Parth Gavli Keep Track", True),
+        ("Asha", "", True),
+        ("Asha", "", True),
+        ("Asha", "plan.pdf\nsecond line", True),
+        ("Asha", "ok", False),
+        ("Asha", "ok", False),
+        ("Asha", "@Parth Gavli Keep Track", True),
+    ]
+    assert messages[0].sent_at.month == 12
+    assert [m.key for m in parse(text, IST)] == [m.key for m in messages]
+
+
 @pytest.mark.parametrize(
     ("lines", "day"),
     [
@@ -97,6 +128,12 @@ def test_other_text_is_refused() -> None:
         ("Parth is the build ready?", "Asked you a question", False),
         ("Team, please update your sheets", "Asked everyone", False),
         ("sab log report bhejo", "Asked everyone", False),
+        ("@Parth Gavli Keep Track", "Asked you", False),
+        ("@Parth keep this in tracking list", "Asked you", False),
+        ("@Parth Gavli check login once", "Asked you", False),
+        ("@+91 98765 43210 note this down", "Asked you", False),
+        ("Keep this in the tracking list", "A request to the group", True),
+        ("The app should keep track of orders", "", False),
         ("Good work by Parth", "Mentions you", True),
         ("please retest the cart", "A request to the group", True),
         ("isko dekh lo", "A request to the group", True),
@@ -171,3 +208,17 @@ def test_topics_and_names() -> None:
     assert names == ME
     assert is_me("parth gavli", names) and is_me("+91 98765 43210", names)
     assert not is_me("Parth", names)
+
+
+def test_a_tag_with_a_surname_the_user_did_not_give() -> None:
+    asked = triage("@Parth Gavli Keep Track", SENT, ["Parth"], mine=False, direct=False)
+    assert (asked.reason, asked.unsure) == ("Asked you", False)
+    thanks = triage("@Parth Gavli thanks", SENT, ["Parth"], mine=False, direct=False)
+    assert thanks.unsure
+
+
+def test_you_is_the_author_but_not_a_mention() -> None:
+    assert is_me("You", ME)
+    for names in (ME, ["You", *ME]):
+        thanks = triage("Thank you, all done", SENT, names, mine=False, direct=False)
+        assert thanks.reason == ""

@@ -11,9 +11,12 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from pydantic import SecretStr
+from sqlalchemy import select
 
 from forge_app.connect import build_registry
 from forge_app.monitor.files import ForgeFolder, runs_on_windows, safe_name
+from forge_app.platform.db import set_workspace
+from forge_core.monitor.models import WatchFile, WatchItem
 from tests.integration.helpers import Actor, register_actor
 
 pytestmark = [pytest.mark.anyio, pytest.mark.integration]
@@ -365,6 +368,45 @@ async def test_files_arrive_with_a_later_export(app: FastAPI, folder: Path) -> N
     second = (await send(ada, zipped(f"{line}a.pdf (file attached)", {"a.pdf": b"%PDF"}))).json()
     assert (second["added"], second["files"]) == (0, 1)
     assert (await today(ada))["items"][0]["file"]["name"] == "a.pdf"
+
+
+async def test_a_short_ask_carries_the_message_before_it(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    chat = (
+        f"{stamp(NOW - timedelta(minutes=5))} - Ravi: Total is wrong on the invoice page\n"
+        f"{stamp(NOW - timedelta(minutes=4))} - Asha: @Parth keep this in tracking list"
+    )
+    done = await send(ada, zipped(chat, {}), "TICKETS (1).zip", name="Tickets")
+    assert done.status_code == 200, done.text
+    [line] = (await today(ada))["checklist"]
+    assert line["title"] == "@Parth keep this in tracking list"
+    assert "from Ravi: Total is wrong on the invoice page" in line["item"]["body"]
+
+
+async def test_passwords_and_codes_are_never_stored(app: FastAPI, folder: Path) -> None:
+    ada = await register_actor(app, "Ada")
+    login = "id- asha@example.com\npwd- Example@1234"
+    chat = "\n".join(
+        [
+            f"{stamp(NOW - timedelta(minutes=9))} - Asha: @Parth please check with {login}",
+            f"{stamp(NOW - timedelta(minutes=8))} - Asha: OTP is 482913, please verify",
+            f"{stamp(NOW - timedelta(minutes=7))} - Asha: logins.txt (file attached)",
+            f"{stamp(NOW - timedelta(minutes=6))} - Asha: users.csv (file attached)",
+        ]
+    )
+    files = {"logins.txt": login.encode(), "users.csv": b"name,password\nasha,mangotree\n"}
+    done = await send(ada, zipped(chat, files), "WhatsApp Chat with QA.zip")
+    assert done.status_code == 200, done.text
+    page = json.dumps(await today(ada))
+    assert "[hidden]" in page
+    async with app.state.sessionmaker() as db:
+        await set_workspace(db, ada.workspace_id)
+        texts = list(await db.scalars(select(WatchFile.text)))
+        rows = await db.execute(select(WatchItem.title, WatchItem.body))
+        stored = json.dumps([*texts, *[list(row) for row in rows]])
+    for secret in ("asha@example.com", "Example@1234", "482913", "mangotree"):
+        assert secret not in page
+        assert secret not in stored
 
 
 async def test_answers_to_unsure_items_become_a_habit(app: FastAPI, folder: Path) -> None:

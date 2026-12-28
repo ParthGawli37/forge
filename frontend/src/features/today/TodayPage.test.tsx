@@ -151,6 +151,7 @@ describe('Today', () => {
 it('reads the chat name from the export', () => {
   expect(chatNameFrom('WhatsApp Chat with QA Group.zip')).toBe('QA Group')
   expect(chatNameFrom('WhatsApp Chat - QA (web) (2).zip')).toBe('QA (web)')
+  expect(chatNameFrom('QA GROUP (1).zip')).toBe('QA GROUP')
   expect(chatNameFrom('notes.txt')).toBe('')
 })
 

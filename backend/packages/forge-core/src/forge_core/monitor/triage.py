@@ -21,6 +21,8 @@ _REQUEST = re.compile(
     rf"|\b(?:need|want) (?:you|u) to\b|\byou (?:need|have) to\b|\bmake sure\b"
     rf"|\bdon'?t forget\b|\bremember to\b"
     rf"|(?:^|[.!\n,:]\s*|\band )(?:{_VERBS}) (?!is\b|was\b|are\b)\w"
+    r"|(?:^|[.!\n,:]\s*|\band )(?:keep (?:a )?(?:track|note)|keep (?:this|it|these|them|that)"
+    r"|note (?:this|it|these|down)|track (?:this|it|these))\b"
     # Hinglish: "kar do", "bhej dena", "dekh lo", "bata do", "check karo"
     r"|\b(?:kar|kr|bhej|bta|bata|de|dekh|daal|dal|likh|bana|le|kara|karwa)\s?"
     r"(?:do|dena|dijiye|dijiyega|dijie|lo|lena|lijiye|na)\b"
@@ -69,7 +71,19 @@ _DAY_WORDS = (
     (1, re.compile(r"\btomorrow\b|\btmrw?\b|\btomm?orow\b|\bkal\b|कल", _I)),
     (0, re.compile(r"\btoday\b|\btonight\b|\baaj\b|\beod\b|\bcob\b|आज", _I)),
 )
+_SPAN = r"\s*(?:-|\u2013|\u2014|to|till|until)\s*"
+_HOUR = r"\d{1,2}(?:[:.]\d{2})?"
+_HALF = r"(?:am|pm|a\.m\.|p\.m\.|baje)"
+# Opening hours: "Mon-Fri, 10am-6pm". "By 5-6 pm" is still a time to finish by.
+_HOURS = re.compile(
+    rf"(?<![\d:.-])(?<!by )(?<!before ){_HOUR}\s*{_HALF}?{_SPAN}"
+    rf"(?:{_HOUR}\s*{_HALF}|\d{{1,2}}:\d{{2}})(?!\w)",
+    _I,
+)
+_DAY = r"(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*"
+_DAYS = re.compile(rf"\b{_DAY}{_SPAN}{_DAY}\b", _I)
 _END_OF_DAY = time(18, 0)
+_YOU = "you"
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +105,8 @@ def split_names(value: str) -> list[str]:
 
 def is_me(author: str, names: Sequence[str]) -> bool:
     digits = _digits(author)
-    return any(
+    # Chats saved from WhatsApp Web call the user "You". As a word in a message it means anyone.
+    return author.casefold() == _YOU or any(
         author.casefold() == name.casefold() or (len(digits) >= 8 and digits == _digits(name))
         for name in names
     )
@@ -102,10 +117,27 @@ def _digits(value: str) -> str:
     return re.sub(r"\D", "", value)[-10:]
 
 
+def _name_words(names: Sequence[str]) -> list[str]:
+    """Full names and first names, longest first."""
+    words = {w.casefold() for n in names if not _digits(n) for w in (n, n.split()[0])}
+    return sorted((w for w in words if len(w) > 2 and w != _YOU), key=len, reverse=True)
+
+
+def _asks(text: str, names: Sequence[str]) -> bool:
+    """A request, also when it only starts after the user's name: "@Parth Gavli check this"."""
+    plain = tagged = re.sub(r"@\+?\d[\d ]{7,}", ", ", text)
+    for word in _name_words(names):
+        name = re.escape(word)
+        plain = re.sub(rf"(?<!\w)@?{name}(?!\w)", ",", plain, flags=_I)
+        # The tag shows the full name, and the user may have given only the first one.
+        tagged = re.sub(rf"(?<!\w)@{name}(?: \w+)?(?!\w)", ",", tagged, flags=_I)
+    return any(_REQUEST.search(version) for version in (text, plain, tagged))
+
+
 def _mentions(text: str, names: Sequence[str]) -> tuple[bool, bool]:
     """(the user is named, somebody else is tagged and the user isn't)."""
     numbers = {d for n in names if len(d := _digits(n)) >= 8}
-    words = {w.casefold() for n in names if not _digits(n) for w in (n, n.split()[0]) if len(w) > 2}
+    words = _name_words(names)
     named = any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", text, _I) for w in words)
     tags = [m[1] for m in _MENTION.finditer(text) if m[1].casefold() not in ("all", "everyone")]
     named = named or any(_digits(tag) in numbers for tag in tags if len(_digits(tag)) >= 8)
@@ -114,6 +146,7 @@ def _mentions(text: str, names: Sequence[str]) -> tuple[bool, bool]:
 
 def due(text: str, sent_at: datetime) -> datetime | None:
     """The day and time a message names, read as the sender meant it when they wrote it."""
+    text = _DAYS.sub(" ", _HOURS.sub(" ", text))
     day = None
     for offset, pattern in _DAY_WORDS:
         if pattern.search(text):
@@ -172,7 +205,7 @@ def triage(
         return Verdict()
 
     named, for_other = _mentions(text, names)
-    request = _REQUEST.search(text) is not None
+    request = _asks(text, names)
     question = "?" in text
     deadline = when is not None and _CUE.search(text) is not None
     if not (request or deadline):
