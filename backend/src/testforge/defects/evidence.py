@@ -50,6 +50,8 @@ def png_size(data: bytes) -> tuple[int, int]:
     """Width and height from the IHDR chunk; raise EvidenceError if this isn't a PNG."""
     if not data.startswith(PNG_SIGNATURE) or data[12:16] != b"IHDR":
         raise EvidenceError("Images must be PNG files.")
+    if len(data) < 24:
+        raise EvidenceError("Images must contain IHDR dimensions.")
     width, height = struct.unpack(">II", data[16:24])
     if not (0 < width <= MAX_IMAGE_SIDE and 0 < height <= MAX_IMAGE_SIDE):
         raise EvidenceError(f"Images can be at most {MAX_IMAGE_SIDE} pixels on each side.")
