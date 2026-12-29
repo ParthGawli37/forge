@@ -23,7 +23,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
