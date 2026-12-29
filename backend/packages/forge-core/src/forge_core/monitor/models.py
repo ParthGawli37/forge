@@ -165,6 +165,8 @@ class SeenMessage(Base):
     key: Mapped[str] = mapped_column(String(64), primary_key=True)
     workspace_id: Mapped[uuid.UUID]
     sent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # From an alert on the PC, which has the time it arrived there and not when it was sent.
+    approximate: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class ChatInbox(Base):
@@ -184,6 +186,30 @@ class ChatInbox(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The last imports: names, counts and errors. Never message text.
     results: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
+
+
+class ChatAlerts(Base):
+    """Set up once by the user to have WhatsApp's alerts on their PC read."""
+
+    __tablename__ = "core_chat_alerts"
+    __table_args__ = (UniqueConstraint("pc"),)  # one PC's alerts go to one workspace
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey(HOST_WORKSPACES, ondelete="CASCADE"), primary_key=True
+    )
+    pc: Mapped[str] = mapped_column(String(10), default="this", server_default="this")
+    created_by: Mapped[uuid.UUID] = mapped_column(ForeignKey(HOST_USERS, ondelete="CASCADE"))
+    me: Mapped[str] = mapped_column(String(200))  # the user's names in chats, with commas
+    heard_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # from the script
+    # When it last looked with Phone Link open. A longer pause becomes a gap.
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    link_open: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # When any alert came from the phone. Whether the phone is connected can't be known.
+    last_alert_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Times nobody looked: from, to, and the picked chats that no export has filled since.
+    gaps: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
+    # Chats that showed an alert: name, group, picked, at. Only picked ones are read.
+    chats: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default="[]")
 
 
 class Phone(Base):

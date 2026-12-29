@@ -83,6 +83,10 @@ ISOLATION_CASES: list[tuple[str, str, dict[str, object] | None]] = [
     ("POST", f"{W}/monitor/chats", UPLOAD),
     ("PUT", f"{W}/monitor/inbox", {"me": "Mallory", "timezone": "UTC"}),
     ("DELETE", f"{W}/monitor/inbox", None),
+    ("PUT", f"{W}/monitor/alerts", {"me": "Mallory"}),
+    ("PUT", f"{W}/monitor/alerts/chats", {"name": "QA Group", "picked": True}),
+    ("DELETE", f"{W}/monitor/alerts/gaps", None),
+    ("DELETE", f"{W}/monitor/alerts", None),
     ("POST", f"{W}/monitor/phones", {"me": "Mallory"}),
     ("DELETE", f"{W}/monitor/phones/{{phone_id}}", None),
     ("POST", f"{W}/monitor/items/{{item_id}}/dismiss", None),
@@ -167,6 +171,9 @@ _WORKSPACE_ONLY = {
     f"{W}/monitor/search?q=login",
     f"{W}/monitor/chats",
     f"{W}/monitor/inbox",
+    f"{W}/monitor/alerts",
+    f"{W}/monitor/alerts/chats",
+    f"{W}/monitor/alerts/gaps",
     f"{W}/monitor/phones",
     f"{W}/monitor/task-list",
     f"{W}/monitor/task-list/sync",
@@ -310,6 +317,8 @@ async def world(app: FastAPI, tmp_path: Path) -> AsyncIterator[World]:
             "phone_addresses": "pc.local:8090",
         }
     )
+    alerts = await alice.client.put(f"{ws}/monitor/alerts", json={"me": "Alice"})
+    assert alerts.status_code == 200, alerts.text
     phone = await alice.client.post(f"{ws}/monitor/phones", json={"me": "Alice"})
     assert phone.status_code == 201, phone.text
     at = f"{datetime.now(UTC):%d/%m/%y, %H:%M}"
@@ -377,6 +386,7 @@ async def _alice_data_unchanged(world: World) -> None:
     page = (await alice.client.get(f"{ws}/monitor?{DAY}")).json()
     assert [s["name"] for s in page["sources"]] == ["acme/shop", "QA Group"]
     assert [p["id"] for p in page["phones"]] == [world.phone_id]
+    assert page["alerts"]["me"] == "Alice"
     assert page["inbox"]["me"] == "Alice"
     assert [r["name"] for r in page["inbox"]["results"]] == ["QA Group"]
     assert [(c["title"], c["done_at"]) for c in page["checklist"]] == [("Retest login", None)]

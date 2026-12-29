@@ -31,6 +31,8 @@ from forge_app.connect import router as connect_router
 from forge_app.knowledge import router as knowledge_router
 from forge_app.knowledge import sync_knowledge
 from forge_app.mcp_server import MCP_PATH, build_mcp
+from forge_app.monitor.alerts import Recent
+from forge_app.monitor.alerts import router as alerts_router
 from forge_app.monitor.chats import MAX_UPLOAD_BYTES
 from forge_app.monitor.clickup import ClickUpSync
 from forge_app.monitor.inbox import InboxReader
@@ -109,6 +111,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.clickup = ClickUpSync(app.state)
     app.state.inbox = InboxReader(app.state)
     app.state.phone_uploads = PhoneUploads(app.state)
+    app.state.recent_alerts = Recent()
     app.state.capabilities = build_registry()
     app.state.mcp = build_mcp(app, app.state.capabilities)
     app.state.agent_hub = AgentHub(link_secret(settings))
@@ -143,6 +146,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(runs_router, prefix=API_PREFIX)
     app.include_router(monitor_router, prefix=API_PREFIX)
     app.include_router(phone_router, prefix=API_PREFIX)
+    app.include_router(alerts_router, prefix=API_PREFIX)
     app.include_router(activity_router, prefix=API_PREFIX)
     app.include_router(transfer_router, prefix=API_PREFIX)
     app.include_router(test_runs_router, prefix=API_PREFIX)

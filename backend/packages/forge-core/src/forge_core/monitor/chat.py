@@ -14,7 +14,7 @@ import hashlib
 import re
 from collections import Counter
 from collections.abc import Collection, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta, tzinfo
 
 from forge_core.monitor.secrets import ChatHider
@@ -197,6 +197,62 @@ def from_phone(messages: Iterable[Live]) -> list[tuple[Message, bool]]:
             text += CUT_NOTE
         message = Message(key, live.sent_at, author, text, name, omitted=file and name is None)
         found.append((message, live.old))
+    return found
+
+
+@dataclass(frozen=True, slots=True)
+class AlertTitle:
+    chat: str
+    group: bool
+    author: str
+
+
+_ALERT_COUNT = re.compile(r"\s*\(\d+ (?:new )?messages?\)$", re.I)
+_NOT_A_CHAT = frozenset(["whatsapp", "whatsapp business", "whatsapp web"])
+_SUMMARY = re.compile(
+    r"^\d+ (?:new )?messages?(?: from \d+ chats?)?$|^checking for new messages", re.I
+)
+
+
+def alert_title(title: str) -> AlertTitle | None:
+    """Whose message an alert shows: "Asha", or "QA Group (2 messages): Asha" in a group."""
+    clean = " ".join(_INVISIBLE.sub("", title).replace("\x00", "").split())
+    group, colon, author = clean.rpartition(": ")
+    name = _ALERT_COUNT.sub("", group if colon else clean).strip()[:200]
+    if not name or name.casefold() in _NOT_A_CHAT:
+        return None
+    return AlertTitle(name, bool(colon), (author.strip()[:200] if colon else "") or name)
+
+
+def is_summary(text: str) -> bool:
+    """WhatsApp's own count of messages, not a message."""
+    return _SUMMARY.match(text.strip()) is not None
+
+
+# An alert comes at most this many minutes after its message, unless the phone was away for long.
+_ALERT_AFTER = 10
+
+
+def as_in_alerts(messages: list[Message], in_alerts: Collection[str]) -> list[Message]:
+    """Give messages that an alert already brought the key they got then.
+
+    An alert only has the time it came, so its key can be from a later minute.
+    """
+    left = set(in_alerts) - {m.key for m in messages}
+    if not left:
+        return messages
+    found = []
+    for m in messages:
+        if m.key not in in_alerts:
+            for minutes in (*range(1, _ALERT_AFTER + 1), -1):
+                at = m.sent_at + timedelta(minutes=minutes)
+                has_file = m.file is not None or m.omitted
+                key = _key(_identity(at, m.text, file=has_file), 1)
+                if key in left:
+                    left.discard(key)
+                    m = replace(m, key=key)
+                    break
+        found.append(m)
     return found
 
 

@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 from forge_app import limits
-from forge_app.monitor import chats, phone
+from forge_app.monitor import alerts, chats, phone
 from forge_app.monitor.clickup import ClickUpSync, clickup_state
 from forge_app.monitor.github import repo_name
 from forge_app.monitor.poller import GitHubPoller, github_state
@@ -34,6 +34,7 @@ from forge_app.platform.auth.dependencies import DbSession
 from forge_app.platform.workspaces.context import OwnerCtx
 from forge_app.settings import Settings
 from forge_core.errors import InvalidError, NotFoundError
+from forge_core.monitor import alerts as chat_alerts
 from forge_core.monitor import inbox, tasks, triage
 from forge_core.monitor import service as monitor
 from forge_core.monitor.models import WatchFile, WatchItem
@@ -198,12 +199,43 @@ class PhoneConnected(BaseModel):
     qr: str  # an image, as a data: address
 
 
+class AlertChat(BaseModel):
+    name: str
+    group: bool
+    picked: bool
+
+
+class AlertGap(BaseModel):
+    since: datetime
+    until: datetime
+    chats: list[str]  # no export of these was read since
+
+
+class AlertsRead(BaseModel):
+    me: str
+    status: Literal["listening", "link_closed", "off"]
+    seen_at: datetime | None  # when FORGE last looked
+    last_alert_at: datetime | None  # from any app on the phone
+    gaps: list[AlertGap]  # newest first
+    chats: list[AlertChat]
+
+
+class AlertsSetUp(BaseModel):
+    me: str = Field(min_length=1, max_length=200)
+
+
+class AlertChatPick(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    picked: bool
+
+
 class TodayRead(BaseModel):
     clickup: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     task_list: TaskListRead | None
     github: Literal["ready", "needs_local_mode", "needs_token", "bad_token"]
     chats: Literal["ready", "needs_local_mode", "needs_folder"]
     inbox: InboxRead | None
+    alerts: AlertsRead | None
     phone: Literal["ready", "needs_local_mode", "needs_setup"]
     phones: list[PhoneRead]
     sources: list[SourceRead]
@@ -253,6 +285,7 @@ async def today(
     items, total = await monitor.list_items(db, ctx.workspace_id, since, until)
     target = await tasks.get_list(db, ctx.workspace_id)
     box = await inbox.get(db, ctx.workspace_id)
+    listens = await chat_alerts.get(db, ctx.workspace_id)
     unsure, total_unsure = await monitor.list_open(db, ctx.workspace_id)
     checklist = await monitor.list_checklist(db, ctx.workspace_id, since)
     shown = [*items, *unsure, *(row.item for row in checklist if row.item)]
@@ -264,6 +297,7 @@ async def today(
             "task_list": TaskListRead.model_validate(target) if target else None,
             "chats": chats.chats_state(settings),
             "inbox": InboxRead.model_validate(box) if box else None,
+            "alerts": alerts.state_of(listens) if listens else None,
             "phone": phone.phone_state(settings),
             "phones": [
                 PhoneRead.model_validate(p) for p in await monitor.list_phones(db, ctx.workspace_id)
@@ -419,6 +453,38 @@ async def import_chat(
         files=done.files,
         notes=done.notes,
     )
+
+
+@router.put("/alerts", response_model=AlertsRead)
+async def read_alerts(
+    ctx: OwnerCtx, db: DbSession, settings: SettingsDep, body: AlertsSetUp
+) -> AlertsRead:
+    if not settings.local_mode:
+        raise InvalidError("Alerts can be read only when FORGE runs on your own computer.")
+    names = triage.split_names(body.me)
+    if not names:
+        raise InvalidError("Write your name as others see it in WhatsApp.")
+    setup = await chat_alerts.set_up(db, ctx.workspace_id, ctx.user.id, ", ".join(names))
+    return AlertsRead.model_validate(alerts.state_of(setup))
+
+
+@router.put("/alerts/chats", response_model=AlertsRead)
+async def pick_alert_chat(ctx: OwnerCtx, db: DbSession, body: AlertChatPick) -> AlertsRead:
+    setup = await chat_alerts.pick(db, ctx.workspace_id, body.name, body.picked)
+    return AlertsRead.model_validate(alerts.state_of(setup))
+
+
+@router.delete("/alerts/gaps", response_model=AlertsRead)
+async def forget_alert_gaps(ctx: OwnerCtx, db: DbSession) -> AlertsRead:
+    setup = await chat_alerts.forget_gaps(db, ctx.workspace_id)
+    return AlertsRead.model_validate(alerts.state_of(setup))
+
+
+@router.delete("/alerts", status_code=status.HTTP_204_NO_CONTENT)
+async def ignore_alerts(ctx: OwnerCtx, db: DbSession, request: Request) -> Response:
+    await chat_alerts.turn_off(db, ctx.workspace_id)
+    request.app.state.recent_alerts.forget(ctx.workspace_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/phones", response_model=PhoneConnected, status_code=status.HTTP_201_CREATED)

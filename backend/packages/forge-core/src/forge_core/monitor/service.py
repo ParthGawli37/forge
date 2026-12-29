@@ -384,6 +384,19 @@ async def seen_messages(
     return set(rows)
 
 
+async def seen_in_alerts(
+    db: AsyncSession, workspace_id: uuid.UUID, source_id: uuid.UUID
+) -> set[str]:
+    rows = await db.scalars(
+        select(SeenMessage.key).where(
+            SeenMessage.workspace_id == workspace_id,
+            SeenMessage.source_id == source_id,
+            SeenMessage.approximate,
+        )
+    )
+    return set(rows)
+
+
 async def mark_seen(
     db: AsyncSession,
     workspace_id: uuid.UUID,
@@ -391,10 +404,17 @@ async def mark_seen(
     messages: dict[str, datetime],
     *,
     forget_before: datetime,
+    approximate: bool = False,
 ) -> None:
     """Remember fingerprints. Those of messages too old to be read again are dropped."""
     rows = [
-        {"workspace_id": workspace_id, "source_id": source_id, "key": key, "sent_at": sent_at}
+        {
+            "workspace_id": workspace_id,
+            "source_id": source_id,
+            "key": key,
+            "sent_at": sent_at,
+            "approximate": approximate,
+        }
         for key, sent_at in messages.items()
     ]
     for start in range(0, len(rows), 1000):

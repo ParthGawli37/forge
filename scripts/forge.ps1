@@ -6,6 +6,8 @@ FORGE in one command on a Windows PC (Docker Desktop).
   forge status     show the containers
   forge logs       follow the API log (Ctrl+C to leave)
   forge update     get the latest code, rebuild and restart
+  forge alerts on  read WhatsApp alerts that Phone Link shows on this PC, also after a restart
+  forge alerts off stop reading them
   forge phone on   let your phone send WhatsApp messages here over your Wi-Fi
   forge phone off  close that way in
   forge help       this text
@@ -27,6 +29,8 @@ forge stop       stop FORGE; your data stays
 forge status     show the containers
 forge logs       follow the API log (Ctrl+C to leave)
 forge update     get the latest code, rebuild and restart
+forge alerts on  read WhatsApp alerts that Phone Link shows on this PC, also after a restart
+forge alerts off stop reading them
 forge phone on   let your phone send WhatsApp messages here over your Wi-Fi
 forge phone off  close that way in
 forge help       this text
@@ -146,6 +150,39 @@ function Initialize-FilesFolder {
     $env:FORGE_FILES_PATH = $folder
 }
 
+# The reader runs without a window as this user. A shortcut in the Startup folder starts it with Windows.
+$AlertsScript = Join-Path $PSScriptRoot "alerts.ps1"
+$AlertsArgs = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$AlertsScript`""
+
+function Get-AlertsShortcut { Join-Path ([Environment]::GetFolderPath("Startup")) "FORGE alerts.lnk" }
+
+function Stop-Alerts {
+    Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
+        Where-Object { $_.CommandLine -and $_.CommandLine.Contains("`"$AlertsScript`"") } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+function Start-Alerts {
+    Stop-Alerts # after an update the old script may still run
+    Start-Process powershell.exe -ArgumentList $AlertsArgs -WindowStyle Hidden | Out-Null
+}
+
+function Set-Alerts([bool]$on) {
+    $shortcut = Get-AlertsShortcut
+    if (-not $on) {
+        Stop-Alerts
+        if (Test-Path $shortcut) { Remove-Item $shortcut }
+        return
+    }
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+    $link.TargetPath = Join-Path $PSHOME "powershell.exe"
+    $link.Arguments = $AlertsArgs
+    $link.WindowStyle = 7 # minimised, until the script hides itself
+    $link.Description = "Passes WhatsApp alerts on this PC to FORGE"
+    $link.Save()
+    Start-Alerts
+}
+
 # Only the phone's own path is served on this port, and only messages sealed with its key are read.
 function Set-PhoneAccess([bool]$on) {
     Initialize-EnvFile
@@ -188,6 +225,7 @@ function Start-Forge([switch]$Build) {
     if ($LASTEXITCODE -ne 0) {
         Fail "FORGE didn't start. See what went wrong with: forge logs"
     }
+    if (Test-Path (Get-AlertsShortcut)) { Start-Alerts }
     $url = Get-Url
     Say "FORGE is running at $url"
     try { Start-Process $url | Out-Null } catch { Say "Open $url in your browser." }
@@ -205,6 +243,13 @@ try {
         }
         "status" { Start-Docker; & docker @Compose ps }
         "logs" { Start-Docker; & docker @Compose logs -f --tail 100 api }
+        "alerts" {
+            if ($Choice -notin "on", "off") { Fail "Use forge alerts on or forge alerts off." }
+            Initialize-EnvFile
+            Set-Alerts ($Choice -eq "on")
+            if ($Choice -eq "on") { Say "Reading WhatsApp alerts. Pick your chats on the Today page." }
+            else { Say "WhatsApp alerts are no longer read." }
+        }
         "phone" {
             if ($Choice -notin "on", "off") { Fail "Use forge phone on or forge phone off." }
             Set-PhoneAccess ($Choice -eq "on")

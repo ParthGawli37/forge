@@ -275,6 +275,157 @@
         "title": "AgentToken",
         "type": "object"
       },
+      "AlertChat": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "picked": {
+            "title": "Picked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "group",
+          "picked"
+        ],
+        "title": "AlertChat",
+        "type": "object"
+      },
+      "AlertChatPick": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "picked": {
+            "title": "Picked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "picked"
+        ],
+        "title": "AlertChatPick",
+        "type": "object"
+      },
+      "AlertGap": {
+        "properties": {
+          "chats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Chats",
+            "type": "array"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "since",
+          "until",
+          "chats"
+        ],
+        "title": "AlertGap",
+        "type": "object"
+      },
+      "AlertsRead": {
+        "properties": {
+          "chats": {
+            "items": {
+              "$ref": "#/components/schemas/AlertChat"
+            },
+            "title": "Chats",
+            "type": "array"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/AlertGap"
+            },
+            "title": "Gaps",
+            "type": "array"
+          },
+          "last_alert_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Alert At"
+          },
+          "me": {
+            "title": "Me",
+            "type": "string"
+          },
+          "seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen At"
+          },
+          "status": {
+            "enum": [
+              "listening",
+              "link_closed",
+              "off"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "me",
+          "status",
+          "seen_at",
+          "last_alert_at",
+          "gaps",
+          "chats"
+        ],
+        "title": "AlertsRead",
+        "type": "object"
+      },
+      "AlertsSetUp": {
+        "properties": {
+          "me": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Me",
+            "type": "string"
+          }
+        },
+        "required": [
+          "me"
+        ],
+        "title": "AlertsSetUp",
+        "type": "object"
+      },
       "ApprovalRead": {
         "properties": {
           "decided_at": {
@@ -6169,6 +6320,16 @@
       },
       "TodayRead": {
         "properties": {
+          "alerts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertsRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chats": {
             "enum": [
               "ready",
@@ -6277,6 +6438,7 @@
           "github",
           "chats",
           "inbox",
+          "alerts",
           "phone",
           "phones",
           "sources",
@@ -10676,6 +10838,189 @@
           }
         },
         "summary": "Today",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/alerts": {
+      "delete": {
+        "operationId": "ignore_alerts_api_v1_w__workspace_id__monitor_alerts_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ignore Alerts",
+        "tags": [
+          "monitor"
+        ]
+      },
+      "put": {
+        "operationId": "read_alerts_api_v1_w__workspace_id__monitor_alerts_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertsSetUp"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Alerts",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/alerts/chats": {
+      "put": {
+        "operationId": "pick_alert_chat_api_v1_w__workspace_id__monitor_alerts_chats_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlertChatPick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pick Alert Chat",
+        "tags": [
+          "monitor"
+        ]
+      }
+    },
+    "/api/v1/w/{workspace_id}/monitor/alerts/gaps": {
+      "delete": {
+        "operationId": "forget_alert_gaps_api_v1_w__workspace_id__monitor_alerts_gaps_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forget Alert Gaps",
         "tags": [
           "monitor"
         ]

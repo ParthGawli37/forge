@@ -8,6 +8,7 @@ import { useMe } from '../auth/useMe'
 import { greeting } from '../dashboard/greeting'
 import { ChatExports } from './ChatExports'
 import { ClickUpPanel } from './ClickUpPanel'
+import { AlertsPanel } from './AlertsPanel'
 import { PhonePanel } from './PhonePanel'
 import { PERIODS, periodRange, type PeriodId } from './period'
 import { reminderDue } from './reminder'
@@ -245,6 +246,14 @@ function OwnerToday({ workspaceId, name }: { workspaceId: string; name: string }
               openLines={open.length}
               onChange={refresh}
             />
+            {data.phone !== 'needs_local_mode' && (
+              <AlertsPanel
+                workspaceId={workspaceId}
+                alerts={data.alerts}
+                me={data.inbox?.me ?? data.sources.find((s) => s.me)?.me ?? ''}
+                onChange={refresh}
+              />
+            )}
             <PhonePanel
               workspaceId={workspaceId}
               state={data.phone}
