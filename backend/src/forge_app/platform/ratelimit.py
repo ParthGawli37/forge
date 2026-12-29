@@ -37,6 +37,8 @@ class RateLimiter:
         hits = self._hits.setdefault(key, deque())
         while hits and hits[0] <= now - self.window_seconds:
             hits.popleft()
+        if self.limit <= 0:
+            raise RateLimitedError(1)
         if len(hits) >= self.limit:
             retry_after = math.ceil(hits[0] + self.window_seconds - now)
             raise RateLimitedError(max(retry_after, 1))
