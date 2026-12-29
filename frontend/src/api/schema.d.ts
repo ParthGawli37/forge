@@ -979,6 +979,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/w/{workspace_id}/monitor/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Read Alerts */
+        put: operations["read_alerts_api_v1_w__workspace_id__monitor_alerts_put"];
+        post?: never;
+        /** Ignore Alerts */
+        delete: operations["ignore_alerts_api_v1_w__workspace_id__monitor_alerts_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/alerts/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Pick Alert Chat */
+        put: operations["pick_alert_chat_api_v1_w__workspace_id__monitor_alerts_chats_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/w/{workspace_id}/monitor/alerts/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Forget Alert Gaps */
+        delete: operations["forget_alert_gaps_api_v1_w__workspace_id__monitor_alerts_gaps_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/w/{workspace_id}/monitor/chats": {
         parameters: {
             query?: never;
@@ -2105,6 +2157,60 @@ export interface components {
             command: string;
             /** Token */
             token: string;
+        };
+        /** AlertChat */
+        AlertChat: {
+            /** Group */
+            group: boolean;
+            /** Name */
+            name: string;
+            /** Picked */
+            picked: boolean;
+        };
+        /** AlertChatPick */
+        AlertChatPick: {
+            /** Name */
+            name: string;
+            /** Picked */
+            picked: boolean;
+        };
+        /** AlertGap */
+        AlertGap: {
+            /** Chats */
+            chats: string[];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
+        /** AlertsRead */
+        AlertsRead: {
+            /** Chats */
+            chats: components["schemas"]["AlertChat"][];
+            /** Gaps */
+            gaps: components["schemas"]["AlertGap"][];
+            /** Last Alert At */
+            last_alert_at: string | null;
+            /** Me */
+            me: string;
+            /** Seen At */
+            seen_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "listening" | "link_closed" | "off";
+        };
+        /** AlertsSetUp */
+        AlertsSetUp: {
+            /** Me */
+            me: string;
         };
         /** ApprovalRead */
         ApprovalRead: {
@@ -4403,6 +4509,7 @@ export interface components {
         };
         /** TodayRead */
         TodayRead: {
+            alerts: components["schemas"]["AlertsRead"] | null;
             /**
              * Chats
              * @enum {string}
@@ -6894,6 +7001,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_alerts_api_v1_w__workspace_id__monitor_alerts_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertsSetUp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ignore_alerts_api_v1_w__workspace_id__monitor_alerts_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_alert_chat_api_v1_w__workspace_id__monitor_alerts_chats_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertChatPick"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_alert_gaps_api_v1_w__workspace_id__monitor_alerts_gaps_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsRead"];
                 };
             };
             /** @description Validation Error */

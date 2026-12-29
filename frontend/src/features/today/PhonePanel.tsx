@@ -34,7 +34,8 @@ export function PhonePanel({ workspaceId, state, phones, me: knownMe, onChange }
       await onChange()
     },
   })
-  if (state === 'needs_local_mode') return null
+  // Off until `forge phone on` was run: alerts through Phone Link need no app from outside the Play Store.
+  if (state === 'needs_local_mode' || (state === 'needs_setup' && phones.length === 0)) return null
   // The code disappears once the phone has used it.
   const waiting = connect.data && phones.some((p) => p.id === connect.data.phone.id && !p.seen_at)
   return (

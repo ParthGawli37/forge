@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from forge_app.monitor.files import FileTooLargeError, ForgeFolder, runs_on_windows
 from forge_app.settings import Settings
 from forge_core.errors import InvalidError
-from forge_core.monitor import chat, inbox, secrets, triage
+from forge_core.monitor import alerts, chat, inbox, secrets, triage
 from forge_core.monitor import service as monitor
 from forge_core.monitor.models import WatchItem, WatchSource
 from forge_core.monitor.service import NewFile, NewItem
@@ -252,7 +252,10 @@ async def import_chat(
     recent = [m for m in export.messages if m.sent_at > now - KEEP]
 
     source = await monitor.get_chat(db, workspace_id, user_id, name, ", ".join(names))
-    found = await _sort_out(db, source, recent, names, direct=direct, before=export.messages)
+    in_alerts = await monitor.seen_in_alerts(db, workspace_id, source.id)
+    recent = chat.as_in_alerts(recent, in_alerts)
+    earlier = export.messages[: len(export.messages) - len(recent)]
+    found = await _sort_out(db, source, recent, names, direct=direct, before=[*earlier, *recent])
 
     # Files first: the messages are stored even when some of them can't be saved.
     wanted = [m for m in found.kept if m.file in export.entries and m.key not in found.have_file]
@@ -303,6 +306,7 @@ async def import_chat(
         notes=notes,
     )
     await inbox.add_result(db, workspace_id, result, file=file)
+    await alerts.filled(db, workspace_id, name)
     return done
 
 
@@ -382,7 +386,12 @@ async def _sort_out(
 
 
 async def _remember(
-    db: AsyncSession, source: WatchSource, fresh: list[chat.Message], now: datetime
+    db: AsyncSession,
+    source: WatchSource,
+    fresh: list[chat.Message],
+    now: datetime,
+    *,
+    approximate: bool = False,
 ) -> None:
     """Done last, so messages are read in full again when storing them broke off."""
     await monitor.mark_seen(
@@ -391,6 +400,7 @@ async def _remember(
         source.id,
         {m.key: m.sent_at for m in fresh},
         forget_before=now - KEEP - timedelta(days=1),
+        approximate=approximate,
     )
 
 
@@ -403,8 +413,12 @@ async def add_live(
     me: str,
     group: bool,
     messages: list[chat.Live],
+    approximate: bool = False,
 ) -> Added:
-    """New messages of one chat from the user's phone."""
+    """New messages of one chat from the user's phone, or from its alerts on their PC.
+
+    ``approximate``: the times are when the alerts came.
+    """
     now = datetime.now(UTC)
     recent = [m for m in messages if now - KEEP < m.sent_at < now + timedelta(days=1)]
     if not any(not m.old for m in recent):
@@ -419,7 +433,7 @@ async def add_live(
     await monitor.record(
         db, workspace_id, source.id, list(found.items.values()), checked_until=until
     )
-    await _remember(db, source, found.fresh, now)
+    await _remember(db, source, found.fresh, now, approximate=approximate)
     return Added(len(found.items), _missing_files(source, found, {}))
 
 

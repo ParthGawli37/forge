@@ -18,6 +18,7 @@ const TODAY = {
   chats: 'ready',
   clickup: 'ready',
   inbox: null as object | null,
+  alerts: null as object | null,
   phone: 'needs_setup',
   phones: [] as object[],
   task_list: null as object | null,
@@ -181,6 +182,31 @@ describe('Today', () => {
     expect(screen.getByText('Nothing new.')).toBeDefined()
     expect(screen.getByText('This is not a chat export.')).toBeDefined()
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(2)
+  })
+
+  it('reads alerts of ticked chats and shows when it was not listening', async () => {
+    let alerts: object = {
+      me: 'Parth Gavli',
+      status: 'link_closed',
+      seen_at: '2026-12-28T10:00:00Z',
+      last_alert_at: null,
+      gaps: [{ since: '2026-12-28T10:00:00Z', until: '2026-12-28T12:00:00Z', chats: ['QA Group'] }],
+      chats: [{ name: 'QA Group', group: true, picked: false }],
+    }
+    const change = (more: object) => () => json((alerts = { ...alerts, ...more }))
+    setup(
+      () => ({ ...TODAY, alerts }),
+      route('PUT', `${url}/alerts/chats`, change({ chats: [{ name: 'QA Group', group: true, picked: true }] })),
+      route('DELETE', `${url}/alerts/gaps`, change({ gaps: [] })),
+    )
+    renderAt(`/w/${WS}`)
+    const user = userEvent.setup()
+    expect(await screen.findByText(/Phone Link is not open on this PC/)).toBeDefined()
+    expect(screen.getByRole('list', { name: 'Times FORGE was not listening' }).textContent).toContain('QA Group')
+    await user.click(screen.getByRole('checkbox', { name: 'QA Group' }))
+    await waitFor(() => expect(screen.getByRole<HTMLInputElement>('checkbox', { name: 'QA Group' }).checked).toBe(true))
+    await user.click(screen.getByRole('button', { name: 'I checked these myself' }))
+    await waitFor(() => expect(screen.queryByText(/FORGE was not listening/)).toBeNull())
   })
 
   it('shows the code for a phone until the phone has used it', async () => {

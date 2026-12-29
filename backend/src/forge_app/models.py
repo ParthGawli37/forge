@@ -12,6 +12,7 @@ from forge_core.conversation.models import Conversation, Message, Preference
 from forge_core.db import Base
 from forge_core.knowledge.models import KbArticle, KbChunk
 from forge_core.monitor.models import (
+    ChatAlerts,
     ChatInbox,
     ChecklistItem,
     Phone,
@@ -47,6 +48,7 @@ __all__ = [
     "AgentStep",
     "ApprovalRequest",
     "AuditEvent",
+    "ChatAlerts",
     "ChatInbox",
     "ChecklistItem",
     "Conversation",

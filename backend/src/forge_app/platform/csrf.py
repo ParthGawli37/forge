@@ -15,8 +15,8 @@ SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS", "TRACE"})
 # The external API authenticates with a bearer token and never reads the session cookie, so a
 # forged cross-site request carries no credential there (ADR 0040). The same holds for the MCP
 # server (ADR 0041).
-# The phone's deliveries are sealed with its own key.
-BEARER_ONLY_PREFIXES = ("/api/ext/", "/api/mcp", "/api/v1/phone/")
+# The phone's deliveries are sealed with its own key. The PC's alerts carry a token.
+BEARER_ONLY_PREFIXES = ("/api/ext/", "/api/mcp", "/api/v1/phone/", "/api/v1/alerts")
 
 
 class CsrfHeaderMiddleware:

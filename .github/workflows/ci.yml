@@ -215,6 +215,19 @@ jobs:
         if: failure()
         run: docker compose -f compose.prod.yml --env-file "$RUNNER_TEMP/smoke.env" logs --no-color
 
+  windows-scripts:
+    name: Windows scripts (Windows PowerShell 5.1)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: WhatsApp alert reader
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/alerts.tests.ps1
+      - name: forge.ps1 can be read
+        shell: powershell
+        run: ./forge.cmd help
+
   android:
     name: Android app (lint, tests, build)
     runs-on: ubuntu-latest
