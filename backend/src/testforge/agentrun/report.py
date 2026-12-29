@@ -20,6 +20,8 @@ from testforge.playwright.report import clean as _clean
 
 def clean(text: object, limit: int) -> str:
     """The Playwright importer's cleaning, without NUL (PostgreSQL text cannot hold it)."""
+    if not isinstance(text, str):
+        return ""
     return _clean(text, limit).replace("\x00", "")
 
 
