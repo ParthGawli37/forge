@@ -30,7 +30,7 @@ _RULES: tuple[tuple[DefectSeverity, str, tuple[str, ...]], ...] = (
       "font", "padding", "margin", "cosmetic", "pixel")),
 )  # fmt: skip
 _ORDER = [DefectSeverity.CRITICAL, DefectSeverity.MAJOR, DefectSeverity.TRIVIAL]
-_WORD = re.compile(r"[a-z0-9]+")
+_WORD = re.compile(r"[a-z0-9']+")
 _STOP_WORDS = (
     "a an and are as at be but by can't cannot does doesn't for from in is it of on or the "
     "to when with not no page button shows show user users"
