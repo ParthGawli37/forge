@@ -224,7 +224,9 @@ def build_cases(table: Table, mapping: Mapping[str, int | None]) -> ImportResult
 
     def get(row: list[str], name: str) -> str:
         index = cols[name]
-        return row[index].strip() if index is not None else ""
+        if index is None or index >= len(row):
+            return ""
+        return row[index].strip()
 
     cases: list[ImportedCase] = []
     issues: list[RowIssue] = []
