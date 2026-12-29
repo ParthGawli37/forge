@@ -157,7 +157,15 @@ def pack_results(result: SuiteResult, project: Path, target: Path) -> int:
     """Write the result files into ``target`` and return how many went in. A file over 20 MB
     (FORGE's limit) is left out and named in ``result.skipped``. A package FORGE would refuse
     as a whole (over 100 MB of XML, or a ZIP over 20 MB) is an error, not a success."""
-    sizes = [p.stat().st_size for p in result.files if p.stat().st_size <= MAX_FILE]
+    sizes = []
+    for p in result.files:
+        try:
+            sz = p.stat().st_size
+        except OSError:
+            result.skipped.append(f"{p.name} could not be accessed")
+            continue
+        if sz <= MAX_FILE:
+            sizes.append(sz)
     if sum(sizes) > MAX_UNPACKED:
         raise SuiteError(
             "the result files add up to more than 100 MB, more than FORGE takes in one import; "
@@ -167,7 +175,12 @@ def pack_results(result: SuiteResult, project: Path, target: Path) -> int:
     used: set[str] = set()
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as archive:
         for path in result.files:
-            if path.stat().st_size > MAX_FILE:
+            try:
+                sz = path.stat().st_size
+            except OSError:
+                result.skipped.append(f"{path.name} could not be accessed")
+                continue
+            if sz > MAX_FILE:
                 result.skipped.append(f"{path.name} is larger than 20 MB")
                 continue
             try:
