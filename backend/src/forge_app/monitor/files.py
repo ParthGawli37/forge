@@ -51,7 +51,8 @@ class ForgeFolder:
         chat_folder = safe_name(chat, 60)
         if chat_folder.casefold() == INBOX.casefold():
             chat_folder = f"{chat_folder} chat"
-        folder = self.root / chat_folder / day
+        safe_day = safe_name(day, limit=60)
+        folder = self.root / chat_folder / safe_day
         folder.mkdir(parents=True, exist_ok=True)
         target = self._open_new(folder, safe_name(name))
         size = 0
